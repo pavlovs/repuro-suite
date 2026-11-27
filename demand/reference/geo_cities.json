@@ -1,0 +1,4166 @@
+{
+"23538": null,
+"23538 | 23538": null,
+"56073": {
+"lat": 50.3403348,
+"lon": 7.5584347,
+"display": "56073, Moselweiß, Koblenz, Rheinland-Pfalz, Deutschland"
+},
+"91564": {
+"lat": 49.2874265,
+"lon": 10.808408,
+"display": "91564, Neuendettelsau, Landkreis Ansbach, Bayern, Deutschland"
+},
+"95213": {
+"lat": 50.1955162,
+"lon": 11.7626671,
+"display": "95213, Münchberg, Landkreis Hof, Bayern, Deutschland"
+},
+"Aachen": {
+"lat": 50.776351,
+"lon": 6.083862,
+"display": "Aachen, Städteregion Aachen, Nordrhein-Westfalen, Deutschland"
+},
+"Aachen | Apolda | Dresden | Kaiserslautern | Chemnitz | Guben | Greifswald | Itzehoe | Frankfurt am Main | Oschatz | München | München | Charlottenburg | Braunschweig | Ulm | Mainz | Darmstadt | Essen | Homburg | Ingolstadt | Bremen": null,
+"Aalen": {
+"lat": 48.8375607,
+"lon": 10.0929593,
+"display": "Aalen, VVG der Stadt Aalen, Ostalbkreis, Baden-Württemberg, Deutschland"
+},
+"Ahaus": {
+"lat": 52.0761541,
+"lon": 7.004876,
+"display": "Ahaus, Kreis Borken, Nordrhein-Westfalen, 48683, Deutschland"
+},
+"Aichach": {
+"lat": 48.4591478,
+"lon": 11.1309953,
+"display": "Aichach, Landkreis Aichach-Friedberg, Bayern, 86551, Deutschland"
+},
+"Akwizgran": {
+"lat": 50.776351,
+"lon": 6.083862,
+"display": "Aachen, Städteregion Aachen, Nordrhein-Westfalen, Deutschland"
+},
+"Alfeld (Leine)": {
+"lat": 51.9869477,
+"lon": 9.8253376,
+"display": "Alfeld (Leine), Landkreis Hildesheim, Niedersachsen, 31061, Deutschland"
+},
+"Alsfeld": {
+"lat": 50.76522,
+"lon": 9.30144,
+"display": "Alsfeld, Vogelsbergkreis, Hessen, 36304, Deutschland"
+},
+"Altdorf b. Nürnberg": {
+"lat": 49.3858107,
+"lon": 11.3564341,
+"display": "Altdorf bei Nürnberg, Landkreis Nürnberger Land, Bayern, 90518, Deutschland"
+},
+"Altdorf bei Nürnberg": {
+"lat": 49.3858107,
+"lon": 11.3564341,
+"display": "Altdorf bei Nürnberg, Landkreis Nürnberger Land, Bayern, 90518, Deutschland"
+},
+"Alteglofsheim": {
+"lat": 48.9160169,
+"lon": 12.2008134,
+"display": "Alteglofsheim, Alteglofsheim (VGem), Landkreis Regensburg, Bayern, 93087, Deutschland"
+},
+"Altenburg": {
+"lat": 50.9852411,
+"lon": 12.4340988,
+"display": "Altenburg, Altenburger Land, Thüringen, 04600, Deutschland"
+},
+"Altenholz": {
+"lat": 54.3969621,
+"lon": 10.1115662,
+"display": "Altenholz, Kreis Rendsburg-Eckernförde, Schleswig-Holstein, 24161, Deutschland"
+},
+"Altötting": {
+"lat": 48.2268085,
+"lon": 12.6757914,
+"display": "Altötting, Landkreis Altötting, Bayern, 84503, Deutschland"
+},
+"Alzenau": {
+"lat": 50.085868,
+"lon": 9.0813749,
+"display": "Alzenau, Landkreis Aschaffenburg, Bayern, 63755, Deutschland"
+},
+"Alzenau-Wasserlos": {
+"lat": 50.0715369,
+"lon": 9.07428,
+"display": "Wasserlos, Alzenau, Landkreis Aschaffenburg, Bayern, 63755, Deutschland"
+},
+"Alzey": {
+"lat": 49.7460219,
+"lon": 8.0994055,
+"display": "Alzey, Landkreis Alzey-Worms, Rheinland-Pfalz, Deutschland"
+},
+"Amberg": {
+"lat": 48.0611033,
+"lon": 10.6810316,
+"display": "Amberg, Verwaltungsgemeinschaft Türkheim, Landkreis Unterallgäu, Bayern, 86854, Deutschland"
+},
+"Andernach": {
+"lat": 50.4391924,
+"lon": 7.4023145,
+"display": "Andernach, Landkreis Mayen-Koblenz, Rheinland-Pfalz, 56626, Deutschland"
+},
+"Angermünde": {
+"lat": 53.017276,
+"lon": 13.9981503,
+"display": "Angermünde, Mark Landin, Uckermark, Brandenburg, 16278, Deutschland"
+},
+"Annaberg": {
+"lat": 51.2243088,
+"lon": 10.2791855,
+"display": "Annaberg, Struth, Dingelstädt, Landkreis Eichsfeld, Thüringen, 37351, Deutschland"
+},
+"Annaberg-Buchholz": {
+"lat": 50.5788781,
+"lon": 13.0106108,
+"display": "Annaberg-Buchholz, Erzgebirgskreis, Sachsen, Deutschland"
+},
+"Ansbach": {
+"lat": 49.3028611,
+"lon": 10.5722288,
+"display": "Ansbach, Bayern, 91522, Deutschland"
+},
+"Apolda": {
+"lat": 51.0227878,
+"lon": 11.5129742,
+"display": "Apolda, Landkreis Weimarer Land, Thüringen, Deutschland"
+},
+"Arnsberg": {
+"lat": 51.423047,
+"lon": 8.0448507,
+"display": "Arnsberg, Hochsauerlandkreis, Nordrhein-Westfalen, Deutschland"
+},
+"Arnstadt": {
+"lat": 50.8013272,
+"lon": 10.9556318,
+"display": "Arnstadt, Ilm-Kreis, Thüringen, Deutschland"
+},
+"Aschaffenburg": {
+"lat": 49.9738133,
+"lon": 9.1446665,
+"display": "Aschaffenburg, Bayern, 63739, Deutschland"
+},
+"Aschau im Chiemgau": {
+"lat": 47.7434746,
+"lon": 12.3015295,
+"display": "Aschau im Chiemgau, Landkreis Rosenheim, Bayern, 83229, Deutschland"
+},
+"Attendorn": {
+"lat": 51.1250541,
+"lon": 7.9010992,
+"display": "Attendorn, Kreis Olpe, Nordrhein-Westfalen, 57439, Deutschland"
+},
+"Augsburg": {
+"lat": 48.3690341,
+"lon": 10.8979522,
+"display": "Augsburg, Bayern, Deutschland"
+},
+"Aurich": {
+"lat": 53.4695604,
+"lon": 7.4823808,
+"display": "Aurich, Landkreis Aurich, Niedersachsen, Deutschland"
+},
+"Bad Abbach": {
+"lat": 48.9357145,
+"lon": 12.0401868,
+"display": "Bad Abbach, Landkreis Kelheim, Bayern, 93077, Deutschland"
+},
+"Bad Belzig": {
+"lat": 52.1405622,
+"lon": 12.5865873,
+"display": "Bad Belzig, Potsdam-Mittelmark, Brandenburg, 14806, Deutschland"
+},
+"Bad Bevensen": {
+"lat": 53.0800537,
+"lon": 10.5810572,
+"display": "Bad Bevensen, Samtgemeinde Bevensen-Ebstorf, Landkreis Uelzen, Niedersachsen, 29549, Deutschland"
+},
+"Bad Ems": {
+"lat": 50.3352062,
+"lon": 7.7128538,
+"display": "Bad Ems, Bad Ems-Nassau, Rhein-Lahn-Kreis, Rheinland-Pfalz, 56130, Deutschland"
+},
+"Bad Freienwalde": {
+"lat": 52.787521,
+"lon": 14.0300689,
+"display": "Bad Freienwalde (Oder), Wölsickendorf-Wollenberg, Märkisch-Oderland, Brandenburg, 16259, Deutschland"
+},
+"Bad Hersfeld": {
+"lat": 50.8604177,
+"lon": 9.6767709,
+"display": "Bad Hersfeld, Landkreis Hersfeld-Rotenburg, Hessen, 36251, Deutschland"
+},
+"Bad Homburg": {
+"lat": 50.2283803,
+"lon": 8.6130128,
+"display": "Bad Homburg vor der Höhe, Hochtaunuskreis, Hessen, Deutschland"
+},
+"Bad Homburg v. d. H.": {
+"lat": 50.2259962,
+"lon": 8.6240956,
+"display": "Historischer Kurpark Bad Homburg v.d.H - Rund um die Brunnenallee, Agnonweg, Innenstadt, Bad Homburg vor der Höhe, Hochtaunuskreis, Hessen, 61348, Deutschland"
+},
+"Bad Homburg v. d. Höhe": {
+"lat": 50.2283803,
+"lon": 8.6130128,
+"display": "Bad Homburg vor der Höhe, Hochtaunuskreis, Hessen, Deutschland"
+},
+"Bad Homburg v.d.H.": {
+"lat": 50.2259962,
+"lon": 8.6240956,
+"display": "Historischer Kurpark Bad Homburg v.d.H - Rund um die Brunnenallee, Agnonweg, Innenstadt, Bad Homburg vor der Höhe, Hochtaunuskreis, Hessen, 61348, Deutschland"
+},
+"Bad Homburg vor der Höhe": {
+"lat": 50.2283803,
+"lon": 8.6130128,
+"display": "Bad Homburg vor der Höhe, Hochtaunuskreis, Hessen, Deutschland"
+},
+"Bad Kreuznach": {
+"lat": 49.8153468,
+"lon": 7.9125221,
+"display": "Bad Kreuznach, Landkreis Bad Kreuznach, Rheinland-Pfalz, Deutschland"
+},
+"Bad Kreuznach | Bad Kreuznach | Bad Kreuznach": {
+"lat": 49.8153468,
+"lon": 7.9125221,
+"display": "Bad Kreuznach, Landkreis Bad Kreuznach, Rheinland-Pfalz, Deutschland"
+},
+"Bad Langensalza": {
+"lat": 51.1085823,
+"lon": 10.6454374,
+"display": "Bad Langensalza, Unstrut-Hainich-Kreis, Thüringen, 99947, Deutschland"
+},
+"Bad Langensalza | 99423": {
+"lat": 51.1085823,
+"lon": 10.6454374,
+"display": "Bad Langensalza, Unstrut-Hainich-Kreis, Thüringen, 99947, Deutschland"
+},
+"Bad Langensalza | Weimar": null,
+"Bad Mergentheim": {
+"lat": 49.4907909,
+"lon": 9.77317,
+"display": "Bad Mergentheim, VVG der Stadt Bad Mergentheim, Main-Tauber-Kreis, Baden-Württemberg, 97980, Deutschland"
+},
+"Bad Nauheim": {
+"lat": 50.40015,
+"lon": 8.7461314,
+"display": "Bad Nauheim, Wetteraukreis, Hessen, 61231, Deutschland"
+},
+"Bad Neustadt": {
+"lat": 50.322637,
+"lon": 10.2164873,
+"display": "Bad Neustadt an der Saale, Landkreis Rhön-Grabfeld, Bayern, 97616, Deutschland"
+},
+"Bad Neustadt a. d. Saale": {
+"lat": 50.3343586,
+"lon": 10.2232004,
+"display": "Bad Neustadt an der Saale, Landkreis Rhön-Grabfeld, Bayern, Deutschland"
+},
+"Bad Neustadt a.d. Saale": {
+"lat": 50.3343586,
+"lon": 10.2232004,
+"display": "Bad Neustadt an der Saale, Landkreis Rhön-Grabfeld, Bayern, Deutschland"
+},
+"Bad Oeynhausen": {
+"lat": 52.2014399,
+"lon": 8.7981244,
+"display": "Bad Oeynhausen, Kreis Minden-Lübbecke, Nordrhein-Westfalen, Deutschland"
+},
+"Bad Oldesloe": {
+"lat": 53.8096562,
+"lon": 10.3733692,
+"display": "Bad Oldesloe, Kreis Stormarn, Schleswig-Holstein, 23843, Deutschland"
+},
+"Bad Rothenfelde": {
+"lat": 52.11102,
+"lon": 8.1615281,
+"display": "Bad Rothenfelde, Landkreis Osnabrück, Niedersachsen, 49214, Deutschland"
+},
+"Bad Saarow": {
+"lat": 52.2922975,
+"lon": 14.0552305,
+"display": "Bad Saarow, Scharmützelsee, Oder-Spree, Brandenburg, Deutschland"
+},
+"Bad Salzungen": {
+"lat": 50.812318,
+"lon": 10.2320784,
+"display": "Bad Salzungen, Wartburgkreis, Thüringen, Deutschland"
+},
+"Bad Sassendorf": {
+"lat": 51.5858518,
+"lon": 8.1692402,
+"display": "Bad Sassendorf, Kreis Soest, Nordrhein-Westfalen, 59505, Deutschland"
+},
+"Bad Soden": {
+"lat": 50.1517006,
+"lon": 8.4899671,
+"display": "Bad Soden am Taunus, Main-Taunus-Kreis, Hessen, 65812, Deutschland"
+},
+"Bad Soden am Taunus": {
+"lat": 50.1517006,
+"lon": 8.4899671,
+"display": "Bad Soden am Taunus, Main-Taunus-Kreis, Hessen, 65812, Deutschland"
+},
+"Bad Steben": {
+"lat": 50.3661332,
+"lon": 11.6437323,
+"display": "Bad Steben, Landkreis Hof, Bayern, 95138, Deutschland"
+},
+"Bad Tölz": {
+"lat": 47.7610013,
+"lon": 11.559607,
+"display": "Bad Tölz, Landkreis Bad Tölz-Wolfratshausen, Bayern, Deutschland"
+},
+"Bad Wildungen": {
+"lat": 51.1029078,
+"lon": 9.0940685,
+"display": "Bad Wildungen, Landkreis Waldeck-Frankenberg, Hessen, 34537, Deutschland"
+},
+"Bad Wildungen-Reinhardshausen": {
+"lat": 51.1128665,
+"lon": 9.0744705,
+"display": "Reinhardshausen, Bad Wildungen, Landkreis Waldeck-Frankenberg, Hessen, Deutschland"
+},
+"Bad Wilsnack": {
+"lat": 52.9706466,
+"lon": 11.9231901,
+"display": "Bad Wilsnack, Bad Wilsnack/Weisen, Prignitz, Brandenburg, 19336, Deutschland"
+},
+"Bad Zwesten": {
+"lat": 51.0408015,
+"lon": 9.1624486,
+"display": "Bad Zwesten, Schwalm-Eder-Kreis, Hessen, 34596, Deutschland"
+},
+"Bad-Wildungen": {
+"lat": 51.1029078,
+"lon": 9.0940685,
+"display": "Bad Wildungen, Landkreis Waldeck-Frankenberg, Hessen, 34537, Deutschland"
+},
+"Baden-Baden": {
+"lat": 48.7610716,
+"lon": 8.239959,
+"display": "Baden-Baden, Baden-Württemberg, Deutschland"
+},
+"Balingen": {
+"lat": 48.2737512,
+"lon": 8.8557862,
+"display": "Balingen, VVG der Stadt Balingen, Zollernalbkreis, Baden-Württemberg, 72336, Deutschland"
+},
+"Bamberg": {
+"lat": 49.8916044,
+"lon": 10.8868478,
+"display": "Bamberg, Bayern, Deutschland"
+},
+"Bargteheide | Bargteheide": {
+"lat": 53.7279671,
+"lon": 10.2618075,
+"display": "Bargteheide, Bargteheide-Land, Kreis Stormarn, Schleswig-Holstein, 22941, Deutschland"
+},
+"Bautzen": {
+"lat": 51.1809132,
+"lon": 14.4276003,
+"display": "Bautzen, Bautzen - Budyšin, Sachsen, 02625, Deutschland"
+},
+"Bayreuth": {
+"lat": 49.9446345,
+"lon": 11.5743543,
+"display": "Bayreuth, Bayern, Deutschland"
+},
+"Bedburg-Hau": {
+"lat": 51.7624802,
+"lon": 6.1932936,
+"display": "Bedburg-Hau, Kreis Kleve, Nordrhein-Westfalen, 47551, Deutschland"
+},
+"Beelitz Heilstätten": {
+"lat": 52.2618758,
+"lon": 12.9245909,
+"display": "Beelitz-Heilstätten, Beelitz, Potsdam-Mittelmark, Brandenburg, 14547, Deutschland"
+},
+"Beeskow": {
+"lat": 52.1721569,
+"lon": 14.2471058,
+"display": "Beeskow, Oder-Spree, Brandenburg, 15848, Deutschland"
+},
+"Bergheim": {
+"lat": 50.9540457,
+"lon": 6.6410004,
+"display": "Bergheim, Rhein-Erft-Kreis, Nordrhein-Westfalen, Deutschland"
+},
+"Bergisch Gladbach": {
+"lat": 50.9929303,
+"lon": 7.1277379,
+"display": "Bergisch Gladbach, Rheinisch-Bergischer Kreis, Nordrhein-Westfalen, Deutschland"
+},
+"Berlin": {
+"lat": 52.5173885,
+"lon": 13.3951309,
+"display": "Berlin, Deutschland"
+},
+"Berlin | Bad Reichenhall | Hamburg | Murnau | Halle (Saale) | Ludwigshafen | Tübingen | Bochum | Duisburg | Berlin | Frankfurt am Main | St. Peter-Ording": null,
+"Berlin | Berlin": {
+"lat": 52.5173885,
+"lon": 13.3951309,
+"display": "Berlin, Deutschland"
+},
+"Berlin | Berlin | Berlin": {
+"lat": 52.5173885,
+"lon": 13.3951309,
+"display": "Berlin, Deutschland"
+},
+"Berlin | Berlin | Bochum | Duisburg | Frankfurt am Main | Halle (Saale) | Hamburg | Ludwigshafen | Murnau": null,
+"Berlin | Berlin | Bochum | Duisburg | Frankfurt am Main | Halle (Saale) | Hamburg | Ludwigshafen | Tübingen | Murnau": null,
+"Berlin | Berlin | Ludwigshafen | Tübingen | Murnau | Hamburg | Halle (Saale) | Frankfurt am Main | Duisburg | Bochum": null,
+"Berlin | Bochum | Duisburg | Frankfurt am Main | Halle (Saale) | Hamburg | Ludwigshafen am Rhein | Tübingen | Murnau am Staffelsee | Dresden | Dresden | Dresden | Dresden | Dresden": null,
+"Berlin | Bochum | Duisburg | Frankfurt am Main | Halle (Saale) | Hamburg | Ludwigshafen | Murnau": null,
+"Berlin | Hamburg | Bochum | Duisburg | Frankfurt am Main | Ludwigshafen | Tübingen | Murnau | Berlin | Halle (Saale)": null,
+"Berlin-Wannsee": {
+"lat": 52.421199,
+"lon": 13.1800603,
+"display": "Berlin-Wannsee, 250, Kronprinzessinnenweg, Wannsee, Steglitz-Zehlendorf, Berlin, 14109, Deutschland"
+},
+"Bernau": {
+"lat": 52.6787254,
+"lon": 13.5881114,
+"display": "Bernau, Barnim, Brandenburg, 16321, Deutschland"
+},
+"Bernau a.Chiemsee": {
+"lat": 47.8116312,
+"lon": 12.3733927,
+"display": "Bernau am Chiemsee, Landkreis Rosenheim, Bayern, 83233, Deutschland"
+},
+"Bernau bei Berlin": {
+"lat": 52.6787254,
+"lon": 13.5881114,
+"display": "Bernau, Barnim, Brandenburg, 16321, Deutschland"
+},
+"Bexbach": {
+"lat": 49.347299,
+"lon": 7.2548948,
+"display": "Bexbach, Saarpfalz-Kreis, Saarland, 66450, Deutschland"
+},
+"Biberach": {
+"lat": 48.0984413,
+"lon": 9.7899938,
+"display": "Biberach an der Riß, VVG der Stadt Biberach an der Riß, Landkreis Biberach, Baden-Württemberg, 88400, Deutschland"
+},
+"Biedenkopf": {
+"lat": 50.91958,
+"lon": 8.53771,
+"display": "Biedenkopf, Landkreis Marburg-Biedenkopf, Hessen, 35216, Deutschland"
+},
+"Bielefeld": {
+"lat": 52.0191005,
+"lon": 8.531007,
+"display": "Bielefeld, Nordrhein-Westfalen, Deutschland"
+},
+"Birkenallee": {
+"lat": 50.9636055,
+"lon": 6.9709207,
+"display": "Birkenallee, Riehl, Nippes, Köln, Nordrhein-Westfalen, 50735, Deutschland"
+},
+"Birkenwerder": {
+"lat": 52.6884408,
+"lon": 13.2831336,
+"display": "Birkenwerder, Oberhavel, Brandenburg, 16547, Deutschland"
+},
+"Bitterfeld-Wolfen": {
+"lat": 51.6425032,
+"lon": 12.3076334,
+"display": "Bitterfeld-Wolfen, Anhalt-Bitterfeld, Sachsen-Anhalt, Deutschland"
+},
+"Bitterfeld-Wolfen, OT Bitterfeld": null,
+"Bitterfeld/Wolfen": {
+"lat": 51.6425032,
+"lon": 12.3076334,
+"display": "Bitterfeld-Wolfen, Anhalt-Bitterfeld, Sachsen-Anhalt, Deutschland"
+},
+"Bochum": {
+"lat": 51.4818111,
+"lon": 7.2196635,
+"display": "Bochum, Nordrhein-Westfalen, Deutschland"
+},
+"Bochum | Kassel": {
+"lat": 51.2707895,
+"lon": 9.5007665,
+"display": "Solarwatt Bochum, 30, Ostring, Bergshausen, Fuldabrück, Landkreis Kassel, Hessen, 34277, Deutschland"
+},
+"Bonn": {
+"lat": 50.7352621,
+"lon": 7.1024635,
+"display": "Bonn, Nordrhein-Westfalen, Deutschland"
+},
+"Bonn | Bonn": {
+"lat": 50.7352621,
+"lon": 7.1024635,
+"display": "Bonn, Nordrhein-Westfalen, Deutschland"
+},
+"Bonn | Bonn | Bonn": {
+"lat": 50.7352621,
+"lon": 7.1024635,
+"display": "Bonn, Nordrhein-Westfalen, Deutschland"
+},
+"Bonn-Bad Godesberg": {
+"lat": 50.6838092,
+"lon": 7.1596754,
+"display": "Bonn-Bad Godesberg, Bad Godesberger Tunnel, Alt-Godesberg, Bad Godesberg, Bonn, Nordrhein-Westfalen, 53173, Deutschland"
+},
+"Borken": {
+"lat": 51.8444777,
+"lon": 6.8583277,
+"display": "Borken, Kreis Borken, Nordrhein-Westfalen, 46325, Deutschland"
+},
+"Borna": {
+"lat": 51.1222171,
+"lon": 12.506246,
+"display": "Borna, Landkreis Leipzig, Sachsen, 04552, Deutschland"
+},
+"Borstel": {
+"lat": 53.9705931,
+"lon": 9.7993196,
+"display": "Borstel, Amt Bad Bramstedt-Land, Kreis Segeberg, Schleswig-Holstein, Deutschland"
+},
+"Bottrop": {
+"lat": 51.521581,
+"lon": 6.929204,
+"display": "Bottrop, Nordrhein-Westfalen, Deutschland"
+},
+"Brake": {
+"lat": 53.3256109,
+"lon": 8.4806296,
+"display": "Brake, Landkreis Wesermarsch, Niedersachsen, 26919, Deutschland"
+},
+"Brakel": {
+"lat": 51.7168889,
+"lon": 9.1841762,
+"display": "Brakel, Kreis Höxter, Nordrhein-Westfalen, 33034, Deutschland"
+},
+"Brandenburg": {
+"lat": 52.8455492,
+"lon": 13.2461296,
+"display": "Brandenburg, Deutschland"
+},
+"Brandenburg a.d.H.": {
+"lat": 52.4820672,
+"lon": 12.6385672,
+"display": "Grabow (bei Brandenburg a.d.H.), K 6941, Grabow, Lünow, Roskow, Amt Beetzsee, Potsdam-Mittelmark, Brandenburg, 14778, Deutschland"
+},
+"Brandenburg an der Havel": {
+"lat": 52.4108261,
+"lon": 12.5497933,
+"display": "Brandenburg an der Havel, Brandenburg, Deutschland"
+},
+"Braunschweig": {
+"lat": 52.2646577,
+"lon": 10.5236066,
+"display": "Braunschweig, Niedersachsen, Deutschland"
+},
+"Breitenbrunn": {
+"lat": 50.4756535,
+"lon": 12.7667543,
+"display": "Breitenbrunn/Erzgebirge, Erzgebirgskreis, Sachsen, 08359, Deutschland"
+},
+"Bremen": {
+"lat": 53.0758196,
+"lon": 8.8071646,
+"display": "Bremen, Deutschland"
+},
+"Bremen | Bremen": {
+"lat": 53.0758196,
+"lon": 8.8071646,
+"display": "Bremen, Deutschland"
+},
+"Bremerhaven": {
+"lat": 53.5505392,
+"lon": 8.5851945,
+"display": "Bremerhaven, Bremen, Deutschland"
+},
+"Bretten": {
+"lat": 49.0434861,
+"lon": 8.7029697,
+"display": "Bretten, VVG der Stadt Bretten, Landkreis Karlsruhe, Baden-Württemberg, 75015, Deutschland"
+},
+"Brilon": {
+"lat": 51.3955721,
+"lon": 8.5677743,
+"display": "Brilon, Hochsauerlandkreis, Nordrhein-Westfalen, 59929, Deutschland"
+},
+"Bruchsal": {
+"lat": 49.124118,
+"lon": 8.5980244,
+"display": "Bruchsal, VVG der Stadt Bruchsal, Landkreis Karlsruhe, Baden-Württemberg, Deutschland"
+},
+"Brühl": {
+"lat": 50.8291313,
+"lon": 6.9037057,
+"display": "Brühl, Rhein-Erft-Kreis, Nordrhein-Westfalen, 50321, Deutschland"
+},
+"Buchholz": {
+"lat": 53.2759502,
+"lon": 12.6459399,
+"display": "Buchholz, Röbel-Müritz, Mecklenburgische Seenplatte, Mecklenburg-Vorpommern, Deutschland"
+},
+"Buchholz in der Nordheide": {
+"lat": 53.3333021,
+"lon": 9.8666653,
+"display": "Buchholz in der Nordheide, Landkreis Harburg, Niedersachsen, 21244, Deutschland"
+},
+"Bundesweit": {
+"lat": 52.544654,
+"lon": 13.3986836,
+"display": "Strecken Umzüge – Umzugsfirma Berlin in der Nähe und bundesweit, 36, Graunstraße, Brunnenviertel, Gesundbrunnen, Mitte, Berlin, 13355, Deutschland"
+},
+"Burgau": {
+"lat": 48.4317081,
+"lon": 10.4071961,
+"display": "Burgau, Landkreis Günzburg, Bayern, 89331, Deutschland"
+},
+"Burglengenfeld": {
+"lat": 49.233836,
+"lon": 11.9913262,
+"display": "Burglengenfeld, Landkreis Schwandorf, Bayern, 93133, Deutschland"
+},
+"Buxtehude": {
+"lat": 53.4603692,
+"lon": 9.6868902,
+"display": "Buxtehude, Landkreis Stade, Niedersachsen, 21614, Deutschland"
+},
+"Böblingen": {
+"lat": 48.684969,
+"lon": 9.0113444,
+"display": "Böblingen, Landkreis Böblingen, Baden-Württemberg, Deutschland"
+},
+"Bückeburg": {
+"lat": 52.2611037,
+"lon": 9.0488959,
+"display": "Bückeburg, Landkreis Schaumburg, Niedersachsen, 31675, Deutschland"
+},
+"Bünde": {
+"lat": 52.2004727,
+"lon": 8.5828944,
+"display": "Bünde, Kreis Herford, Nordrhein-Westfalen, 32257, Deutschland"
+},
+"Calw": {
+"lat": 48.7142691,
+"lon": 8.7397624,
+"display": "Calw, VVG der Stadt Calw, Landkreis Calw, Baden-Württemberg, 75365, Deutschland"
+},
+"Castrop-Rauxel": {
+"lat": 51.5646195,
+"lon": 7.3106175,
+"display": "Castrop-Rauxel, Kreis Recklinghausen, Nordrhein-Westfalen, Deutschland"
+},
+"Castrop-Rauxel | Datteln": null,
+"Celle": {
+"lat": 52.624056,
+"lon": 10.081052,
+"display": "Celle, Landkreis Celle, Niedersachsen, Deutschland"
+},
+"Cham": {
+"lat": 49.2178194,
+"lon": 12.6663832,
+"display": "Cham, Landkreis Cham, Bayern, 93413, Deutschland"
+},
+"Chemnitz": {
+"lat": 50.8323531,
+"lon": 12.918914,
+"display": "Chemnitz, Lichtenau, Sachsen, Deutschland"
+},
+"Cloppenburg": {
+"lat": 52.8461339,
+"lon": 8.0438783,
+"display": "Cloppenburg, Landkreis Cloppenburg, Niedersachsen, 49661, Deutschland"
+},
+"Coburg": {
+"lat": 50.2582226,
+"lon": 10.964561,
+"display": "Coburg, Bayern, 96450, Deutschland"
+},
+"Coesfeld": {
+"lat": 51.9458943,
+"lon": 7.1691108,
+"display": "Coesfeld, Kreis Coesfeld, Nordrhein-Westfalen, 48653, Deutschland"
+},
+"Coswig": {
+"lat": 51.1267305,
+"lon": 13.5783983,
+"display": "Coswig, Meißen, Sachsen, 01640, Deutschland"
+},
+"Cottbus": {
+"lat": 51.7567447,
+"lon": 14.3357307,
+"display": "Cottbus - Chóśebuz, Brandenburg, Deutschland"
+},
+"Cottbus | Spremberg | Finsterwalde | Teltow | Cottbus": null,
+"Crailsheim": {
+"lat": 49.13247,
+"lon": 10.0493907,
+"display": "Crailsheim, VVG der Stadt Crailsheim, Landkreis Schwäbisch Hall, Baden-Württemberg, 74564, Deutschland"
+},
+"Dachau": {
+"lat": 48.2595085,
+"lon": 11.4346724,
+"display": "Dachau, Landkreis Dachau, Bayern, 85221, Deutschland"
+},
+"Damme": {
+"lat": 52.5212651,
+"lon": 8.1957974,
+"display": "Damme, Landkreis Vechta, Niedersachsen, 49401, Deutschland"
+},
+"Darmstadt": {
+"lat": 49.872775,
+"lon": 8.651177,
+"display": "Darmstadt, Hessen, Deutschland"
+},
+"Darmstadt | Darmstadt": {
+"lat": 49.872775,
+"lon": 8.651177,
+"display": "Darmstadt, Hessen, Deutschland"
+},
+"Darmstadt/Kranichstein": {
+"lat": 49.9071438,
+"lon": 8.6798879,
+"display": "Darmstadt-Kranichstein, Parkstraße, Kranichstein, Darmstadt, Hessen, 64289, Deutschland"
+},
+"Datteln": {
+"lat": 51.651468,
+"lon": 7.3385906,
+"display": "Datteln, Kreis Recklinghausen, Nordrhein-Westfalen, 45711, Deutschland"
+},
+"Deggendorf": {
+"lat": 48.8333535,
+"lon": 12.96205,
+"display": "Deggendorf, Landkreis Deggendorf, Bayern, 94469, Deutschland"
+},
+"Delitzsch": {
+"lat": 51.5255661,
+"lon": 12.342857,
+"display": "Delitzsch, Nordsachsen, Sachsen, 04509, Deutschland"
+},
+"Delmenhorst": {
+"lat": 53.048095,
+"lon": 8.6286066,
+"display": "Delmenhorst, Niedersachsen, Deutschland"
+},
+"Demmin": {
+"lat": 53.9070019,
+"lon": 13.0327836,
+"display": "Demmin, Mecklenburgische Seenplatte, Mecklenburg-Vorpommern, 17109, Deutschland"
+},
+"Dernbach": {
+"lat": 50.4565388,
+"lon": 7.7885093,
+"display": "Dernbach (Westerwald), Wirges, Westerwaldkreis, Rheinland-Pfalz, 56428, Deutschland"
+},
+"Dessau": {
+"lat": 51.8309956,
+"lon": 12.2430723,
+"display": "Dessau, Dessau-Roßlau, Sachsen-Anhalt, 06842, Deutschland"
+},
+"Dessau-Roßlau": {
+"lat": 51.8620868,
+"lon": 12.2405447,
+"display": "Dessau-Roßlau, Sachsen-Anhalt, Deutschland"
+},
+"Detmold": {
+"lat": 51.936284,
+"lon": 8.8791526,
+"display": "Detmold, Kreis Lippe, Nordrhein-Westfalen, Deutschland"
+},
+"Dettelbach": {
+"lat": 49.8132112,
+"lon": 10.1331819,
+"display": "Dettelbach, Landkreis Kitzingen, Bayern, 97337, Deutschland"
+},
+"Diepholz": {
+"lat": 52.6101448,
+"lon": 8.3693964,
+"display": "Diepholz, Landkreis Diepholz, Niedersachsen, 49356, Deutschland"
+},
+"Dierdorf": {
+"lat": 50.5478886,
+"lon": 7.6564407,
+"display": "Dierdorf, Landkreis Neuwied, Rheinland-Pfalz, 56269, Deutschland"
+},
+"Dillingen": {
+"lat": 48.577185,
+"lon": 10.4943532,
+"display": "Dillingen an der Donau, Landkreis Dillingen an der Donau, Bayern, 89407, Deutschland"
+},
+"Dingolfing": {
+"lat": 48.6300801,
+"lon": 12.4977434,
+"display": "Dingolfing, Landkreis Dingolfing-Landau, Bayern, 84130, Deutschland"
+},
+"Ditzingen": {
+"lat": 48.8374162,
+"lon": 9.0259046,
+"display": "Ditzingen, Landkreis Ludwigsburg, Baden-Württemberg, 71254, Deutschland"
+},
+"Donauwörth": {
+"lat": 48.7180364,
+"lon": 10.7807299,
+"display": "Donauwörth, Landkreis Donau-Ries, Bayern, 86609, Deutschland"
+},
+"Dortmund": {
+"lat": 51.5142273,
+"lon": 7.4652789,
+"display": "Dortmund, Nordrhein-Westfalen, Deutschland"
+},
+"Dresden": {
+"lat": 51.0493286,
+"lon": 13.7381437,
+"display": "Dresden, Sachsen, Deutschland"
+},
+"Duderstadt": {
+"lat": 51.5123672,
+"lon": 10.2610699,
+"display": "Duderstadt, Landkreis Göttingen, Niedersachsen, 37115, Deutschland"
+},
+"Duisburg": {
+"lat": 51.434999,
+"lon": 6.759562,
+"display": "Duisburg, Nordrhein-Westfalen, Deutschland"
+},
+"Dülmen": {
+"lat": 51.8283677,
+"lon": 7.2791406,
+"display": "Dülmen, Kreis Coesfeld, Nordrhein-Westfalen, 48249, Deutschland"
+},
+"Düren": {
+"lat": 50.8031684,
+"lon": 6.4820806,
+"display": "Düren, Kreis Düren, Nordrhein-Westfalen, Deutschland"
+},
+"Düsseldorf": {
+"lat": 51.2254018,
+"lon": 6.7763137,
+"display": "Düsseldorf, Nordrhein-Westfalen, Deutschland"
+},
+"Ebersberg": {
+"lat": 48.0782763,
+"lon": 11.9694372,
+"display": "Ebersberg, Baiern (VGem Glonn), Landkreis Ebersberg, Bayern, Deutschland"
+},
+"Eberswalde": {
+"lat": 52.8350807,
+"lon": 13.7996542,
+"display": "Eberswalde, Barnim, Brandenburg, Deutschland"
+},
+"Eggenfelden": {
+"lat": 48.4031909,
+"lon": 12.7626208,
+"display": "Eggenfelden, Landkreis Rottal-Inn, Bayern, 84307, Deutschland"
+},
+"Eggenstein-Leopoldshafen": {
+"lat": 49.088332,
+"lon": 8.4003114,
+"display": "Eggenstein-Leopoldshafen, Landkreis Karlsruhe, Baden-Württemberg, 76344, Deutschland"
+},
+"Ehingen": {
+"lat": 48.2828519,
+"lon": 9.7262175,
+"display": "Ehingen (Donau), VVG der Stadt Ehingen (Donau), Alb-Donau-Kreis, Baden-Württemberg, 89584, Deutschland"
+},
+"Eibenstock": {
+"lat": 50.47265,
+"lon": 12.611508,
+"display": "Eibenstock, Erzgebirgskreis, Sachsen, 08309, Deutschland"
+},
+"Eichstätt": {
+"lat": 48.8863328,
+"lon": 11.1989396,
+"display": "Eichstätt, Landkreis Eichstätt, Bayern, 85072, Deutschland"
+},
+"Eindhoven | Erlangen": null,
+"Eisenach": {
+"lat": 50.9747134,
+"lon": 10.3193565,
+"display": "Eisenach, Wartburgkreis, Thüringen, 99817, Deutschland"
+},
+"Eisenberg": {
+"lat": 50.9691346,
+"lon": 11.8961116,
+"display": "Eisenberg, Saale-Holzland-Kreis, Thüringen, 07607, Deutschland"
+},
+"Eisenhüttenstadt": {
+"lat": 52.1448863,
+"lon": 14.6294413,
+"display": "Eisenhüttenstadt, Oder-Spree, Brandenburg, Deutschland"
+},
+"Ellwangen": {
+"lat": 48.9615975,
+"lon": 10.131975,
+"display": "Ellwangen (Jagst), VVG der Stadt Ellwangen (Jagst), Ostalbkreis, Baden-Württemberg, 73479, Deutschland"
+},
+"Elmshorn": {
+"lat": 53.7532486,
+"lon": 9.6524559,
+"display": "Elmshorn, Kreis Pinneberg, Schleswig-Holstein, Deutschland"
+},
+"Elzach": {
+"lat": 48.1738732,
+"lon": 8.0713324,
+"display": "Elzach, GVV Elzach, Landkreis Emmendingen, Baden-Württemberg, 79215, Deutschland"
+},
+"Emden": {
+"lat": 53.3670541,
+"lon": 7.2058304,
+"display": "Emden, Niedersachsen, Deutschland"
+},
+"Emmendingen": {
+"lat": 48.1206565,
+"lon": 7.850993,
+"display": "Emmendingen, VVG der Stadt Emmendingen, Landkreis Emmendingen, Baden-Württemberg, 79312, Deutschland"
+},
+"Erbach": {
+"lat": 48.3274603,
+"lon": 9.8913803,
+"display": "Erbach, Alb-Donau-Kreis, Baden-Württemberg, 89155, Deutschland"
+},
+"Erding": {
+"lat": 48.3064441,
+"lon": 11.9076579,
+"display": "Erding, Landkreis Erding, Bayern, 85435, Deutschland"
+},
+"Erftstadt": {
+"lat": 50.8027168,
+"lon": 6.8031625,
+"display": "Erftstadt, Rhein-Erft-Kreis, Nordrhein-Westfalen, 50374, Deutschland"
+},
+"Erfurt": {
+"lat": 50.9777974,
+"lon": 11.0287364,
+"display": "Erfurt, Thüringen, Deutschland"
+},
+"Erlangen": {
+"lat": 49.5977469,
+"lon": 11.0037372,
+"display": "Erlangen, Bayern, 91054, Deutschland"
+},
+"Erlau": {
+"lat": 51.0348497,
+"lon": 12.9227478,
+"display": "Erlau, Lichtenau, Mittelsachsen, Sachsen, Deutschland"
+},
+"Erlau OT Schweikershain": null,
+"Eschborn": {
+"lat": 50.1504737,
+"lon": 8.5607767,
+"display": "Eschborn, Main-Taunus-Kreis, Hessen, 65760, Deutschland"
+},
+"Eschwege": {
+"lat": 51.1733518,
+"lon": 10.0680632,
+"display": "Eschwege, Werra-Meißner-Kreis, Hessen, 37269, Deutschland"
+},
+"Eschweiler": {
+"lat": 50.8175029,
+"lon": 6.2630894,
+"display": "Eschweiler, Städteregion Aachen, Nordrhein-Westfalen, 52249, Deutschland"
+},
+"Essen": {
+"lat": 51.4582235,
+"lon": 7.0158171,
+"display": "Essen, Nordrhein-Westfalen, Deutschland"
+},
+"Essen | Essen | Essen": {
+"lat": 51.4582235,
+"lon": 7.0158171,
+"display": "Essen, Nordrhein-Westfalen, Deutschland"
+},
+"Esslingen": {
+"lat": 48.7427584,
+"lon": 9.3071685,
+"display": "Esslingen am Neckar, Landkreis Esslingen, Baden-Württemberg, Deutschland"
+},
+"Esslingen a. N.": {
+"lat": 48.7427584,
+"lon": 9.3071685,
+"display": "Esslingen am Neckar, Landkreis Esslingen, Baden-Württemberg, Deutschland"
+},
+"Esslingen am Neckar": {
+"lat": 48.7427584,
+"lon": 9.3071685,
+"display": "Esslingen am Neckar, Landkreis Esslingen, Baden-Württemberg, Deutschland"
+},
+"Euskirchen": {
+"lat": 50.66129,
+"lon": 6.7871681,
+"display": "Euskirchen, Kreis Euskirchen, Nordrhein-Westfalen, Deutschland"
+},
+"Eutin": {
+"lat": 54.1364642,
+"lon": 10.6159077,
+"display": "Eutin, Kreis Ostholstein, Schleswig-Holstein, Deutschland"
+},
+"Eydelstedt": {
+"lat": 52.6911582,
+"lon": 8.5479153,
+"display": "Eydelstedt, Samtgemeinde Barnstorf, Landkreis Diepholz, Niedersachsen, 49406, Deutschland"
+},
+"Feldafing": {
+"lat": 47.9466714,
+"lon": 11.2905374,
+"display": "Feldafing, Landkreis Starnberg, Bayern, 82340, Deutschland"
+},
+"Finsterwalde": {
+"lat": 51.6315282,
+"lon": 13.707358,
+"display": "Finsterwalde, Elbe-Elster, Brandenburg, 03238, Deutschland"
+},
+"Flensburg": {
+"lat": 54.7833021,
+"lon": 9.4333264,
+"display": "Flensburg, Schleswig-Holstein, Deutschland"
+},
+"Forchheim": {
+"lat": 49.7122951,
+"lon": 11.0664285,
+"display": "Forchheim, Landkreis Forchheim, Bayern, 91301, Deutschland"
+},
+"Frankenthal": {
+"lat": 49.5353466,
+"lon": 8.3541391,
+"display": "Frankenthal (Pfalz), Rheinland-Pfalz, 67227, Deutschland"
+},
+"Frankenthal (Pfalz)": {
+"lat": 49.5353466,
+"lon": 8.3541391,
+"display": "Frankenthal (Pfalz), Rheinland-Pfalz, 67227, Deutschland"
+},
+"Frankfurt": {
+"lat": 50.1106444,
+"lon": 8.6820917,
+"display": "Frankfurt am Main, Hessen, Deutschland"
+},
+"Frankfurt (Oder)": {
+"lat": 52.3412273,
+"lon": 14.549452,
+"display": "Frankfurt (Oder), Brandenburg, Deutschland"
+},
+"Frankfurt Main": {
+"lat": 50.1106444,
+"lon": 8.6820917,
+"display": "Frankfurt am Main, Hessen, Deutschland"
+},
+"Frankfurt am Main": {
+"lat": 50.1106444,
+"lon": 8.6820917,
+"display": "Frankfurt am Main, Hessen, Deutschland"
+},
+"Frankfurt am Main | Frankfurt am Main": {
+"lat": 50.1106444,
+"lon": 8.6820917,
+"display": "Frankfurt am Main, Hessen, Deutschland"
+},
+"Frankfurt bzw. Hofheim": {
+"error": "no result"
+},
+"Frankfurt-am-Main": {
+"lat": 50.1106444,
+"lon": 8.6820917,
+"display": "Frankfurt am Main, Hessen, Deutschland"
+},
+"Frankfurt/Main": {
+"lat": 50.1106444,
+"lon": 8.6820917,
+"display": "Frankfurt am Main, Hessen, Deutschland"
+},
+"Frankfurt/Oder": {
+"lat": 52.3412273,
+"lon": 14.549452,
+"display": "Frankfurt (Oder), Brandenburg, Deutschland"
+},
+"Fredericia | Skærbæk | Fredericia | Fredericia | Fredericia | London | Douglas | Cork | Hamburg | Warszawa | Den Haag | Fredericia": null,
+"Fredersdorf-Vogelsdorf": {
+"lat": 52.524107,
+"lon": 13.7530411,
+"display": "Fredersdorf-Vogelsdorf, Märkisch-Oderland, Brandenburg, Deutschland"
+},
+"Freiberg": {
+"lat": 50.9169415,
+"lon": 13.3428889,
+"display": "Freiberg, Mittelsachsen, Sachsen, 09599, Deutschland"
+},
+"Freiburg": {
+"lat": 47.9960901,
+"lon": 7.8494005,
+"display": "Freiburg im Breisgau, Baden-Württemberg, Deutschland"
+},
+"Freiburg im Breisgau": {
+"lat": 47.9960901,
+"lon": 7.8494005,
+"display": "Freiburg im Breisgau, Baden-Württemberg, Deutschland"
+},
+"Freising": {
+"lat": 48.4008273,
+"lon": 11.7439565,
+"display": "Freising, Landkreis Freising, Bayern, Deutschland"
+},
+"Freudenstadt": {
+"lat": 48.4637727,
+"lon": 8.4111727,
+"display": "Freudenstadt, VVG der Stadt Freudenstadt, Landkreis Freudenstadt, Baden-Württemberg, 72250, Deutschland"
+},
+"Freyung": {
+"lat": 48.8306891,
+"lon": 13.5494294,
+"display": "Freyung, Landkreis Freyung-Grafenau, Bayern, 94078, Deutschland"
+},
+"Friedberg": {
+"lat": 50.328272,
+"lon": 8.747636,
+"display": "Friedberg (Hessen), Wetteraukreis, Hessen, 61169, Deutschland"
+},
+"Friedrichshafen": {
+"lat": 47.6500279,
+"lon": 9.4800858,
+"display": "Friedrichshafen, VVG der Stadt Friedrichshafen, Bodenseekreis, Baden-Württemberg, Deutschland"
+},
+"Friesoyth": null,
+"Friesoythe": {
+"lat": 53.0206088,
+"lon": 7.8592307,
+"display": "Friesoythe, Landkreis Cloppenburg, Niedersachsen, 26169, Deutschland"
+},
+"Friesoythe-Kampe": {
+"lat": 53.0820556,
+"lon": 7.8356653,
+"display": "Kampe, Friesoythe, Landkreis Cloppenburg, Niedersachsen, 26169, Deutschland"
+},
+"Fritzlar": {
+"lat": 51.1537071,
+"lon": 9.2645106,
+"display": "Fritzlar, Schwalm-Eder-Kreis, Hessen, 34560, Deutschland"
+},
+"Fröndenberg": {
+"lat": 51.4739253,
+"lon": 7.765505,
+"display": "Fröndenberg/Ruhr, Kreis Unna, Nordrhein-Westfalen, 58730, Deutschland"
+},
+"Fulda": {
+"lat": 50.5514658,
+"lon": 9.6762161,
+"display": "Fulda, Landkreis Fulda, Hessen, Deutschland"
+},
+"Fuldabrück": {
+"lat": 51.2434433,
+"lon": 9.494343,
+"display": "Fuldabrück, Landkreis Kassel, Hessen, 34277, Deutschland"
+},
+"Fürstenfeldbruck": {
+"lat": 48.1794705,
+"lon": 11.2547202,
+"display": "Fürstenfeldbruck, Landkreis Fürstenfeldbruck, Bayern, 82256, Deutschland"
+},
+"Fürth": {
+"lat": 49.6599,
+"lon": 8.7809,
+"display": "Fürth, Kreis Bergstraße, Hessen, 64658, Deutschland"
+},
+"Gardelegen": {
+"lat": 52.5269433,
+"lon": 11.3927377,
+"display": "Gardelegen, Altmarkkreis Salzwedel, Sachsen-Anhalt, Deutschland"
+},
+"Garmisch-Partenkirchen": {
+"lat": 47.4923741,
+"lon": 11.0962815,
+"display": "Garmisch-Partenkirchen, Landkreis Garmisch-Partenkirchen, Bayern, Deutschland"
+},
+"Gauting": {
+"lat": 48.0667794,
+"lon": 11.380285,
+"display": "Gauting, Landkreis Starnberg, Bayern, 82131, Deutschland"
+},
+"Geesthacht": {
+"lat": 53.4374683,
+"lon": 10.3678235,
+"display": "Geesthacht, Kreis Herzogtum Lauenburg, Schleswig-Holstein, 21502, Deutschland"
+},
+"Gelnhausen": {
+"lat": 50.2024004,
+"lon": 9.1873874,
+"display": "Gelnhausen, Main-Kinzig-Kreis, Hessen, 63571, Deutschland"
+},
+"Gelsenkirchen": {
+"lat": 51.5110321,
+"lon": 7.0960124,
+"display": "Gelsenkirchen, Nordrhein-Westfalen, Deutschland"
+},
+"Georgsmarienhütte": {
+"lat": 52.2,
+"lon": 8.05,
+"display": "Georgsmarienhütte, Landkreis Osnabrück, Niedersachsen, 49124, Deutschland"
+},
+"Gera": {
+"lat": 50.8765528,
+"lon": 12.0832674,
+"display": "Gera, Thüringen, Deutschland"
+},
+"Gersfeld (Rhön)": {
+"lat": 50.4497667,
+"lon": 9.8943709,
+"display": "Gersfeld (Rhön), Landkreis Fulda, Hessen, 36129, Deutschland"
+},
+"Gießen": {
+"lat": 50.5862066,
+"lon": 8.6742306,
+"display": "Gießen, Landkreis Gießen, Hessen, Deutschland"
+},
+"Glauchau": {
+"lat": 50.8199031,
+"lon": 12.5397873,
+"display": "Glauchau, Zwickau, Sachsen, 08371, Deutschland"
+},
+"Greifswald": {
+"lat": 54.095791,
+"lon": 13.3815238,
+"display": "Greifswald, Vorpommern-Greifswald, Mecklenburg-Vorpommern, Deutschland"
+},
+"Greifswald - Insel Riems": {
+"lat": 54.1828968,
+"lon": 13.3614541,
+"display": "Riems, Riemserort, Greifswald, Vorpommern-Greifswald, Mecklenburg-Vorpommern, Deutschland"
+},
+"Greifswald | Rostock": {
+"lat": 54.0540196,
+"lon": 13.996806,
+"display": "Hanse Kogge, Haus Rostock, Hauptstraße, Koserow, Usedom-Süd, Vorpommern-Greifswald, Mecklenburg-Vorpommern, 17459, Deutschland"
+},
+"Greifswald-Insel Riems": {
+"lat": 54.1828968,
+"lon": 13.3614541,
+"display": "Riems, Riemserort, Greifswald, Vorpommern-Greifswald, Mecklenburg-Vorpommern, Deutschland"
+},
+"Grevenbroich": {
+"lat": 51.0862467,
+"lon": 6.5848937,
+"display": "Grevenbroich, Rhein-Kreis Neuss, Nordrhein-Westfalen, Deutschland"
+},
+"Groß-Gerau": {
+"lat": 49.9192586,
+"lon": 8.485312,
+"display": "Groß-Gerau, Kreis Groß-Gerau, Hessen, 64521, Deutschland"
+},
+"Groß-Umstadt": {
+"lat": 49.86477,
+"lon": 8.95669,
+"display": "Groß-Umstadt, Landkreis Darmstadt-Dieburg, Hessen, 64823, Deutschland"
+},
+"Großhansdorf": {
+"lat": 53.6635561,
+"lon": 10.2835977,
+"display": "Großhansdorf, Kreis Stormarn, Schleswig-Holstein, 22927, Deutschland"
+},
+"Großrosseln": {
+"lat": 49.2038888,
+"lon": 6.83536,
+"display": "Großrosseln, Regionalverband Saarbrücken, Saarland, 66352, Deutschland"
+},
+"Großschweidnitz": {
+"lat": 51.0662979,
+"lon": 14.6390898,
+"display": "Großschweidnitz, Löbau, Görlitz, Sachsen, Deutschland"
+},
+"Grünstadt": {
+"lat": 49.5653661,
+"lon": 8.1634571,
+"display": "Grünstadt, Landkreis Bad Dürkheim, Rheinland-Pfalz, Deutschland"
+},
+"Grünwald": {
+"lat": 48.0486558,
+"lon": 11.5300727,
+"display": "Grünwald, Landkreis München, Bayern, 82031, Deutschland"
+},
+"Gummersbach": {
+"lat": 51.0277658,
+"lon": 7.5630545,
+"display": "Gummersbach, Oberbergischer Kreis, Nordrhein-Westfalen, Deutschland"
+},
+"Gunzenhausen": {
+"lat": 49.1161362,
+"lon": 10.7406852,
+"display": "Gunzenhausen, Landkreis Weißenburg-Gunzenhausen, Bayern, 91710, Deutschland"
+},
+"Göppingen": {
+"lat": 48.7031377,
+"lon": 9.6541116,
+"display": "Göppingen, VVG der Stadt Göppingen, Landkreis Göppingen, Baden-Württemberg, Deutschland"
+},
+"Görlitz": {
+"lat": 51.1563185,
+"lon": 14.991018,
+"display": "Görlitz, Sachsen, Deutschland"
+},
+"Göttingen": {
+"lat": 51.5328328,
+"lon": 9.9351811,
+"display": "Göttingen, Radolfshausen, Landkreis Göttingen, Niedersachsen, Deutschland"
+},
+"Günzburg": {
+"lat": 48.4689783,
+"lon": 10.2745279,
+"display": "Günzburg, Landkreis Günzburg, Bayern, 89312, Deutschland"
+},
+"Gütersloh": {
+"lat": 51.9166621,
+"lon": 8.4043282,
+"display": "Gütersloh, Kreis Gütersloh, Nordrhein-Westfalen, Deutschland"
+},
+"Haar": {
+"lat": 48.1095685,
+"lon": 11.7264765,
+"display": "Haar, Landkreis München, Bayern, 85540, Deutschland"
+},
+"Hachenburg": {
+"lat": 50.6627538,
+"lon": 7.8253173,
+"display": "Hachenburg, Westerwaldkreis, Rheinland-Pfalz, Deutschland"
+},
+"Hadamar": {
+"lat": 50.4587,
+"lon": 8.05793,
+"display": "Hadamar, Landkreis Limburg-Weilburg, Hessen, 65589, Deutschland"
+},
+"Hagen": {
+"lat": 51.3582945,
+"lon": 7.473296,
+"display": "Hagen, Nordrhein-Westfalen, Deutschland"
+},
+"Hagenow": {
+"lat": 53.4305796,
+"lon": 11.1904828,
+"display": "Hagenow, Ludwigslust-Parchim, Mecklenburg-Vorpommern, 19230, Deutschland"
+},
+"Halle": {
+"lat": 51.4824354,
+"lon": 11.9712985,
+"display": "Halle (Saale), Sachsen-Anhalt, Deutschland"
+},
+"Halle (Saale)": {
+"lat": 51.4824354,
+"lon": 11.9712985,
+"display": "Halle (Saale), Sachsen-Anhalt, Deutschland"
+},
+"Halle an der Saale": {
+"lat": 51.4867527,
+"lon": 11.9480257,
+"display": "An der Wilden Saale, Saaleaue, Halle (Saale), Sachsen-Anhalt, 06108, Deutschland"
+},
+"Hamburg": {
+"lat": 53.5501721,
+"lon": 10.0013165,
+"display": "Hamburg, Deutschland"
+},
+"Hamburg | Hamburg": {
+"lat": 53.5501721,
+"lon": 10.0013165,
+"display": "Hamburg, Deutschland"
+},
+"Hameln | Hof": {
+"lat": 52.1055507,
+"lon": 9.3529378,
+"display": "Arbeitsgericht Hameln, 1, Zehnthof, Altstadt, Kernstadt, Hameln, Landkreis Hameln-Pyrmont, Niedersachsen, 31785, Deutschland"
+},
+"Hamm": {
+"lat": 51.681281,
+"lon": 7.8191185,
+"display": "Hamm, Nordrhein-Westfalen, Deutschland"
+},
+"Hanau": {
+"lat": 50.132881,
+"lon": 8.9169797,
+"display": "Hanau, Hessen, Deutschland"
+},
+"Hannover": {
+"lat": 52.3744779,
+"lon": 9.7385532,
+"display": "Hannover, Region Hannover, Niedersachsen, Deutschland"
+},
+"Hannover | Rotenburg | Hameln | Meppen | Braunschweig | Papenburg | Wolfsburg": null,
+"Hartmannsdorf": {
+"lat": 50.9621391,
+"lon": 11.9827889,
+"display": "Hartmannsdorf, Heideland-Elstertal-Schkölen, Saale-Holzland-Kreis, Thüringen, Deutschland"
+},
+"Harztor OT Neustadt/Harz": {
+"error": "no result"
+},
+"Hasbergen": {
+"lat": 52.2414052,
+"lon": 7.9625883,
+"display": "Hasbergen, Landkreis Osnabrück, Niedersachsen, 49205, Deutschland"
+},
+"Hausham": {
+"lat": 47.7507322,
+"lon": 11.8394101,
+"display": "Hausham, Landkreis Miesbach, Bayern, 83734, Deutschland"
+},
+"Heide": {
+"lat": 54.1948848,
+"lon": 9.0928251,
+"display": "Heide, Kreis Dithmarschen, Schleswig-Holstein, 25746, Deutschland"
+},
+"Heide / Holstein": {
+"lat": 54.1948848,
+"lon": 9.0928251,
+"display": "Heide, Kreis Dithmarschen, Schleswig-Holstein, 25746, Deutschland"
+},
+"Heidelberg": {
+"lat": 49.4093582,
+"lon": 8.694724,
+"display": "Heidelberg, Baden-Württemberg, Deutschland"
+},
+"Heidenheim": {
+"lat": 48.6767637,
+"lon": 10.152923,
+"display": "Heidenheim an der Brenz, VVG der Stadt Heidenheim an der Brenz, Landkreis Heidenheim, Baden-Württemberg, Deutschland"
+},
+"Heidenheim an der Brenz": {
+"lat": 48.6767637,
+"lon": 10.152923,
+"display": "Heidenheim an der Brenz, VVG der Stadt Heidenheim an der Brenz, Landkreis Heidenheim, Baden-Württemberg, Deutschland"
+},
+"Heikendorf": {
+"lat": 54.3692543,
+"lon": 10.2026135,
+"display": "Heikendorf, Schrevenborn, Kreis Plön, Schleswig-Holstein, 24226, Deutschland"
+},
+"Heilbronn": {
+"lat": 49.142291,
+"lon": 9.218655,
+"display": "Heilbronn, Baden-Württemberg, Deutschland"
+},
+"Heinsberg": {
+"lat": 51.0654268,
+"lon": 6.0984461,
+"display": "Heinsberg, Kreis Heinsberg, Nordrhein-Westfalen, 52525, Deutschland"
+},
+"Heppenheim": {
+"lat": 49.64999,
+"lon": 8.66768,
+"display": "Heppenheim, Kreis Bergstraße, Hessen, 64646, Deutschland"
+},
+"Herford": {
+"lat": 52.1152245,
+"lon": 8.6711118,
+"display": "Herford, Kreis Herford, Nordrhein-Westfalen, Deutschland"
+},
+"Herne | Witten": null,
+"Herzberg": {
+"lat": 51.6565219,
+"lon": 10.3428415,
+"display": "Herzberg am Harz, Landkreis Göttingen, Niedersachsen, 37412, Deutschland"
+},
+"Herzberg/Elster": {
+"lat": 51.6924078,
+"lon": 13.2358585,
+"display": "Herzberg (Elster), Elbe-Elster, Brandenburg, 04916, Deutschland"
+},
+"Hildburghausen": {
+"lat": 50.4266232,
+"lon": 10.7300115,
+"display": "Hildburghausen, Landkreis Hildburghausen, Thüringen, 98646, Deutschland"
+},
+"Hilden": {
+"lat": 51.1674417,
+"lon": 6.9307271,
+"display": "Hilden, Kreis Mettmann, Nordrhein-Westfalen, Deutschland"
+},
+"Hildesheim": {
+"lat": 52.1527188,
+"lon": 9.9518083,
+"display": "Hildesheim, Landkreis Hildesheim, Niedersachsen, Deutschland"
+},
+"Hof": {
+"lat": 50.3187507,
+"lon": 11.9162992,
+"display": "Hof, Bayern, Deutschland"
+},
+"Hof (Saale)": {
+"lat": 51.4464221,
+"lon": 11.9951164,
+"display": "Welsh Black Rinderzucht Halle (Saale), Dieselstraße, Halle (Saale), Sachsen-Anhalt, Deutschland"
+},
+"Hof / Saale": {
+"lat": 51.4464221,
+"lon": 11.9951164,
+"display": "Welsh Black Rinderzucht Halle (Saale), Dieselstraße, Halle (Saale), Sachsen-Anhalt, Deutschland"
+},
+"Hof | Senftenberg": {
+"lat": 51.5258316,
+"lon": 14.0061772,
+"display": "Amtsgericht Senftenberg Grundbuchamt, 10 c,10 e,10 d,10, Roßkaupe, Buchwalde - Bukojna, Senftenberg - Zły Komorow, Oberspreewald-Lausitz - Górne Błota-Łužyca, Brandenburg, 01968, Deutschland"
+},
+"Hof/Saale": {
+"lat": 51.4464221,
+"lon": 11.9951164,
+"display": "Welsh Black Rinderzucht Halle (Saale), Dieselstraße, Halle (Saale), Sachsen-Anhalt, Deutschland"
+},
+"Hohen Neuendorf": {
+"lat": 52.6732755,
+"lon": 13.2807255,
+"display": "Hohen Neuendorf, Oberhavel, Brandenburg, Deutschland"
+},
+"Holzminden": {
+"lat": 51.7868873,
+"lon": 9.5041157,
+"display": "Holzminden, Landkreis Holzminden, Niedersachsen, 37603, Deutschland"
+},
+"Homburg": {
+"lat": 49.32146,
+"lon": 7.3409031,
+"display": "Homburg, Saarpfalz-Kreis, Saarland, 66424, Deutschland"
+},
+"Hoyerswerda": {
+"lat": 51.4333103,
+"lon": 14.250083,
+"display": "Hoyerswerda - Wojerecy, Bautzen - Budyšin, Sachsen, 02977, Deutschland"
+},
+"Husum": {
+"lat": 54.4854137,
+"lon": 9.0537941,
+"display": "Husum, Kreis Nordfriesland, Schleswig-Holstein, 25813, Deutschland"
+},
+"Höhr-Grenzhausen": {
+"lat": 50.438904,
+"lon": 7.6703879,
+"display": "Höhr-Grenzhausen, Westerwaldkreis, Rheinland-Pfalz, 56203, Deutschland"
+},
+"Hückelhoven": {
+"lat": 51.0552368,
+"lon": 6.2247322,
+"display": "Hückelhoven, Kreis Heinsberg, Nordrhein-Westfalen, 41836, Deutschland"
+},
+"Hürth": {
+"lat": 50.8807379,
+"lon": 6.876568,
+"display": "Hürth, Rhein-Erft-Kreis, Nordrhein-Westfalen, 50354, Deutschland"
+},
+"Hürth | Stuttgart | Bergen | Remscheid | Dresden | Lübeck | Hof | Pegnitz | Düsseldorf | Duisburg | Hameln | Hoyerswerda | Lübben | Wismar | Radevormwald | Offenbach | Borna | Köln | München | Remscheid | Woltersdorf | Senftenberg | Templin | Kremmen | Berlin | Berlin | Bad Wildbad | Cottbus | Kremmen | Berlin | Schwarzenbruck | Cham | Biberach | Hohenfelde | Elmshorn | Ismaning | Ismaning | Berlin | Coburg | Neustadt bei Coburg | Lichtenfels | Wurzen": null,
+"Ibbenbüren": {
+"lat": 52.2774772,
+"lon": 7.7151417,
+"display": "Ibbenbüren, Kreis Steinfurt, Nordrhein-Westfalen, Deutschland"
+},
+"Ichenhausen": {
+"lat": 48.3711004,
+"lon": 10.3052357,
+"display": "Ichenhausen, Ichenhausen (VGem), Landkreis Günzburg, Bayern, 89335, Deutschland"
+},
+"Idar-Oberstein": {
+"lat": 49.7107134,
+"lon": 7.3136563,
+"display": "Idar-Oberstein, Landkreis Birkenfeld, Rheinland-Pfalz, 55743, Deutschland"
+},
+"Ilmenau": {
+"lat": 50.6867695,
+"lon": 10.9142385,
+"display": "Ilmenau, Ilm-Kreis, Thüringen, Deutschland"
+},
+"Immenhausen": {
+"lat": 51.4194918,
+"lon": 9.5093272,
+"display": "Immenhausen, Landkreis Kassel, Hessen, 34376, Deutschland"
+},
+"Immenstadt": {
+"lat": 53.8766399,
+"lon": 13.7926427,
+"display": "Immenstädt, Johannishof, Murchin, Züssow, Vorpommern-Greifswald, Mecklenburg-Vorpommern, 17390, Deutschland"
+},
+"Ingolstadt": {
+"lat": 48.7630165,
+"lon": 11.4250395,
+"display": "Ingolstadt, Bayern, Deutschland"
+},
+"Ismaning": {
+"lat": 48.2242434,
+"lon": 11.6715263,
+"display": "Ismaning, Landkreis München, Bayern, 85737, Deutschland"
+},
+"Isny-Neutrauchburg": {
+"lat": 47.6912107,
+"lon": 10.0436141,
+"display": "Isny, Kleinhaslach, Isny im Allgäu, Landkreis Ravensburg, Baden-Württemberg, Deutschland"
+},
+"Itzehoe": {
+"lat": 53.919448,
+"lon": 9.5172441,
+"display": "Itzehoe, Kreis Steinburg, Schleswig-Holstein, 25524, Deutschland"
+},
+"Jena": {
+"lat": 50.9281717,
+"lon": 11.5879359,
+"display": "Jena, Thüringen, Deutschland"
+},
+"Jülich": {
+"lat": 50.9220931,
+"lon": 6.3611015,
+"display": "Jülich, Kreis Düren, Nordrhein-Westfalen, 52428, Deutschland"
+},
+"Kaiserslautern": {
+"lat": 49.4432174,
+"lon": 7.7689951,
+"display": "Kaiserslautern, Rheinland-Pfalz, Deutschland"
+},
+"Kaltenkirchen": {
+"lat": 53.8371714,
+"lon": 9.9614889,
+"display": "Kaltenkirchen, Kreis Segeberg, Schleswig-Holstein, 24568, Deutschland"
+},
+"Kandel": {
+"lat": 49.0809754,
+"lon": 8.1970699,
+"display": "Kandel, Landkreis Germersheim, Rheinland-Pfalz, 76870, Deutschland"
+},
+"Karlsburg": {
+"lat": 53.9717738,
+"lon": 13.6087935,
+"display": "Karlsburg, Züssow, Vorpommern-Greifswald, Mecklenburg-Vorpommern, Deutschland"
+},
+"Karlsruhe": {
+"lat": 49.0068705,
+"lon": 8.4034195,
+"display": "Karlsruhe, Baden-Württemberg, Deutschland"
+},
+"Kassel": {
+"lat": 51.3157833,
+"lon": 9.4978479,
+"display": "Kassel, Hessen, Deutschland"
+},
+"Kaufbeuren": {
+"lat": 47.8803788,
+"lon": 10.622246,
+"display": "Kaufbeuren, Bayern, 87600, Deutschland"
+},
+"Kelheim": {
+"lat": 48.91849,
+"lon": 11.8722777,
+"display": "Kelheim, Landkreis Kelheim, Bayern, 93309, Deutschland"
+},
+"Kempten": {
+"lat": 47.7267063,
+"lon": 10.3168835,
+"display": "Kempten (Allgäu), Bayern, Deutschland"
+},
+"Kempten (Allgäu)": {
+"lat": 47.7267063,
+"lon": 10.3168835,
+"display": "Kempten (Allgäu), Bayern, Deutschland"
+},
+"Kerpen": {
+"lat": 50.3097609,
+"lon": 6.7293316,
+"display": "Kerpen (Eifel), Gerolstein, Landkreis Vulkaneifel, Rheinland-Pfalz, Deutschland"
+},
+"Kiel": {
+"lat": 54.3227085,
+"lon": 10.135555,
+"display": "Kiel, Altenholz, Schleswig-Holstein, Deutschland"
+},
+"Kiel | Kiel": {
+"lat": 54.3227085,
+"lon": 10.135555,
+"display": "Kiel, Altenholz, Schleswig-Holstein, Deutschland"
+},
+"Kipfenberg": {
+"lat": 48.9296463,
+"lon": 11.3857263,
+"display": "Kipfenberg, Landkreis Eichstätt, Bayern, 85110, Deutschland"
+},
+"Kirchheim": {
+"lat": 48.6480545,
+"lon": 9.4510227,
+"display": "Kirchheim unter Teck, VVG der Stadt Kirchheim unter Teck, Landkreis Esslingen, Baden-Württemberg, 73230, Deutschland"
+},
+"Kirchheim b. München": {
+"lat": 48.1806379,
+"lon": 11.7529851,
+"display": "Kirchheim bei München, Landkreis München, Bayern, 85551, Deutschland"
+},
+"Kirchheim bei München": {
+"lat": 48.1806379,
+"lon": 11.7529851,
+"display": "Kirchheim bei München, Landkreis München, Bayern, 85551, Deutschland"
+},
+"Kirchheim u.T.": {
+"lat": 48.6480545,
+"lon": 9.4510227,
+"display": "Kirchheim unter Teck, VVG der Stadt Kirchheim unter Teck, Landkreis Esslingen, Baden-Württemberg, 73230, Deutschland"
+},
+"Kirchheim unter Teck": {
+"lat": 48.6480545,
+"lon": 9.4510227,
+"display": "Kirchheim unter Teck, VVG der Stadt Kirchheim unter Teck, Landkreis Esslingen, Baden-Württemberg, 73230, Deutschland"
+},
+"Kitzingen": {
+"lat": 49.7473918,
+"lon": 10.1538313,
+"display": "Kitzingen, Landkreis Kitzingen, Bayern, Deutschland"
+},
+"Kleve": {
+"lat": 51.7895571,
+"lon": 6.1376008,
+"display": "Kleve, Bedburg-Hau, Kreis Kleve, Nordrhein-Westfalen, 47533, Deutschland"
+},
+"Klingenmünster": {
+"lat": 49.1395457,
+"lon": 8.0187576,
+"display": "Klingenmünster, Bad Bergzabern, Landkreis Südliche Weinstraße, Rheinland-Pfalz, Deutschland"
+},
+"Koblen": {
+"error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+},
+"Koblenz": {
+"lat": 50.3533278,
+"lon": 7.5943951,
+"display": "Koblenz, Rheinland-Pfalz, Deutschland"
+},
+"Koblenz am Rhein": {
+"lat": 50.2735429,
+"lon": 7.6325156,
+"display": "Am Rhein, Brey, Rhein-Mosel, Landkreis Mayen-Koblenz, Rheinland-Pfalz, 56321, Deutschland"
+},
+"Koeln": {
+"error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+},
+"Konstanz": {
+"lat": 47.659216,
+"lon": 9.1750718,
+"display": "Konstanz, VVG der Stadt Konstanz, Landkreis Konstanz, Baden-Württemberg, Deutschland"
+},
+"Korbach": {
+"lat": 51.2559045,
+"lon": 8.8426963,
+"display": "Korbach, Landkreis Waldeck-Frankenberg, Hessen, 34497, Deutschland"
+},
+"Kornwestheim": {
+"error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+},
+"Krefeld": {
+"error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+},
+"Kreis Verden": {
+"error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+},
+"Kreischa": {
+"lat": 50.9517591,
+"lon": 13.7457991,
+"display": "Kreischa, Sächsische Schweiz-Osterzgebirge, Sachsen, 01731, Deutschland"
+},
+"Kremmen": {
+"lat": 52.7604941,
+"lon": 13.0294822,
+"display": "Kremmen, Oberhavel, Brandenburg, 16766, Deutschland"
+},
+"Kremmen | Stuttgart": {
+"error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+},
+"Kreuzau-Stockheim": {
+"error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+},
+"Kronach": {
+"lat": 50.2484128,
+"lon": 11.3132063,
+"display": "Kronach, Landkreis Kronach, Bayern, 96317, Deutschland"
+},
+"Kröv": {
+"error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+},
+"Kulmbach": {
+"lat": 50.1071246,
+"lon": 11.4581813,
+"display": "Kulmbach, Landkreis Kulmbach, Bayern, 95326, Deutschland"
+},
+"Köln": {
+"error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+},
+"Köln | Düsseldorf": {
+"error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+},
+"Köln | Düsseldorf | Bonn": {
+"error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+},
+"Köln | Gummersbach": {
+"lat": 51.0230596,
+"lon": 7.5617394,
+"display": "Technische Hochschule Köln (Campus Gummersbach), 1, Steinmüllerallee, Gummersbach, Berstig Nord, Mühlenseßmar, Gummersbach, Oberbergischer Kreis, Nordrhein-Westfalen, 51643, Deutschland"
+},
+"Köln, Deutschland": {
+"lat": 50.938361,
+"lon": 6.959974,
+"display": "Köln, Nordrhein-Westfalen, Deutschland"
+},
+"Königs Wusterhausen": {
+"lat": 52.2994511,
+"lon": 13.6244389,
+"display": "Königs Wusterhausen, Schenkendorf-Krummensee, Dahme-Spreewald, Brandenburg, Deutschland"
+},
+"Königstein": {
+"lat": 50.195133,
+"lon": 8.4628165,
+"display": "Königstein im Taunus, Hochtaunuskreis, Hessen, 61462, Deutschland"
+},
+"Königstein im Taunus": {
+"lat": 50.195133,
+"lon": 8.4628165,
+"display": "Königstein im Taunus, Hochtaunuskreis, Hessen, 61462, Deutschland"
+},
+"Königstein im Taunus | Lindau (Bodensee) | Königstein im Taunus | Königstein im Taunus | Königstein im Taunus | Königstein im Taunus | Brandenburg an der Havel | Königstein im Taunus | Schwedt/Oder | Hamburg | Hamburg | Königstein im Taunus | Königstein im Taunus | Königstein im Taunus | Lich | Königstein im Taunus | Langen (Hessen) | Schwalmstadt | Königstein im Taunus | Königstein im Taunus | Pasewalk | Goslar | Königstein im Taunus | Göttingen | Sankt Augustin | Königstein im Taunus | Neustadt in Sachsen | Radeberg | Königstein im Taunus | Sebnitz | Weißenfels | Königstein im Taunus | Königstein im Taunus | Stadtroda": {
+"error": "HTTP Error 400: Bad Request"
+},
+"Kösching": {
+"lat": 48.8422889,
+"lon": 11.518773,
+"display": "Kösching, Landkreis Eichstätt, Bayern, 85092, Deutschland"
+},
+"Lahnstein": {
+"lat": 50.3090305,
+"lon": 7.6044602,
+"display": "Lahnstein, Rhein-Lahn-Kreis, Rheinland-Pfalz, Deutschland"
+},
+"Landau": {
+"lat": 49.1982825,
+"lon": 8.1123441,
+"display": "Landau in der Pfalz, Rheinland-Pfalz, 76829, Deutschland"
+},
+"Landau in der Pfalz": {
+"lat": 49.1982825,
+"lon": 8.1123441,
+"display": "Landau in der Pfalz, Rheinland-Pfalz, 76829, Deutschland"
+},
+"Landshut": {
+"lat": 48.536217,
+"lon": 12.1516551,
+"display": "Landshut, Bayern, Deutschland"
+},
+"Landshut-Achdorf": {
+"lat": 48.5230353,
+"lon": 12.1405948,
+"display": "Achdorf, Landshut, Bayern, Deutschland"
+},
+"Langen": {
+"lat": 49.9915138,
+"lon": 8.6667015,
+"display": "Langen, Landkreis Offenbach, Hessen, 63225, Deutschland"
+},
+"Langen (Hessen)": {
+"lat": 49.9915138,
+"lon": 8.6667015,
+"display": "Langen, Landkreis Offenbach, Hessen, 63225, Deutschland"
+},
+"Langenhagen": {
+"lat": 52.443118,
+"lon": 9.738994,
+"display": "Langenhagen, Region Hannover, Niedersachsen, Deutschland"
+},
+"Lappersdorf": {
+"lat": 49.0715563,
+"lon": 12.0599293,
+"display": "Lappersdorf, Landkreis Regensburg, Bayern, 93138, Deutschland"
+},
+"Lauf an der Pegnitz": {
+"lat": 49.5204487,
+"lon": 11.2829495,
+"display": "Lauf an der Pegnitz, Landkreis Nürnberger Land, Bayern, 91207, Deutschland"
+},
+"Lauterbach": {
+"lat": 50.64542,
+"lon": 9.36753,
+"display": "Lauterbach (Hessen), Vogelsbergkreis, Hessen, 36341, Deutschland"
+},
+"Leer": {
+"lat": 53.2332168,
+"lon": 7.4567555,
+"display": "Leer (Ostfriesland), Landkreis Leer, Niedersachsen, 26789, Deutschland"
+},
+"Leipzig": {
+"lat": 51.3406321,
+"lon": 12.3747329,
+"display": "Leipzig, Sachsen, Deutschland"
+},
+"Leipzig | Wermsdorf": {
+"lat": 51.3084839,
+"lon": 13.0020877,
+"display": "Universität Leipzig, Geophysikalisches Observatorium Collm, 1, Bayreuther Weg, Wermsdorf, Nordsachsen, Sachsen, 04779, Deutschland"
+},
+"Leverkusen": {
+"lat": 51.0324743,
+"lon": 6.9881194,
+"display": "Leverkusen, Nordrhein-Westfalen, Deutschland"
+},
+"Lich": {
+"lat": 50.50516,
+"lon": 8.84162,
+"display": "Lich, Landkreis Gießen, Hessen, 35423, Deutschland"
+},
+"Lichtenfels": {
+"lat": 50.1315263,
+"lon": 11.0839299,
+"display": "Lichtenfels, Landkreis Lichtenfels, Bayern, 96215, Deutschland"
+},
+"Limburg an der Lahn": {
+"lat": 50.3880447,
+"lon": 8.063531,
+"display": "Limburg an der Lahn, Landkreis Limburg-Weilburg, Hessen, Deutschland"
+},
+"Lindau": {
+"lat": 47.5728668,
+"lon": 9.6961919,
+"display": "Lindau (Bodensee), Landkreis Lindau, Bayern, 88131, Deutschland"
+},
+"Lingen": {
+"lat": 52.5224659,
+"lon": 7.316584,
+"display": "Lingen (Ems), Landkreis Emsland, Niedersachsen, Deutschland"
+},
+"Lingen (Ems)": {
+"lat": 52.5224659,
+"lon": 7.316584,
+"display": "Lingen (Ems), Landkreis Emsland, Niedersachsen, Deutschland"
+},
+"Lingen | Leer (Ostfriesland) | Lingen | Papenburg | Sögel": null,
+"Lingen | Lingen | Leer (Ostfriesland) | Sögel | Papenburg": null,
+"Linz": {
+"lat": 51.3414241,
+"lon": 13.7345255,
+"display": "Linz, Schönfeld, Meißen, Sachsen, Deutschland"
+},
+"Lohr am Main": {
+"lat": 49.9960531,
+"lon": 9.5566886,
+"display": "Lohr am Main, Landkreis Main-Spessart, Bayern, 97816, Deutschland"
+},
+"Luckau": {
+"lat": 51.8524163,
+"lon": 13.7150055,
+"display": "Luckau, Pitschen-Pickel, Dahme-Spreewald, Brandenburg, Deutschland"
+},
+"Luckau, Niederlausitz": {
+"lat": 51.8879935,
+"lon": 13.8165817,
+"display": "Bahnhof Duben (Niederlausitz), Duben, Terpt, Luckau, Pitschen-Pickel, Dahme-Spreewald, Brandenburg, Deutschland"
+},
+"Luckenwalde": {
+"lat": 52.0902045,
+"lon": 13.1741882,
+"display": "Luckenwalde, Teltow-Fläming, Brandenburg, 14943, Deutschland"
+},
+"Ludwigsburg": {
+"lat": 48.8953937,
+"lon": 9.1895147,
+"display": "Ludwigsburg, Landkreis Ludwigsburg, Baden-Württemberg, Deutschland"
+},
+"Ludwigsburg | Reutlingen": {
+"lat": 48.4841011,
+"lon": 9.1918341,
+"display": "Evangelische Hochschule Ludwigsburg, 35, Pestalozzistraße, Hohbuch, Reutlingen (Kernstadt), Reutlingen, Landkreis Reutlingen, Baden-Württemberg, 72762, Deutschland"
+},
+"Ludwigsfelde": {
+"lat": 52.3016096,
+"lon": 13.2610163,
+"display": "Ludwigsfelde, Teltow-Fläming, Brandenburg, 14974, Deutschland"
+},
+"Ludwigshafen": {
+"lat": 49.4704113,
+"lon": 8.4381568,
+"display": "Ludwigshafen am Rhein, Rheinland-Pfalz, Deutschland"
+},
+"Ludwigshafen am Rhein": {
+"lat": 49.4704113,
+"lon": 8.4381568,
+"display": "Ludwigshafen am Rhein, Rheinland-Pfalz, Deutschland"
+},
+"Ludwigshafen am Rhein | Leverkusen": null,
+"Ludwigshafen | Murnau": null,
+"Ludwigslust": {
+"lat": 53.3300229,
+"lon": 11.4993644,
+"display": "Ludwigslust, Ludwigslust-Parchim, Mecklenburg-Vorpommern, 19288, Deutschland"
+},
+"Lörrach": {
+"lat": 47.6120896,
+"lon": 7.6607218,
+"display": "Lörrach, VVG der Stadt Lörrach, Landkreis Lörrach, Baden-Württemberg, Deutschland"
+},
+"Lübben": {
+"lat": 51.9418987,
+"lon": 13.8963805,
+"display": "Lübben (Spreewald), Dahme-Spreewald, Brandenburg, 15907, Deutschland"
+},
+"Lübben | Stuttgart | Hürth | Bergen | Bad Wildbad | Cottbus | Remscheid | Dresden | Lübeck | Hof | Pegnitz | Kremmen | Berlin | Düsseldorf | Duisburg | Hameln | Hoyerswerda | Schwarzenbruck | Cham | Wismar | Radevormwald | Biberach | Offenbach | Borna | Köln | München | Remscheid | Hohenfelde | Woltersdorf | Elmshorn | Senftenberg | Templin | Berlin | Ismaning | Ismaning | Ismaning | Berlin | Kremmen | Ismaning | Freiberg": null,
+"Lübeck": {
+"lat": 53.866444,
+"lon": 10.684738,
+"display": "Lübeck, Schleswig-Holstein, Deutschland"
+},
+"Lüdenscheid": {
+"lat": 51.218137,
+"lon": 7.6396975,
+"display": "Lüdenscheid, Märkischer Kreis, Nordrhein-Westfalen, Deutschland"
+},
+"Lüneburg": {
+"lat": 53.248706,
+"lon": 10.407855,
+"display": "Lüneburg, Landkreis Lüneburg, Niedersachsen, Deutschland"
+},
+"Lünen": {
+"lat": 51.6142482,
+"lon": 7.5228088,
+"display": "Lünen, Kreis Unna, Nordrhein-Westfalen, Deutschland"
+},
+"Magdeburg": {
+"lat": 52.1314783,
+"lon": 11.6400789,
+"display": "Magdeburg, Sachsen-Anhalt, Deutschland"
+},
+"Mainburg": {
+"lat": 48.6410502,
+"lon": 11.7864304,
+"display": "Mainburg, Landkreis Kelheim, Bayern, 84048, Deutschland"
+},
+"Mainz": {
+"lat": 49.9995205,
+"lon": 8.2736253,
+"display": "Mainz, Rheinland-Pfalz, Deutschland"
+},
+"Mallersdorf-Pfaffenberg": {
+"lat": 48.7798529,
+"lon": 12.2116478,
+"display": "Mallersdorf-Pfaffenberg, Landkreis Straubing-Bogen, Bayern, 84066, Deutschland"
+},
+"Mannheim": {
+"lat": 49.4892913,
+"lon": 8.4673098,
+"display": "Mannheim, Baden-Württemberg, Deutschland"
+},
+"Marburg": {
+"lat": 50.8090106,
+"lon": 8.7704695,
+"display": "Marburg, Landkreis Marburg-Biedenkopf, Hessen, Deutschland"
+},
+"Marienheide": {
+"lat": 51.0833099,
+"lon": 7.5317911,
+"display": "Marienheide, Oberbergischer Kreis, Nordrhein-Westfalen, 51709, Deutschland"
+},
+"Markgröningen": {
+"lat": 48.9050626,
+"lon": 9.0808114,
+"display": "Markgröningen, Landkreis Ludwigsburg, Baden-Württemberg, 71706, Deutschland"
+},
+"Markkleeberg": {
+"lat": 51.2785751,
+"lon": 12.3718819,
+"display": "Markkleeberg, Landkreis Leipzig, Sachsen, 04416, Deutschland"
+},
+"Marktredwitz": {
+"lat": 50.0009915,
+"lon": 12.0856433,
+"display": "Marktredwitz, Landkreis Wunsiedel im Fichtelgebirge, Bayern, 95615, Deutschland"
+},
+"Marl": {
+"lat": 51.6485843,
+"lon": 7.0829054,
+"display": "Marl, Kreis Recklinghausen, Nordrhein-Westfalen, Deutschland"
+},
+"Martinsried": {
+"lat": 48.10882,
+"lon": 11.4508007,
+"display": "Martinsried, Planegg, Landkreis München, Bayern, 82152, Deutschland"
+},
+"Maximiliansplatz 2": {
+"lat": 48.1420034,
+"lon": 11.569901,
+"display": "2, Maximiliansplatz, Maxvorstadt, München, Bayern, 80333, Deutschland"
+},
+"Mechernich": {
+"lat": 50.5909999,
+"lon": 6.6525479,
+"display": "Mechernich, Kreis Euskirchen, Nordrhein-Westfalen, 53894, Deutschland"
+},
+"Meißen": {
+"lat": 51.1611663,
+"lon": 13.4844491,
+"display": "Meißen, Sachsen, Deutschland"
+},
+"Memmingen": {
+"lat": 47.9863099,
+"lon": 10.1808016,
+"display": "Memmingen, Bayern, 87700, Deutschland"
+},
+"Meppen": {
+"lat": 52.6947452,
+"lon": 7.2909824,
+"display": "Meppen, Landkreis Emsland, Niedersachsen, Deutschland"
+},
+"Merseburg": {
+"lat": 51.3564413,
+"lon": 11.996148,
+"display": "Merseburg, Saalekreis, Sachsen-Anhalt, 06217, Deutschland"
+},
+"Merzig": {
+"lat": 49.4427023,
+"lon": 6.6374902,
+"display": "Merzig, Landkreis Merzig-Wadern, Saarland, 66663, Deutschland"
+},
+"Meschede": {
+"lat": 51.3436532,
+"lon": 8.2859257,
+"display": "Meschede, Hochsauerlandkreis, Nordrhein-Westfalen, 59872, Deutschland"
+},
+"Mettmann": {
+"lat": 51.2527778,
+"lon": 6.9777778,
+"display": "Mettmann, Kreis Mettmann, Nordrhein-Westfalen, 40822, Deutschland"
+},
+"Mindelheim": {
+"lat": 48.0464164,
+"lon": 10.4882504,
+"display": "Mindelheim, Landkreis Unterallgäu, Bayern, 87719, Deutschland"
+},
+"Minden": {
+"lat": 52.2881045,
+"lon": 8.9168852,
+"display": "Minden, Kreis Minden-Lübbecke, Nordrhein-Westfalen, Deutschland"
+},
+"Mittweida": {
+"lat": 50.9854597,
+"lon": 12.9810458,
+"display": "Mittweida, Mittelsachsen, Sachsen, 09648, Deutschland"
+},
+"Moenchengladbach": {
+"lat": 51.1947131,
+"lon": 6.4353792,
+"display": "Mönchengladbach, Nordrhein-Westfalen, Deutschland"
+},
+"Monheim am Rhein": {
+"lat": 51.0909476,
+"lon": 6.8812387,
+"display": "Monheim am Rhein, Kreis Mettmann, Nordrhein-Westfalen, 40789, Deutschland"
+},
+"Mosbach": {
+"lat": 49.3521085,
+"lon": 9.1460205,
+"display": "Mosbach, VVG der Stadt Mosbach, Neckar-Odenwald-Kreis, Baden-Württemberg, 74821, Deutschland"
+},
+"Muenchen": {
+"lat": 48.1371079,
+"lon": 11.5753822,
+"display": "München, Bayern, Deutschland"
+},
+"Muenster": {
+"lat": 51.9625101,
+"lon": 7.6251879,
+"display": "Münster, Nordrhein-Westfalen, Deutschland"
+},
+"Murnau": {
+"lat": 47.6778816,
+"lon": 11.2011903,
+"display": "Murnau am Staffelsee, Landkreis Garmisch-Partenkirchen, Bayern, 82418, Deutschland"
+},
+"Murnau am Staffelsee": {
+"lat": 47.6778816,
+"lon": 11.2011903,
+"display": "Murnau am Staffelsee, Landkreis Garmisch-Partenkirchen, Bayern, 82418, Deutschland"
+},
+"Mutlangen": {
+"lat": 48.8221232,
+"lon": 9.7934426,
+"display": "Mutlangen, GVV Schwäbischer Wald, Ostalbkreis, Baden-Württemberg, 73557, Deutschland"
+},
+"Mönchengladbach": {
+"lat": 51.1947131,
+"lon": 6.4353792,
+"display": "Mönchengladbach, Nordrhein-Westfalen, Deutschland"
+},
+"Möser OT Lostau": {
+"lat": 52.202739,
+"lon": 11.745748,
+"display": "Grill Haus Lostau, 2, Am Sportpark, Lostau, Möser, Jerichower Land, Sachsen-Anhalt, 39291, Deutschland"
+},
+"Mühlacker": {
+"lat": 48.9487402,
+"lon": 8.8592103,
+"display": "Mühlacker, VVG der Stadt Mühlacker, Enzkreis, Baden-Württemberg, 75417, Deutschland"
+},
+"Mühlhausen / Thüringen": {
+"lat": 51.2094255,
+"lon": 10.4589044,
+"display": "Mühlhausen/Thüringen, Unstrut-Hainich-Kreis, Thüringen, Deutschland"
+},
+"Mülheim an der Ruhr": {
+"lat": 51.4272925,
+"lon": 6.8829192,
+"display": "Mülheim an der Ruhr, Nordrhein-Westfalen, Deutschland"
+},
+"Müllheim": {
+"lat": 47.8007177,
+"lon": 7.7420221,
+"display": "Müllheim, Müllheim im Markgräflerland, GVV Müllheim-Badenweiler, Landkreis Breisgau-Hochschwarzwald, Baden-Württemberg, Deutschland"
+},
+"Münchberg": {
+"lat": 50.1942668,
+"lon": 11.7439422,
+"display": "Münchberg, Landkreis Hof, Bayern, 95213, Deutschland"
+},
+"München": {
+"lat": 48.1371079,
+"lon": 11.5753822,
+"display": "München, Bayern, Deutschland"
+},
+"Münster": {
+"lat": 51.9625101,
+"lon": 7.6251879,
+"display": "Münster, Nordrhein-Westfalen, Deutschland"
+},
+"Münster | Aachen | Bonn | Dresden | Düsseldorf | Frankfurt am Main | Heidlberg | Köln | Homburg | Ulm | Essen | Freiburg | Tübingen | Braunschweig | Tutzing | Bensheim | Berlin | Nürnberg | Hallee (Saale) | München | Darmstadt | München | München | Augsburg | Hamburg | Würzburg | Greifswald | Greifswald | Greifswald | Wolgast | Greifswald | Greifswald | Greifswald | Greifswald | Greifswald | Greifswald | Greifswald | Rostock": null,
+"Münster | Aachen | Bonn | Düsseldorf | Essen | Frankfurt am Main | Heidlberg | Köln | Mainz | Homburg | Tübingen | Ulm | Kaiserslautern | Kaiserslautern | Kaiserslautern | Rockenhausen | Ramstein-Miesenbach | Kaiserslautern | Landstuhl | Kaiserslautern | Kaiserslautern | Kaiserslautern | Kusel | Altenglan | Birkenfeld | Kaiserslautern | Kusel | Kirchheimbolanden | Rockenhausen | Kaiserslautern | Kaiserslautern | Rostock | Greifswald | Bremen | München | München | München | München | München | München | München | München | München | München | München | München | München | München | München | Duisburg | Duisburg | Dinslaken | Duisburg | Duisburg | Oberhausen | Berlin | Berlin | Berlin | Berlin | Berlin | Charlottenburg | Bochum | Hamburg | Magdeburg": {
+"error": "HTTP Error 400: Bad Request"
+},
+"Münster | Aachen | Dresden | Essen | Frankfurt am Main | Mainz | Homburg | Ulm | Esslingen | Neumünster | München | Duisburg | Itzehoe | Bochum | Marquartstein | Bochum | Bochum | Bottrop | Gelsenkirchen | Recklinghausen | Bottrop | Dortmund | Püttlingen | Püttlingen | Püttlingen | Bochum | Recklinghausen | Recklinghausen | Dortmund | Dortmund | Bad Driburg | Bad Neuenahr-Ahrweiler | Bad Soden-Salmünster | Borkum | Wolkenstein | Püttlingen | Bottrop | Würselen | Bad Homburg v. d. Höhe | Bottrop | Gelsenkirchen | Würselen | Würselen | Badenweiler | Oschatz | Lüdenscheid | Ingolstadt | Kaiserslautern | Saalfeld/Saale | Dessau-Roßlau | Guben | Bautzen | Charlottenburg | Ludwigshafen am Rhein | Tübingen | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Berlin | Neumünster | Bremen | München | Rostock | Dresden": {
+"error": "HTTP Error 400: Bad Request"
+},
+"Münster | Aachen | Dresden | Essen | Mainz | Homburg | Ulm | München | Neumünster | Greifswald | Bochum | Marquartstein | Bochum | Bochum | Bottrop | Gelsenkirchen | Recklinghausen | Bottrop | Dortmund | Püttlingen | Püttlingen | Püttlingen | Bochum | Recklinghausen | Recklinghausen | Dortmund | Dortmund | Bad Driburg | Bad Neuenahr-Ahrweiler | Bad Soden-Salmünster | Borkum | Wolkenstein | Püttlingen | Bottrop | Würselen | Bad Homburg v. d. Höhe | Bottrop | Gelsenkirchen | Würselen | Würselen | Badenweiler | Itzehoe | Hausham | Bad Nauheim | Oschatz | Lüdenscheid | Kaiserslautern | Frankfurt | Charlottenburg | Ludwigshafen am Rhein | Halle (Saale) | Hamburg | Murnau am Staffelsee | Berlin | Rostock | Guben | Ingolstadt | Esslingen | Bautzen | Bremen | München | Dresden": {
+"error": "HTTP Error 400: Bad Request"
+},
+"Münster | Aachen | Essen | Ulm | Bonn | Dresden | Mainz | Homburg | Münster | Köln | Freiburg | Düsseldorf | Heidlberg | Apolda | Guben | Cottbus | Coburg | Notzingen | Bremen | Duisburg | Dresden | München | Darmstadt": null,
+"Münster | Aachen | Frankfurt am Main | Greifswald | Rostock": null,
+"Münster | Ansbach | Apolda | München | Braunschweig | Guben | Erlangen | Lüdenscheid | Saalfeld/Saale | Duisburg | Itzehoe | Darmstadt | Cottbus | Dresden | Bremen | Mainz | Homburg | Ulm | Dresden | Bonn | Tübingen | Aachen | Düsseldorf | Köln | Essen | Heidlberg | Freiburg | Frankfurt am Main": null,
+"Münster | Apolda | Darmstadt | Neumünster | Ludwigshafen am Rhein | Tübingen | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Berlin | Charlottenburg | Cottbus | Lüdenscheid | Dresden | Kirchheim unter Teck | München | Tübingen | Aachen | Düsseldorf | Bonn | Münster | Dresden | Heidlberg | Homburg | Essen | Ulm | Köln | Freiburg | Mainz": null,
+"Münster | Apolda | Freiberg | Itzehoe | Finsterwalde | Magdeburg | Heide | Meißen | Osnabrück | Berlin | Bad Oyenhausen | Chemnitz | Offenburg | Dortmund | Beelitz | Chemnitz | Bautzen | Darmstadt | Brückenau | Neumünster | Bad Wilsnack | Dresden | Koblenz | Berlin | Coburg | Diepholz | Oschatz | München | Saalfeld/Saale | Düsseldorf | Dresden | Mainz | Tübingen | Aachen | Essen | Münster | Bonn | Köln | Ismaning": null,
+"Münster | Apolda | Itzehoe | Darmstadt | München | Bayreuth | Oschatz | Kaiserslautern | Neumünster | Bad Oyenhausen | Neuruppin | Dortmund | Bad Nauheim | Mainz | Frankfurt am Main | Homburg | Dresden | Aachen | Ismaning | Bautzen": null,
+"Münster | Apolda | Neumünster | Dresden | Berlin | Itzehoe | München | Aachen | Ulm | Darmstadt | Dresden | Kiel | Homburg | Tübingen | Essen | München | Duisburg | Offenburg | Freiburg | Cottbus | Charlottenburg | Bremen | Bad Reichenhall | St. Peter-Ording | Hamburg | Hamburg | Ludwigshafen am Rhein | Tübingen | Berlin | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Bochum | Berlin": null,
+"Münster | Bad Oyenhausen | Chemnitz | Bad Wilsnack | Apolda | Magdeburg | Offenburg | Friesoythe | Minden-Lübbecke | Finsterwalde | Hamburg | Osnabrück | Oschatz | Eisenach | Donauwörth | Saalfeld/Saale | Neumünster | Heide | Dresden | Emden | Beelitz | Bayreuth | Dortmund | Koblenz | Dresden | Münster | Köln | Essen | Ismaning | Bautzen": null,
+"Münster | Bremen | Koblenz | Lüdenscheid | Ansbach | Darmstadt | Brunsbüttel | Berlin | München | Ingolstadt | Itzehoe | Guben | Frankfurt | Duisburg | Oschatz | Dresden | Köln | Ulm | Homburg | Tübingen | Frankfurt am Main | Freiburg | Heidlberg | Mainz | Bonn | Essen | Düsseldorf | Aachen": null,
+"Münster | Darmstadt | Frankfurt | Duisburg | Apolda | Koblenz | Itzehoe | Bremen | München | Heide | München | München | Esslingen | Oschatz | Charlottenburg | Hamburg | Hamburg | Ludwigshafen am Rhein | Tübingen | Berlin | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Bochum | Berlin | Kiel | Ulm | Essen | Freiburg | Homburg | Tübingen | Mainz | Dresden | Aachen": null,
+"Münster | Demmin | Saalfeld/Saale | Cottbus | Freiberg | Darmstadt | Guben | Dresden | München | Koblenz | Kaiserslautern | Oschatz | Bad Kreuznach | Berlin | Koblenz | Bautzen | Bayreuth | Magdeburg | Berlin | Halle/Saale | Dresden | Mainz | Heidelberg | Ismaning": null,
+"Münster | Dresden | Ulm | Tübingen | Essen | Köln | Bonn | Mainz | Apolda | Frankfurt | Bremen | Berlin | Esslingen | Itzehoe | Koblenz | Darmstadt | Lüdenscheid | Kiel | Magdeburg | Dresden | München | Oschatz | Duisburg | München | München | Hamburg | Charlottenburg | Hamburg | Ludwigshafen am Rhein | Tübingen | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Bochum | Berlin | Aachen | Homburg": null,
+"Münster | Duisburg | Apolda | Osnabrück | Charlottenburg | Hamburg | Hamburg | Ludwigshafen am Rhein | Tübingen | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Bochum | Berlin | Berlin | Berlin | München | Eisenach | Guben | Bautzen | Braunschweig | Chemnitz | Darmstadt | Saalfeld/Saale | Oschatz | Dresden | Dortmund | Freiburg | Homburg | Heidlberg | Dresden | Ulm | Aachen | Tübingen | Ismaning | Essen | Cottbus": null,
+"Münster | Duisburg | Neumünster | München | Kiel | Rostock | Greifswald | Braunschweig | Saalfeld/Saale | Magdeburg | Bochum | Itzehoe | Ingolstadt | Kaiserslautern | Verden (Aller) | Frankfurt | Chemnitz | München | Bautzen | Ludwigshafen am Rhein | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Berlin | Oschatz | Frankfurt am Main | Ulm | Essen | Homburg | Mainz | Aachen | Marquartstein | Bochum | Bochum | Bottrop | Gelsenkirchen | Recklinghausen | Bottrop | Dortmund | Püttlingen | Püttlingen | Püttlingen | Bochum | Recklinghausen | Recklinghausen | Dortmund | Dortmund | Bad Driburg | Bad Neuenahr-Ahrweiler | Bad Soden-Salmünster | Borkum | Wolkenstein | Püttlingen | Bottrop | Würselen | Bad Homburg v. d. Höhe | Bottrop | Gelsenkirchen | Würselen | Würselen | Badenweiler": {
+"error": "HTTP Error 400: Bad Request"
+},
+"Münster | Freiburg | Ulm | Mainz | Dresden | Aachen | Bonn | Apolda | Neuruppin | Tübingen | Homburg | Kiel | Berlin | Darmstadt | Duisburg | München | München | Charlottenburg | Bad Reichenhall | St. Peter-Ording | Ludwigshafen am Rhein | Tübingen | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Berlin | Kaiserslautern | Hamburg | München | Minden-Lübbecke | Bad Oyenhausen | Oschatz | Itzehoe | Lüdenscheid | Bremen | Dresden | Heide | Bad Nauheim | Ingolstadt | Greifswald": {
+"error": "HTTP Error 400: Bad Request"
+},
+"Münster | Guben | Duisburg | München | Apolda | Greifswald | München | Itzehoe | Kiel | Charlottenburg | Ludwigshafen am Rhein | Tübingen | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Bochum | Berlin | Bochum | Bochum | Bochum | Bottrop | Gelsenkirchen | Recklinghausen | Dortmund | Püttlingen | Püttlingen | Püttlingen | Bochum | Recklinghausen | Recklinghausen | Dortmund | Dortmund | Bottrop | Würselen | Bottrop | Würselen | Würselen | Ulm | Essen | Homburg | Mainz | Aachen | Frankfurt am Main": {
+"error": "HTTP Error 400: Bad Request"
+},
+"Münster | Guben | Esslingen | Apolda | Duisburg | Berlin | München | Ulm | Freiburg | Köln | Aachen | Düsseldorf | Saalfeld/Saale | Itzehoe | Darmstadt | Magdeburg | München | Mainz | Dresden | Münster | Frankfurt am Main | Dresden": null,
+"Münster | Homburg | Hamburg | Ulm | Frankfurt am Main | Mainz | Duisburg | Aachen | Düsseldorf | Ingolstadt | München | Itzehoe | Darmstadt | Rostock | Bochum | Greifswald | Berlin | Essen | Bremen | Lüdenscheid | München | Berlin": null,
+"Münster | Homburg | Hamburg | Ulm | Frankfurt am Main | Mainz | Duisburg | Aachen | Düsseldorf | Ingolstadt | München | Itzehoe | Darmstadt | Rostock | Bochum | Greifswald | Berlin | Essen | Bremen | Lüdenscheid | München | Berlin | Heide | Berlin": null,
+"Münster | Itzehoe | Apolda | München | Darmstadt | Frankfurt | Kiel | Greifswald | Rostock | Bad Mergentheim | München | Ulm | Aachen | Essen | Homburg | Dresden | Charlottenburg | Ludwigshafen am Rhein | Tübingen | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Berlin": null,
+"Münster | Itzehoe | Apolda | München | Darmstadt | Frankfurt | Kiel | Greifswald | Rostock | Koblenz | München | Ulm | Aachen | Essen | Homburg | Dresden | Charlottenburg | Ludwigshafen am Rhein | Tübingen | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Berlin": null,
+"Münster | Itzehoe | Freiberg | Magdeburg | Bad Essen | Berlin | Chemnitz | Dortmund | Chemnitz | Darmstadt | Bad Wilsnack | Heide | Apolda | Bayreuth | Bautzen | Neumünster | Saalfeld/Saale | Bad Kreuznach | Finsterwalde | Offenburg | Koblenz | Meißen | Nürnberg | München | Coburg | Tübingen | Aachen | Mainz | Münster | Dresden | Düsseldorf | Bonn | Köln | Essen | Ismaning | Hamburg | Oschatz": null,
+"Münster | Kiel | Neumünster | München | Saalfeld/Saale | Donauwörth | Duisburg | Itzehoe | Darmstadt | Guben | Chemnitz | Apolda | München | Ulm | Dresden | Aachen | Freiburg | Düsseldorf | Münster | Tübingen | Köln | Heidlberg | Charlottenburg | Dresden | Ludwigshafen am Rhein | Tübingen | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Berlin | Cottbus": null,
+"Münster | Koblenz | Apolda | Guben | Trier | Dortmund | Dresden | Saalfeld/Saale | Itzehoe | Oschatz | Darmstadt | Cottbus | Bad Kreuznach | Böblingen | Chemnitz | Mainz | Düsseldorf | Dresden | Aachen | Münster | Essen | Freiburg | Ismaning": null,
+"Münster | Koblenz | Apolda | Guben | Trier | Dortmund | Dresden | Saalfeld/Saale | Itzehoe | Oschatz | Darmstadt | Cottbus | Bad Kreuznach | Böblingen | Mainz | Düsseldorf | Dresden | Aachen | Münster | Essen | Freiburg | Ismaning | Chemnitz": null,
+"Münster | Koblenz | Meißen | Neumünster | Freiberg | Darmstadt | Bautzen | Itzehoe | Oldenburg | Hildburghausen | Böblingen | Koblenz | Dresden | Lüdenscheid | Hamburg | Cottbus | Bad Wilsnack | Chemnitz | Bayreuth | Dortmund | Mainz | Dresden | Essen | Aachen | Ismaing | Guben | Greifswald": null,
+"Münster | Köln | Duisburg | Ulm | Braunschweig | Düsseldorf | Guben | Homburg | Bremen | Hamburg | Essen | Bad Nauheim | Mainz | Bonn | Heidlberg | Tübingen | Aachen | Bochum | München | Berlin | Bayreuth | Frankfurt am Main | Dresden | Saalfeld/Saale | Ingolstadt | Darmstadt | Berlin | Itzehoe | Frankfurt am Main": null,
+"Münster | Köln | Neumünster | Ulm | Braunschweig | Düsseldorf | Guben | Homburg | Bremen | Hamburg | Essen | Bad Nauheim | Mainz | Bonn | Heidlberg | Tübingen | Aachen | München | Berlin | Frankfurt am Main | Ansbach | Lüdenscheid | Ingolstadt | Saalfeld/Saale | Bochum | Berlin | Darmstadt | Itzehoe | Dresden | Frankfurt am Main": null,
+"Münster | Köln | Ulm | Braunschweig | Düsseldorf | Guben | Homburg | Bremen | Hamburg | Essen | Mainz | Bonn | Heidlberg | Tübingen | Aachen | Frankfurt am Main | Frankfurt | Duisburg | Braunschweig | Guben | Bremen | Hamburg | Bad Nauheim | Bochum | München | Berlin": null,
+"Münster | Köln | Ulm | Braunschweig | Düsseldorf | Homburg | Essen | Mainz | Bonn | Heidlberg | Tübingen | Aachen | Frankfurt am Main | Frankfurt | Duisburg | Guben | Bremen | Hamburg | Bad Nauheim | Bochum | München | Berlin | Bayreuth": null,
+"Münster | Lüdenscheid | Koblenz | Apolda | Chemnitz | Bautzen | Itzehoe | Darmstadt | Cottbus | Dresden | Tutzing | Finsterwalde | Berlin | Greifswald | Mainz | Münster | Ismaning | Dortmund": null,
+"Münster | Mainz | Freiburg | Köln | Dresden | Bonn | Essen | Homburg | Ulm | Düsseldorf | Heidlberg | Tübingen | München | Itzehoe | Trier | Charlottenburg | Dresden | Ludwigshafen am Rhein | Tübingen | Berlin | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Berlin": null,
+"Münster | Mainz | Guben | Duisburg | Ulm | Aachen | München | Homburg | Rostock | Dresden | Essen | München | Neuruppin | Greifswald | Charlottenburg | Ludwigshafen am Rhein | Tübingen | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Berlin | Darmstadt | Itzehoe | Apolda | Frankfurt am Main | Ingolstadt": null,
+"Münster | Mainz | Lüdenscheid | Koblenz | Apolda | Chemnitz | Bautzen | Itzehoe | Darmstadt | Cottbus | Dresden | Tutzing | Finsterwalde | Berlin | Greifswald | Münster | Ismaning": null,
+"Münster | Mainz | Lüdenscheid | Koblenz | Apolda | Chemnitz | Bautzen | Itzehoe | Darmstadt | Cottbus | Dresden | Tutzing | Finsterwalde | Berlin | Greifswald | Münster | Ismaning | Dortmund": null,
+"Münster | Meißen | Donauwörth | Dortmund | Apolda | Magdeburg | Wiesbaden | Guben | Darmstadt | Itzehoe | Dresden | Finsterwalde | Bayreuth | Bautzen | Lüdenscheid | Koblenz | Bad essen | Bad Oyenhausen | Hamburg | Bad Kreuznach | Oschatz | München | Ingolstadt | Berlin | Augsburg | Cottbus | Freiberg | Mainz | Dresden | Aachen | Essen | Münster | Ismaning | Greifswald | Frankfurt": null,
+"Münster | München | Ingolstadt | Berlin | Neumünster | Duisburg | Saalfeld/Saale | Darmstadt | Bad Nauheim | Charlottenburg | Apolda | Itzehoe | Esslingen | Braunschweig | Dresden | Essen | Dresden | Homburg | Tübingen | Köln | Ulm | Heidlberg | Freiburg | Aachen": null,
+"Münster | München | Ingolstadt | Berlin | Neumünster | Duisburg | Saalfeld/Saale | Darmstadt | Bad Nauheim | Charlottenburg | Apolda | Itzehoe | Esslingen | Braunschweig | Dresden | Essen | Dresden | Homburg | Tübingen | Köln | Ulm | Heidlberg | Freiburg | Aachen | Bad Reichenhall | St. Peter-Ording | Hamburg | Hamburg | Ludwigshafen am Rhein | Tübingen | Berlin | Halle (Saale) | Duisburg | Hamburg | Frankfurt am Main | Murnau am Staffelsee | Bochum | Bochum | Berlin | Berlin": {
+"error": "HTTP Error 400: Bad Request"
+},
+"Münster, Westfalen": {
+"lat": 51.9625101,
+"lon": 7.6251879,
+"display": "Münster, Nordrhein-Westfalen, Deutschland"
+},
+"N a u e n": null,
+"Nauen": {
+"lat": 52.6124679,
+"lon": 12.84207,
+"display": "Nauen, Havelland, Brandenburg, 14641, Deutschland"
+},
+"Naumburg": {
+"lat": 51.1525648,
+"lon": 11.8099186,
+"display": "Naumburg (Saale), Burgenlandkreis, Sachsen-Anhalt, Deutschland"
+},
+"Nettetal": {
+"lat": 51.3155092,
+"lon": 6.2714171,
+"display": "Nettetal, Kreis Viersen, Nordrhein-Westfalen, 41334, Deutschland"
+},
+"Neu-Isenburg": {
+"lat": 50.0464196,
+"lon": 8.6717748,
+"display": "Neu-Isenburg, Landkreis Offenbach, Hessen, 63263, Deutschland"
+},
+"Neubiberg": {
+"lat": 48.0769935,
+"lon": 11.6615136,
+"display": "Neubiberg, Landkreis München, Bayern, 85579, Deutschland"
+},
+"Neubrandenburg": {
+"lat": 53.5574458,
+"lon": 13.2602781,
+"display": "Neubrandenburg, Mecklenburgische Seenplatte, Mecklenburg-Vorpommern, Deutschland"
+},
+"Neubrandenburg, Mecklenburg": {
+"lat": 53.5574458,
+"lon": 13.2602781,
+"display": "Neubrandenburg, Mecklenburgische Seenplatte, Mecklenburg-Vorpommern, Deutschland"
+},
+"Neuendettelsau": {
+"lat": 49.2851224,
+"lon": 10.7886667,
+"display": "Neuendettelsau, Landkreis Ansbach, Bayern, 91564, Deutschland"
+},
+"Neuherberg": {
+"lat": 48.221767,
+"lon": 11.5876284,
+"display": "Neuherberg, Oberschleißheim, Landkreis München, Bayern, 85764, Deutschland"
+},
+"Neumarkt": {
+"lat": 49.2800542,
+"lon": 11.4585353,
+"display": "Neumarkt in der Oberpfalz, Landkreis Neumarkt in der Oberpfalz, Bayern, 92318, Deutschland"
+},
+"Neumarkt i. d. OPf.": {
+"lat": 49.2800542,
+"lon": 11.4585353,
+"display": "Neumarkt in der Oberpfalz, Landkreis Neumarkt in der Oberpfalz, Bayern, 92318, Deutschland"
+},
+"Neumarkt i.d.OPf.": {
+"lat": 49.2800542,
+"lon": 11.4585353,
+"display": "Neumarkt in der Oberpfalz, Landkreis Neumarkt in der Oberpfalz, Bayern, 92318, Deutschland"
+},
+"Neumarkt in der Oberpfalz": {
+"lat": 49.2800542,
+"lon": 11.4585353,
+"display": "Neumarkt in der Oberpfalz, Landkreis Neumarkt in der Oberpfalz, Bayern, 92318, Deutschland"
+},
+"Neumünster": {
+"lat": 54.0757442,
+"lon": 9.9815377,
+"display": "Neumünster, Schleswig-Holstein, 24534, Deutschland"
+},
+"Neumünster, Holstein": {
+"lat": 54.0703296,
+"lon": 9.9884451,
+"display": "Neumünster, Schleswig-Holstein, Deutschland"
+},
+"Neuruppin": {
+"lat": 52.9243859,
+"lon": 12.8092919,
+"display": "Neuruppin, Ostprignitz-Ruppin, Brandenburg, Deutschland"
+},
+"Neuss": {
+"lat": 51.1981778,
+"lon": 6.6916476,
+"display": "Neuss, Rhein-Kreis Neuss, Nordrhein-Westfalen, Deutschland"
+},
+"Neustadt": {
+"lat": 49.3536057,
+"lon": 8.1360247,
+"display": "Neustadt an der Weinstraße, Rheinland-Pfalz, Deutschland"
+},
+"Neustadt a. d. Aisch": {
+"lat": 49.5800045,
+"lon": 10.6087584,
+"display": "Neustadt an der Aisch, Landkreis Neustadt an der Aisch-Bad Windsheim, Bayern, 91413, Deutschland"
+},
+"Neustadt an der Aisch": {
+"lat": 49.5800045,
+"lon": 10.6087584,
+"display": "Neustadt an der Aisch, Landkreis Neustadt an der Aisch-Bad Windsheim, Bayern, 91413, Deutschland"
+},
+"Neustadt an der Aisch - Bad Windsheim": {
+"lat": 49.583431,
+"lon": 10.4145486,
+"display": "Landkreis Neustadt an der Aisch-Bad Windsheim, Bayern, Deutschland"
+},
+"Neustadt bei Coburg": {
+"lat": 50.3273064,
+"lon": 11.1240088,
+"display": "Neustadt bei Coburg, Landkreis Coburg, Bayern, 96465, Deutschland"
+},
+"Neuwied": {
+"lat": 50.4302393,
+"lon": 7.466302,
+"display": "Neuwied, Landkreis Neuwied, Rheinland-Pfalz, Deutschland"
+},
+"Niederorschel": {
+"lat": 51.370347,
+"lon": 10.4279187,
+"display": "Niederorschel, Landkreis Eichsfeld, Thüringen, 37355, Deutschland"
+},
+"Niefern-Öschelbronn": {
+"lat": 48.9089709,
+"lon": 8.7980729,
+"display": "Niefern-Öschelbronn, Enzkreis, Baden-Württemberg, 75223, Deutschland"
+},
+"Norderstedt": {
+"lat": 53.7089898,
+"lon": 9.9891914,
+"display": "Norderstedt, Kreis Segeberg, Schleswig-Holstein, Deutschland"
+},
+"Nordhausen": {
+"lat": 51.5051574,
+"lon": 10.7925317,
+"display": "Nordhausen, Landkreis Nordhausen, Thüringen, 99734, Deutschland"
+},
+"Nordhorn": {
+"lat": 52.4359731,
+"lon": 7.0707659,
+"display": "Nordhorn, Landkreis Grafschaft Bentheim, Niedersachsen, Deutschland"
+},
+"Northeim": {
+"lat": 51.7056794,
+"lon": 10.0004239,
+"display": "Northeim, Landkreis Northeim, Niedersachsen, 37154, Deutschland"
+},
+"Nuernberg | Nürnberg": {
+"lat": 49.453872,
+"lon": 11.077298,
+"display": "Nürnberg, Bayern, Deutschland"
+},
+"Nuthetal": {
+"lat": 52.3089957,
+"lon": 13.1276487,
+"display": "Nuthetal, Potsdam-Mittelmark, Brandenburg, 14558, Deutschland"
+},
+"Nördlingen": {
+"lat": 48.8516578,
+"lon": 10.4885873,
+"display": "Nördlingen, Landkreis Donau-Ries, Bayern, Deutschland"
+},
+"Nürnberg": {
+"lat": 49.453872,
+"lon": 11.077298,
+"display": "Nürnberg, Bayern, Deutschland"
+},
+"Oberhausen": {
+"lat": 51.4696137,
+"lon": 6.8514435,
+"display": "Oberhausen, Nordrhein-Westfalen, Deutschland"
+},
+"Oberschleißheim": {
+"lat": 48.2549383,
+"lon": 11.5546058,
+"display": "Oberschleißheim, Landkreis München, Bayern, 85764, Deutschland"
+},
+"Ochsenfurt": {
+"lat": 49.6643552,
+"lon": 10.0647551,
+"display": "Ochsenfurt, Landkreis Würzburg, Bayern, 97199, Deutschland"
+},
+"Offenbach": {
+"lat": 50.1055002,
+"lon": 8.7610698,
+"display": "Offenbach am Main, Hessen, Deutschland"
+},
+"Offenbach a.M.": {
+"lat": 50.1055002,
+"lon": 8.7610698,
+"display": "Offenbach am Main, Hessen, Deutschland"
+},
+"Offenbach am Main": {
+"lat": 50.1055002,
+"lon": 8.7610698,
+"display": "Offenbach am Main, Hessen, Deutschland"
+},
+"Offenburg": {
+"lat": 48.4695984,
+"lon": 7.9429235,
+"display": "Offenburg, VVG der Stadt Offenburg, Ortenaukreis, Baden-Württemberg, Deutschland"
+},
+"Oldenburg": {
+"lat": 53.1389753,
+"lon": 8.2146017,
+"display": "Oldenburg, Niedersachsen, Deutschland"
+},
+"Oldenburg in Holstein": {
+"lat": 54.2922574,
+"lon": 10.8809805,
+"display": "Oldenburg in Holstein, Kreis Ostholstein, Schleswig-Holstein, 23758, Deutschland"
+},
+"Olpe": {
+"lat": 51.029482,
+"lon": 7.8435278,
+"display": "Olpe, Kreis Olpe, Nordrhein-Westfalen, 57462, Deutschland"
+},
+"Oranienburg": {
+"lat": 52.7529379,
+"lon": 13.2457591,
+"display": "Oranienburg, Oberhavel, Brandenburg, 16515, Deutschland"
+},
+"Oschatz": {
+"lat": 51.2979627,
+"lon": 13.1081103,
+"display": "Oschatz, Nordsachsen, Sachsen, Deutschland"
+},
+"Osnabrück": {
+"lat": 52.2719595,
+"lon": 8.047635,
+"display": "Osnabrück, Niedersachsen, Deutschland"
+},
+"Osterholz-Scharmbeck": {
+"lat": 53.2281763,
+"lon": 8.7948239,
+"display": "Osterholz-Scharmbeck, Landkreis Osterholz, Niedersachsen, 27711, Deutschland"
+},
+"Ottobeuren": {
+"lat": 47.9417348,
+"lon": 10.2999793,
+"display": "Ottobeuren, Landkreis Unterallgäu, Bayern, 87724, Deutschland"
+},
+"Paderborn": {
+"lat": 51.7177044,
+"lon": 8.752653,
+"display": "Paderborn, Kreis Paderborn, Nordrhein-Westfalen, Deutschland"
+},
+"Papenburg": {
+"lat": 53.077328,
+"lon": 7.4110464,
+"display": "Papenburg, Landkreis Emsland, Niedersachsen, 26871, Deutschland"
+},
+"Parchim": {
+"lat": 53.4258455,
+"lon": 11.8475244,
+"display": "Parchim, Ludwigslust-Parchim, Mecklenburg-Vorpommern, 19370, Deutschland"
+},
+"Passau": {
+"lat": 48.5748229,
+"lon": 13.4609744,
+"display": "Passau, Bayern, Deutschland"
+},
+"Peine": {
+"lat": 52.3208714,
+"lon": 10.2349337,
+"display": "Peine, Landkreis Peine, Niedersachsen, Deutschland"
+},
+"Perleberg": {
+"lat": 53.075548,
+"lon": 11.8212016,
+"display": "Perleberg, Prignitz, Brandenburg, 19348, Deutschland"
+},
+"Pfaffenhofen a.d. Ilm": {
+"lat": 48.5296743,
+"lon": 11.5084954,
+"display": "Pfaffenhofen an der Ilm, Landkreis Pfaffenhofen an der Ilm, Bayern, 85276, Deutschland"
+},
+"Pfaffenhofen a.d.Ilm": {
+"lat": 48.5296743,
+"lon": 11.5084954,
+"display": "Pfaffenhofen an der Ilm, Landkreis Pfaffenhofen an der Ilm, Bayern, 85276, Deutschland"
+},
+"Pforzheim": {
+"lat": 48.890934,
+"lon": 8.7025509,
+"display": "Pforzheim, Baden-Württemberg, Deutschland"
+},
+"Pfronten": {
+"lat": 47.5813782,
+"lon": 10.5579673,
+"display": "Pfronten, Landkreis Ostallgäu, Bayern, 87459, Deutschland"
+},
+"Pinneberg": {
+"lat": 53.6615177,
+"lon": 9.7967897,
+"display": "Pinneberg, Kreis Pinneberg, Schleswig-Holstein, 25421, Deutschland"
+},
+"Pirmasens": {
+"lat": 49.1996961,
+"lon": 7.6087847,
+"display": "Pirmasens, Rheinland-Pfalz, Deutschland"
+},
+"Plau am See": {
+"lat": 53.4600943,
+"lon": 12.2631689,
+"display": "Plau am See, Ludwigslust-Parchim, Mecklenburg-Vorpommern, 19395, Deutschland"
+},
+"Plön": {
+"lat": 54.158082,
+"lon": 10.41771,
+"display": "Plön, Kreis Plön, Schleswig-Holstein, 24306, Deutschland"
+},
+"Potsdam": {
+"lat": 52.4009309,
+"lon": 13.0591397,
+"display": "Potsdam, Brandenburg, Deutschland"
+},
+"Potsdam | Bad Belzig | Potsdam | Potsdam | Bad Belzig": {
+"lat": 52.1360071,
+"lon": 12.5950321,
+"display": "Bad Belzig, Am Bahnhof, Bad Belzig, Potsdam-Mittelmark, Brandenburg, 14806, Deutschland"
+},
+"Preetz": {
+"lat": 54.2359233,
+"lon": 10.2818352,
+"display": "Preetz, Kreis Plön, Schleswig-Holstein, 24211, Deutschland"
+},
+"Prenzlau": {
+"lat": 53.3167,
+"lon": 13.866575,
+"display": "Prenzlau, Uckerfelde, Uckermark, Brandenburg, 17291, Deutschland"
+},
+"Prien": {
+"lat": 47.8541669,
+"lon": 12.3455493,
+"display": "Prien am Chiemsee, Landkreis Rosenheim, Bayern, 83209, Deutschland"
+},
+"Prien am Chiemsee": {
+"lat": 47.8541669,
+"lon": 12.3455493,
+"display": "Prien am Chiemsee, Landkreis Rosenheim, Bayern, 83209, Deutschland"
+},
+"Püttlingen": {
+"lat": 49.287307,
+"lon": 6.8827786,
+"display": "Püttlingen, Regionalverband Saarbrücken, Saarland, 66346, Deutschland"
+},
+"Quedlinburg": {
+"lat": 51.7855428,
+"lon": 11.1519933,
+"display": "Quedlinburg, Landkreis Harz, Sachsen-Anhalt, Deutschland"
+},
+"Radeberg": {
+"lat": 51.1151413,
+"lon": 13.9175257,
+"display": "Radeberg, Bautzen - Budyšin, Sachsen, Deutschland"
+},
+"Radebeul": {
+"lat": 51.0999765,
+"lon": 13.6767995,
+"display": "Radebeul, Meißen, Sachsen, 01445, Deutschland"
+},
+"Radolfzell am Bodensee, Möggingen": {
+"lat": 47.765886,
+"lon": 9.0028244,
+"display": "Möggingen, Radolfzell am Bodensee, Landkreis Konstanz, Baden-Württemberg, Deutschland"
+},
+"Rathenow": {
+"lat": 52.6063703,
+"lon": 12.3382259,
+"display": "Rathenow, Havelland, Brandenburg, Deutschland"
+},
+"Ratzeburg": {
+"lat": 53.7011061,
+"lon": 10.774288,
+"display": "Ratzeburg, Kreis Herzogtum Lauenburg, Schleswig-Holstein, 23909, Deutschland"
+},
+"Ravensburg": {
+"lat": 47.7811014,
+"lon": 9.612468,
+"display": "Ravensburg, GVV Mittleres Schussental, Landkreis Ravensburg, Baden-Württemberg, Deutschland"
+},
+"Recklinghausen": {
+"lat": 51.6143815,
+"lon": 7.1978546,
+"display": "Recklinghausen, Kreis Recklinghausen, Nordrhein-Westfalen, Deutschland"
+},
+"Regensburg": {
+"lat": 49.0195333,
+"lon": 12.0974869,
+"display": "Regensburg, Bayern, Deutschland"
+},
+"Remscheid": {
+"lat": 51.1798706,
+"lon": 7.1943544,
+"display": "Remscheid, Nordrhein-Westfalen, Deutschland"
+},
+"Remscheid | Pegnitz": null,
+"Rendsburg": {
+"lat": 54.300292,
+"lon": 9.6650076,
+"display": "Rendsburg, Kreis Rendsburg-Eckernförde, Schleswig-Holstein, 24768, Deutschland"
+},
+"Reutlingen": {
+"lat": 48.4919508,
+"lon": 9.2114144,
+"display": "Reutlingen, Landkreis Reutlingen, Baden-Württemberg, Deutschland"
+},
+"Ribnitz-Damgarten": {
+"lat": 54.2473603,
+"lon": 12.46086,
+"display": "Ribnitz-Damgarten, Vorpommern-Rügen, Mecklenburg-Vorpommern, 18311, Deutschland"
+},
+"Riems": {
+"lat": 54.1828968,
+"lon": 13.3614541,
+"display": "Riems, Riemserort, Greifswald, Vorpommern-Greifswald, Mecklenburg-Vorpommern, Deutschland"
+},
+"Riesa": {
+"lat": 51.3038241,
+"lon": 13.308828,
+"display": "Riesa, Meißen, Sachsen, Deutschland"
+},
+"Rodewisch": {
+"lat": 50.5410494,
+"lon": 12.4105679,
+"display": "Rodewisch, Vogtlandkreis, Sachsen, 08228, Deutschland"
+},
+"Rosenheim": {
+"lat": 47.8557873,
+"lon": 12.1272983,
+"display": "Rosenheim, Bayern, Deutschland"
+},
+"Rostock": {
+"lat": 54.0886707,
+"lon": 12.1400211,
+"display": "Rostock, Mecklenburg-Vorpommern, Deutschland"
+},
+"Rostock und Greifswald": null,
+"Rotenburg": {
+"lat": 53.1108906,
+"lon": 9.4049292,
+"display": "Rotenburg, Landkreis Rotenburg (Wümme), Niedersachsen, 27356, Deutschland"
+},
+"Rotenburg (Wümme)": {
+"lat": 53.1108906,
+"lon": 9.4049292,
+"display": "Rotenburg, Landkreis Rotenburg (Wümme), Niedersachsen, 27356, Deutschland"
+},
+"Rotenburg a. d. Fulda": {
+"lat": 51.018118,
+"lon": 9.7487639,
+"display": "Rotenburg an der Fulda, Landkreis Hersfeld-Rotenburg, Hessen, 36199, Deutschland"
+},
+"Rotenburg an der Fulda": {
+"lat": 51.018118,
+"lon": 9.7487639,
+"display": "Rotenburg an der Fulda, Landkreis Hersfeld-Rotenburg, Hessen, 36199, Deutschland"
+},
+"Roth": {
+"lat": 49.2368842,
+"lon": 11.1181016,
+"display": "Roth, Landkreis Roth, Bayern, 91154, Deutschland"
+},
+"Rothenburg": {
+"lat": 51.3333094,
+"lon": 14.9666932,
+"display": "Rothenburg/O.L., Rothenburg/Oberlausitz, Görlitz, Sachsen, 02929, Deutschland"
+},
+"Rothenburg / Oberlausitz": {
+"lat": 51.3565875,
+"lon": 14.9402842,
+"display": "Rothenburg/Oberlausitz, Görlitz, Sachsen, 02929, Deutschland"
+},
+"Rothenburg/Oberlausitz": {
+"lat": 51.3565875,
+"lon": 14.9402842,
+"display": "Rothenburg/Oberlausitz, Görlitz, Sachsen, 02929, Deutschland"
+},
+"Rubenow": {
+"lat": 54.0994542,
+"lon": 13.6987412,
+"display": "Rubenow, Lubmin, Vorpommern-Greifswald, Mecklenburg-Vorpommern, Deutschland"
+},
+"Rüdersdorf bei Berlin": {
+"lat": 52.4837112,
+"lon": 13.8288504,
+"display": "Rüdersdorf bei Berlin, Märkisch-Oderland, Brandenburg, Deutschland"
+},
+"Rüsselsheim": {
+"lat": 49.9948491,
+"lon": 8.411636,
+"display": "Rüsselsheim, Rüsselsheim am Main, Kreis Groß-Gerau, Hessen, Deutschland"
+},
+"Rüsselsheim am Main": {
+"lat": 49.9948503,
+"lon": 8.411719,
+"display": "Rüsselsheim am Main, Kreis Groß-Gerau, Hessen, 65428, Deutschland"
+},
+"Saalfeld": {
+"lat": 50.6479143,
+"lon": 11.3610041,
+"display": "Saalfeld/Saale, Kamsdorf, Landkreis Saalfeld-Rudolstadt, Thüringen, 07318, Deutschland"
+},
+"Saalfeld/Saale": {
+"lat": 50.6479143,
+"lon": 11.3610041,
+"display": "Saalfeld/Saale, Kamsdorf, Landkreis Saalfeld-Rudolstadt, Thüringen, 07318, Deutschland"
+},
+"Saarbrücken": {
+"lat": 49.234362,
+"lon": 6.996379,
+"display": "Saarbrücken, Regionalverband Saarbrücken, Saarland, Deutschland"
+},
+"Saarburg": {
+"lat": 49.6082527,
+"lon": 6.548746,
+"display": "Saarburg, Saarburg-Kell, Landkreis Trier-Saarburg, Rheinland-Pfalz, 54441, Deutschland"
+},
+"Salzgitter": {
+"lat": 52.1503721,
+"lon": 10.3593147,
+"display": "Salzgitter, Niedersachsen, Deutschland"
+},
+"Sande": {
+"lat": 53.5027182,
+"lon": 8.0144916,
+"display": "Sande, Landkreis Friesland, Niedersachsen, 26452, Deutschland"
+},
+"Sangerhausen": {
+"lat": 51.4729797,
+"lon": 11.2981851,
+"display": "Sangerhausen, Mansfeld-Südharz, Sachsen-Anhalt, Deutschland"
+},
+"Sankt Augustin": {
+"lat": 50.7752776,
+"lon": 7.1895507,
+"display": "Sankt Augustin, Rhein-Sieg-Kreis, Nordrhein-Westfalen, 53757, Deutschland"
+},
+"Schkeuditz": {
+"lat": 51.3938624,
+"lon": 12.2208538,
+"display": "Schkeuditz, Nordsachsen, Sachsen, 04435, Deutschland"
+},
+"Schleswig": {
+"lat": 54.51851,
+"lon": 9.5653284,
+"display": "Schleswig, Kreis Schleswig-Flensburg, Schleswig-Holstein, 24837, Deutschland"
+},
+"Schleusingen": {
+"lat": 50.5416758,
+"lon": 10.7669624,
+"display": "Schleusingen, Landkreis Hildburghausen, Thüringen, 98553, Deutschland"
+},
+"Schmalkalden": {
+"lat": 50.7213643,
+"lon": 10.4510467,
+"display": "Schmalkalden, Landkreis Schmalkalden-Meiningen, Thüringen, 98574, Deutschland"
+},
+"Schongau": {
+"lat": 47.8118973,
+"lon": 10.8972133,
+"display": "Schongau, Landkreis Weilheim-Schongau, Bayern, 86956, Deutschland"
+},
+"Schrobenhausen": {
+"lat": 48.5613407,
+"lon": 11.2654488,
+"display": "Schrobenhausen, Landkreis Neuburg-Schrobenhausen, Bayern, 86529, Deutschland"
+},
+"Schwabmünchen": {
+"lat": 48.1805562,
+"lon": 10.7578121,
+"display": "Schwabmünchen, Landkreis Augsburg, Bayern, 86830, Deutschland"
+},
+"Schwalmstadt": {
+"lat": 50.9128419,
+"lon": 9.1882126,
+"display": "Schwalmstadt, Schwalm-Eder-Kreis, Hessen, 34613, Deutschland"
+},
+"Schwandorf": {
+"lat": 49.3152832,
+"lon": 12.0866152,
+"display": "Schwandorf, Landkreis Schwandorf, Bayern, 92421, Deutschland"
+},
+"Schwarzenbruck": {
+"lat": 49.349562,
+"lon": 11.2479628,
+"display": "Schwarzenbruck, Landkreis Nürnberger Land, Bayern, Deutschland"
+},
+"Schwedt": {
+"lat": 53.0586366,
+"lon": 14.2840858,
+"display": "Schwedt/Oder, Uckermark, Brandenburg, 16303, Deutschland"
+},
+"Schwedt/Oder": {
+"lat": 53.0586366,
+"lon": 14.2840858,
+"display": "Schwedt/Oder, Uckermark, Brandenburg, 16303, Deutschland"
+},
+"Schweinfurt": {
+"lat": 50.0451485,
+"lon": 10.2340647,
+"display": "Schweinfurt, Bayern, Deutschland"
+},
+"Schwelm": {
+"lat": 51.2841166,
+"lon": 7.2924712,
+"display": "Schwelm, Ennepe-Ruhr-Kreis, Nordrhein-Westfalen, 58332, Deutschland"
+},
+"Schwerin": {
+"lat": 53.6288297,
+"lon": 11.4148038,
+"display": "Schwerin, Mecklenburg-Vorpommern, Deutschland"
+},
+"Schwetzingen": {
+"lat": 49.3832919,
+"lon": 8.5735135,
+"display": "Schwetzingen, Rhein-Neckar-Kreis, Baden-Württemberg, 68782, Deutschland"
+},
+"Schwäbisch Hall": {
+"lat": 49.1124305,
+"lon": 9.7371246,
+"display": "Schwäbisch Hall, VVG der Stadt Schwäbisch Hall, Landkreis Schwäbisch Hall, Baden-Württemberg, 74523, Deutschland"
+},
+"Schwäbisch-Hall": {
+"lat": 49.1124305,
+"lon": 9.7371246,
+"display": "Schwäbisch Hall, VVG der Stadt Schwäbisch Hall, Landkreis Schwäbisch Hall, Baden-Württemberg, 74523, Deutschland"
+},
+"Schönau am Königssee": {
+"lat": 47.6054955,
+"lon": 12.9846526,
+"display": "Schönau am Königssee, Landkreis Berchtesgadener Land, Bayern, 83471, Deutschland"
+},
+"Schönebeck (Elbe)": {
+"lat": 52.0205998,
+"lon": 11.7383277,
+"display": "Schönebeck (Elbe), Salzlandkreis, Sachsen-Anhalt, Deutschland"
+},
+"Seehausen": {
+"lat": 52.8891841,
+"lon": 11.7520832,
+"display": "Seehausen (Altmark), Seehausen, Stendal, Sachsen-Anhalt, 39615, Deutschland"
+},
+"Seeland": {
+"lat": 51.8113675,
+"lon": 11.3321165,
+"display": "Seeland, Salzlandkreis, Sachsen-Anhalt, Deutschland"
+},
+"Seelow": {
+"lat": 52.5318238,
+"lon": 14.380704,
+"display": "Seelow, Märkisch-Oderland, Brandenburg, Deutschland"
+},
+"Seesen": {
+"lat": 51.8905566,
+"lon": 10.1703902,
+"display": "Seesen, Landkreis Goslar, Niedersachsen, 38723, Deutschland"
+},
+"Sehnde": {
+"lat": 52.3144002,
+"lon": 9.9647193,
+"display": "Sehnde, Region Hannover, Niedersachsen, 31319, Deutschland"
+},
+"Senftenberg": {
+"lat": 51.519201,
+"lon": 14.0046541,
+"display": "Senftenberg - Zły Komorow, Oberspreewald-Lausitz - Górne Błota-Łužyca, Brandenburg, Deutschland"
+},
+"Siegburg": {
+"lat": 50.7928332,
+"lon": 7.2070774,
+"display": "Siegburg, Rhein-Sieg-Kreis, Nordrhein-Westfalen, 53721, Deutschland"
+},
+"Siegen": {
+"lat": 50.8751175,
+"lon": 8.0256131,
+"display": "Siegen, Kreis Siegen-Wittgenstein, Nordrhein-Westfalen, Deutschland"
+},
+"Sierksdorf": {
+"lat": 54.0667695,
+"lon": 10.7694454,
+"display": "Sierksdorf, Ostholstein-Mitte, Kreis Ostholstein, Schleswig-Holstein, Deutschland"
+},
+"Sigmaringen": {
+"lat": 48.0869139,
+"lon": 9.2165039,
+"display": "Sigmaringen, GVV Sigmaringen, Landkreis Sigmaringen, Baden-Württemberg, 72488, Deutschland"
+},
+"Sindelfingen": {
+"lat": 48.7084162,
+"lon": 9.0035455,
+"display": "Sindelfingen, Landkreis Böblingen, Baden-Württemberg, Deutschland"
+},
+"Singen": {
+"lat": 47.7617515,
+"lon": 8.8348709,
+"display": "Singen (Hohentwiel), VVG der Stadt Singen (Hohentwiel), Landkreis Konstanz, Baden-Württemberg, 78224, Deutschland"
+},
+"Singen (Hohentwiel)": {
+"lat": 47.7617515,
+"lon": 8.8348709,
+"display": "Singen (Hohentwiel), VVG der Stadt Singen (Hohentwiel), Landkreis Konstanz, Baden-Württemberg, 78224, Deutschland"
+},
+"Sinsheim": {
+"lat": 49.2344637,
+"lon": 8.8989482,
+"display": "Sinsheim, VVG der Stadt Sinsheim, Rhein-Neckar-Kreis, Baden-Württemberg, 74889, Deutschland"
+},
+"Soest": {
+"lat": 51.5725501,
+"lon": 8.1061259,
+"display": "Soest, Kreis Soest, Nordrhein-Westfalen, 59494, Deutschland"
+},
+"Solingen": {
+"lat": 51.1721629,
+"lon": 7.0845893,
+"display": "Solingen, Nordrhein-Westfalen, Deutschland"
+},
+"Sonneberg": {
+"lat": 50.3575412,
+"lon": 11.1691714,
+"display": "Sonneberg, Landkreis Sonneberg, Thüringen, Deutschland"
+},
+"Speyer": {
+"lat": 49.3165553,
+"lon": 8.433615,
+"display": "Speyer, Rheinland-Pfalz, 67346, Deutschland"
+},
+"Stade": {
+"lat": 53.599794,
+"lon": 9.475438,
+"display": "Stade, Landkreis Stade, Niedersachsen, Deutschland"
+},
+"Stadthagen": {
+"lat": 52.3289688,
+"lon": 9.2053496,
+"display": "Stadthagen, Landkreis Schaumburg, Niedersachsen, 31655, Deutschland"
+},
+"Stadtroda": {
+"lat": 50.8582666,
+"lon": 11.7263639,
+"display": "Stadtroda, Saale-Holzland-Kreis, Thüringen, Deutschland"
+},
+"Starnberg": {
+"lat": 47.9986851,
+"lon": 11.3410791,
+"display": "Starnberg, Landkreis Starnberg, Bayern, 82319, Deutschland"
+},
+"Stein": {
+"lat": 54.4160974,
+"lon": 10.269498,
+"display": "Stein, Probstei, Kreis Plön, Schleswig-Holstein, 24235, Deutschland"
+},
+"Steinfurt": {
+"lat": 52.1377509,
+"lon": 7.3581404,
+"display": "Steinfurt, Kreis Steinfurt, Nordrhein-Westfalen, 48565, Deutschland"
+},
+"Stolberg": {
+"lat": 50.7702908,
+"lon": 6.2295504,
+"display": "Stolberg, Städteregion Aachen, Nordrhein-Westfalen, Deutschland"
+},
+"Stollberg": {
+"lat": 50.7087734,
+"lon": 12.7762607,
+"display": "Stollberg/Erzgebirge, Stollberg/Niederdorf, Erzgebirgskreis, Sachsen, 09366, Deutschland"
+},
+"Stralsund": {
+"lat": 54.3096314,
+"lon": 13.0820846,
+"display": "Stralsund, Vorpommern-Rügen, Mecklenburg-Vorpommern, Deutschland"
+},
+"Straubing": {
+"lat": 48.8819801,
+"lon": 12.569716,
+"display": "Straubing, Bayern, 94315, Deutschland"
+},
+"Strausberg": {
+"lat": 52.5588942,
+"lon": 13.9042481,
+"display": "Strausberg, Märkisch-Oderland, Brandenburg, Deutschland"
+},
+"Stuttgart": {
+"lat": 48.7784485,
+"lon": 9.1800132,
+"display": "Stuttgart, Baden-Württemberg, Deutschland"
+},
+"Stuttgart | Tübingen | Ulm | Freiburg | Heidelberg": null,
+"Suhl": {
+"lat": 50.6086518,
+"lon": 10.6926437,
+"display": "Suhl, Thüringen, Deutschland"
+},
+"Sulzbach-Rosenberg": {
+"lat": 49.4992468,
+"lon": 11.7470259,
+"display": "Sulzbach-Rosenberg, Landkreis Amberg-Sulzbach, Bayern, 92237, Deutschland"
+},
+"Sylt OT Westerland": {
+"error": "no result"
+},
+"Südbrookmerland": {
+"lat": 53.4845539,
+"lon": 7.3484908,
+"display": "Südbrookmerland, Landkreis Aurich, Niedersachsen, 26624, Deutschland"
+},
+"Süllfeld": null,
+"Templin": {
+"lat": 53.1193496,
+"lon": 13.5005559,
+"display": "Templin, Uckermark, Brandenburg, 17268, Deutschland"
+},
+"Tettnang": {
+"lat": 47.6716558,
+"lon": 9.5891158,
+"display": "Tettnang, VVG der Stadt Tettnang, Bodenseekreis, Baden-Württemberg, 88069, Deutschland"
+},
+"Teutschenthal": {
+"lat": 51.45,
+"lon": 11.8,
+"display": "Teutschenthal, Saalekreis, Sachsen-Anhalt, 06179, Deutschland"
+},
+"Theodor-Stern-Kai 7": {
+"lat": 50.093981,
+"lon": 8.6583753,
+"display": "Haus 32, 7, Theodor-Stern-Kai, Sachsenhausen Nord, Sachsenhausen, Süd, Frankfurt am Main, Hessen, 60596, Deutschland"
+},
+"Torgau": {
+"lat": 51.5383243,
+"lon": 12.9934474,
+"display": "Torgau, Nordsachsen, Sachsen, 04861, Deutschland"
+},
+"Traunstein": {
+"lat": 47.8695272,
+"lon": 12.6484621,
+"display": "Traunstein, Landkreis Traunstein, Bayern, 83278, Deutschland"
+},
+"Travemünde": {
+"lat": 53.939609,
+"lon": 10.8587192,
+"display": "Travemünde, Lübeck, Schleswig-Holstein, 23570, Deutschland"
+},
+"Trier": {
+"lat": 49.7596208,
+"lon": 6.6441878,
+"display": "Trier, Trierweiler, Rheinland-Pfalz, Deutschland"
+},
+"Troisdorf": {
+"lat": 50.8153071,
+"lon": 7.1593271,
+"display": "Troisdorf, Rhein-Sieg-Kreis, Nordrhein-Westfalen, Deutschland"
+},
+"Tuttlingen": {
+"lat": 47.9844315,
+"lon": 8.8186606,
+"display": "Tuttlingen, VVG der Stadt Tuttlingen, Landkreis Tuttlingen, Baden-Württemberg, 78532, Deutschland"
+},
+"Tübingen": {
+"lat": 48.5203263,
+"lon": 9.053596,
+"display": "Tübingen, Landkreis Tübingen, Baden-Württemberg, Deutschland"
+},
+"T黚ingen": {
+"error": "no result"
+},
+"Ueckermünde": {
+"lat": 53.7371069,
+"lon": 14.0458887,
+"display": "Ueckermünde, Vorpommern-Greifswald, Mecklenburg-Vorpommern, 17373, Deutschland"
+},
+"Ulm": {
+"lat": 48.3984968,
+"lon": 9.9912458,
+"display": "Ulm, Baden-Württemberg, Deutschland"
+},
+"Unna": {
+"lat": 51.5348835,
+"lon": 7.689014,
+"display": "Unna, Kreis Unna, Nordrhein-Westfalen, Deutschland"
+},
+"Unterschleißheim": {
+"lat": 48.2770031,
+"lon": 11.5535459,
+"display": "Unterschleißheim, Landkreis München, Bayern, 85716, Deutschland"
+},
+"Vechta": {
+"lat": 52.7310691,
+"lon": 8.2873162,
+"display": "Vechta, Landkreis Vechta, Niedersachsen, 49377, Deutschland"
+},
+"Verden": {
+"lat": 52.9405218,
+"lon": 9.2359776,
+"display": "Verden (Aller), Landkreis Verden, Niedersachsen, 27283, Deutschland"
+},
+"Viechtach": {
+"lat": 49.0907737,
+"lon": 12.9238826,
+"display": "Viechtach, Landkreis Regen, Bayern, 94234, Deutschland"
+},
+"Viersen": {
+"lat": 51.2562118,
+"lon": 6.3905476,
+"display": "Viersen, Kreis Viersen, Nordrhein-Westfalen, Deutschland"
+},
+"Villingen-Schwenningen": {
+"lat": 48.063152,
+"lon": 8.4929618,
+"display": "Villingen-Schwenningen, VVG der Stadt Villingen-Schwenningen, Schwarzwald-Baar-Kreis, Baden-Württemberg, Deutschland"
+},
+"Vilsbiburg": {
+"lat": 48.448482,
+"lon": 12.355795,
+"display": "Vilsbiburg, Landkreis Landshut, Bayern, 84137, Deutschland"
+},
+"Völklingen": {
+"lat": 49.2522866,
+"lon": 6.859519,
+"display": "Völklingen, Regionalverband Saarbrücken, Saarland, 66333, Deutschland"
+},
+"Waldshut-Tiengen": {
+"lat": 47.6281754,
+"lon": 8.2408579,
+"display": "Waldshut-Tiengen, VVG der Stadt Waldshut-Tiengen, Landkreis Waldshut, Baden-Württemberg, Deutschland"
+},
+"Walshut-Tiengen": null,
+"Walsrode": {
+"lat": 52.8625395,
+"lon": 9.5883023,
+"display": "Walsrode, Heidekreis, Niedersachsen, Deutschland"
+},
+"Wangen im Allgäu": {
+"lat": 47.6856552,
+"lon": 9.8342247,
+"display": "Wangen im Allgäu, VVG der Stadt Wangen im Allgäu, Landkreis Ravensburg, Baden-Württemberg, 88239, Deutschland"
+},
+"Warendorf": {
+"lat": 51.9532449,
+"lon": 7.9912335,
+"display": "Warendorf, Kreis Warendorf, Nordrhein-Westfalen, 48231, Deutschland"
+},
+"Wasserburg": {
+"lat": 48.0615171,
+"lon": 12.220026,
+"display": "Wasserburg am Inn, Landkreis Rosenheim, Bayern, 83512, Deutschland"
+},
+"Wegberg": {
+"lat": 51.1423588,
+"lon": 6.2776865,
+"display": "Wegberg, Kreis Heinsberg, Nordrhein-Westfalen, 41844, Deutschland"
+},
+"Weiden": {
+"lat": 49.8068258,
+"lon": 7.3007004,
+"display": "Weiden, Herrstein-Rhaunen, Landkreis Birkenfeld, Rheinland-Pfalz, Deutschland"
+},
+"Weiden i. d. OPf.": {
+"lat": 49.6752749,
+"lon": 12.1631636,
+"display": "Weiden in der Oberpfalz, Bayern, 92637, Deutschland"
+},
+"Weiden i.d. OPf.": {
+"lat": 49.6752749,
+"lon": 12.1631636,
+"display": "Weiden in der Oberpfalz, Bayern, 92637, Deutschland"
+},
+"Weiden in der Oberpfalz": {
+"lat": 49.6752749,
+"lon": 12.1631636,
+"display": "Weiden in der Oberpfalz, Bayern, 92637, Deutschland"
+},
+"Weilburg": {
+"lat": 50.4847448,
+"lon": 8.2659245,
+"display": "Weilburg, Landkreis Limburg-Weilburg, Hessen, 35781, Deutschland"
+},
+"Weilheilm": null,
+"Weilheim": {
+"lat": 47.8395072,
+"lon": 11.1416355,
+"display": "Weilheim in Oberbayern, Landkreis Weilheim-Schongau, Bayern, 82362, Deutschland"
+},
+"Weilheim in Oberbayern": {
+"lat": 47.8395072,
+"lon": 11.1416355,
+"display": "Weilheim in Oberbayern, Landkreis Weilheim-Schongau, Bayern, 82362, Deutschland"
+},
+"Weimar": {
+"lat": 50.9793301,
+"lon": 11.3297921,
+"display": "Weimar, Thüringen, Deutschland"
+},
+"Weinsberg": {
+"lat": 49.1504172,
+"lon": 9.2865471,
+"display": "Weinsberg, GVV Raum Weinsberg, Landkreis Heilbronn, Baden-Württemberg, 74189, Deutschland"
+},
+"Weißenburg": {
+"lat": 49.0305748,
+"lon": 10.9718974,
+"display": "Weißenburg in Bayern, Landkreis Weißenburg-Gunzenhausen, Bayern, 91781, Deutschland"
+},
+"Weißenfels": {
+"lat": 51.1999793,
+"lon": 11.9667857,
+"display": "Weißenfels, Burgenlandkreis, Sachsen-Anhalt, Deutschland"
+},
+"Weißenhorn": {
+"lat": 48.3044877,
+"lon": 10.1601492,
+"display": "Weißenhorn, Landkreis Neu-Ulm, Bayern, 89264, Deutschland"
+},
+"Werdau": {
+"lat": 50.7361377,
+"lon": 12.3763847,
+"display": "Werdau, Zwickau, Sachsen, 08412, Deutschland"
+},
+"Wermsdorf": {
+"lat": 51.2977224,
+"lon": 12.9541122,
+"display": "Wermsdorf, Nordsachsen, Sachsen, 04779, Deutschland"
+},
+"Werneck": {
+"lat": 49.9862294,
+"lon": 10.0955939,
+"display": "Werneck, Landkreis Schweinfurt, Bayern, 97440, Deutschland"
+},
+"Wernigerode": {
+"lat": 51.8344172,
+"lon": 10.7862526,
+"display": "Wernigerode, Landkreis Harz, Sachsen-Anhalt, Deutschland"
+},
+"Wesel": {
+"lat": 51.6576909,
+"lon": 6.617087,
+"display": "Wesel, Kreis Wesel, Nordrhein-Westfalen, Deutschland"
+},
+"Westerstede": {
+"lat": 53.2575197,
+"lon": 7.9273367,
+"display": "Westerstede, Landkreis Ammerland, Niedersachsen, 26655, Deutschland"
+},
+"Wetzlar": {
+"lat": 50.570561,
+"lon": 8.531245,
+"display": "Wetzlar, Lahn-Dill-Kreis, Hessen, Deutschland"
+},
+"Weßling": {
+"lat": 48.0739105,
+"lon": 11.2523969,
+"display": "Weßling, Landkreis Starnberg, Bayern, 82234, Deutschland"
+},
+"Wiesbaden": {
+"lat": 50.0820384,
+"lon": 8.2416556,
+"display": "Wiesbaden, Hessen, Deutschland"
+},
+"Wiesloch": {
+"lat": 49.2978877,
+"lon": 8.7152493,
+"display": "Wiesloch, VVG der Stadt Wiesloch, Rhein-Neckar-Kreis, Baden-Württemberg, 69168, Deutschland"
+},
+"Wildeshausen": {
+"lat": 52.897103,
+"lon": 8.4364342,
+"display": "Wildeshausen, Dötlingen, Landkreis Oldenburg, Niedersachsen, 27793, Deutschland"
+},
+"Wilhelmshaven": {
+"lat": 53.5278793,
+"lon": 8.106301,
+"display": "Wilhelmshaven, Wangerland, Niedersachsen, Deutschland"
+},
+"Willich": {
+"lat": 51.2641433,
+"lon": 6.5446958,
+"display": "Willich, Kreis Viersen, Nordrhein-Westfalen, 47877, Deutschland"
+},
+"Winnenden": {
+"lat": 48.8760958,
+"lon": 9.3993124,
+"display": "Winnenden, GVV Winnenden, Rems-Murr-Kreis, Baden-Württemberg, 71364, Deutschland"
+},
+"Winnenden (Württemberg)": {
+"lat": 48.8760958,
+"lon": 9.3993124,
+"display": "Winnenden, GVV Winnenden, Rems-Murr-Kreis, Baden-Württemberg, 71364, Deutschland"
+},
+"Winnenden | Schorndorf": null,
+"Winsen (Luhe)": {
+"lat": 53.3636474,
+"lon": 10.2059206,
+"display": "Winsen (Luhe), Landkreis Harburg, Niedersachsen, 21423, Deutschland"
+},
+"Wismar": {
+"lat": 53.8909832,
+"lon": 11.4647932,
+"display": "Wismar, Nordwestmecklenburg, Mecklenburg-Vorpommern, Deutschland"
+},
+"Witten": {
+"lat": 51.4370171,
+"lon": 7.335124,
+"display": "Witten, Ennepe-Ruhr-Kreis, Nordrhein-Westfalen, Deutschland"
+},
+"Wittenberg": {
+"lat": 51.8664074,
+"lon": 12.6430298,
+"display": "Wittenberg, Sachsen-Anhalt, Deutschland"
+},
+"Wittenberge": {
+"lat": 53.0112877,
+"lon": 11.7374296,
+"display": "Wittenberge, Prignitz, Brandenburg, 19322, Deutschland"
+},
+"Wittlich": {
+"lat": 49.9850353,
+"lon": 6.88844,
+"display": "Wittlich, Landkreis Bernkastel-Wittlich, Rheinland-Pfalz, 54516, Deutschland"
+},
+"Wolfenbüttel": {
+"lat": 52.1625283,
+"lon": 10.5348215,
+"display": "Wolfenbüttel, Landkreis Wolfenbüttel, Niedersachsen, Deutschland"
+},
+"Wolfhagen": {
+"lat": 51.3333355,
+"lon": 9.1968854,
+"display": "Wolfhagen, Landkreis Kassel, Hessen, 34466, Deutschland"
+},
+"Wolfratshausen": {
+"lat": 47.9104632,
+"lon": 11.4266377,
+"display": "Wolfratshausen, Landkreis Bad Tölz-Wolfratshausen, Bayern, 82515, Deutschland"
+},
+"Wolfsburg": {
+"lat": 52.4205588,
+"lon": 10.7861682,
+"display": "Wolfsburg, Niedersachsen, Deutschland"
+},
+"Wolgast": {
+"lat": 54.0536473,
+"lon": 13.7757809,
+"display": "Wolgast, Am Peenestrom, Vorpommern-Greifswald, Mecklenburg-Vorpommern, 17438, Deutschland"
+},
+"Worms": {
+"lat": 49.6302618,
+"lon": 8.3620898,
+"display": "Worms, Rheinland-Pfalz, Deutschland"
+},
+"Wriezen": {
+"lat": 52.7167845,
+"lon": 14.1365723,
+"display": "Wriezen, Oderaue, Märkisch-Oderland, Brandenburg, 16269, Deutschland"
+},
+"Wuppertal": {
+"lat": 51.264018,
+"lon": 7.1780374,
+"display": "Wuppertal, Nordrhein-Westfalen, Deutschland"
+},
+"Wurzen": {
+"lat": 51.3709574,
+"lon": 12.7410574,
+"display": "Wurzen, Landkreis Leipzig, Sachsen, Deutschland"
+},
+"Wörth": {
+"lat": 49.0543232,
+"lon": 8.2667399,
+"display": "Wörth am Rhein, Landkreis Germersheim, Rheinland-Pfalz, 76744, Deutschland"
+},
+"Wörth an der Donau": {
+"lat": 49.0012229,
+"lon": 12.4041615,
+"display": "Wörth an der Donau, Wörth an der Donau (VGem), Landkreis Regensburg, Bayern, 93086, Deutschland"
+},
+"Würzburg": {
+"lat": 49.7933723,
+"lon": 9.9309779,
+"display": "Würzburg, Bayern, 97070, Deutschland"
+},
+"Zell/Mosel": {
+"lat": 50.0275681,
+"lon": 7.1813233,
+"display": "Zell (Mosel), Landkreis Cochem-Zell, Rheinland-Pfalz, 56856, Deutschland"
+},
+"Zeuthen": {
+"lat": 52.3507952,
+"lon": 13.629328,
+"display": "Zeuthen, Schenkendorf-Krummensee, Dahme-Spreewald, Brandenburg, 15738, Deutschland"
+},
+"Zittau": {
+"lat": 50.9097785,
+"lon": 14.8008877,
+"display": "Zittau, Bertsdorf-Hörnitz, Görlitz, Sachsen, Deutschland"
+},
+"Zossen": {
+"lat": 52.2159073,
+"lon": 13.4488958,
+"display": "Zossen, Teltow-Fläming, Brandenburg, 15806, Deutschland"
+},
+"Zschopau": {
+"lat": 50.7397278,
+"lon": 13.0854632,
+"display": "Zschopau, Erzgebirgskreis, Sachsen, Deutschland"
+},
+"Zweibrücken": {
+"lat": 49.248655,
+"lon": 7.3641981,
+"display": "Zweibrücken, Rheinland-Pfalz, 66482, Deutschland"
+},
+"Zwickau": {
+"lat": 50.7185043,
+"lon": 12.4939267,
+"display": "Zwickau, Sachsen, Deutschland"
+},
+"Zwiesel": {
+"lat": 49.0249257,
+"lon": 13.2176923,
+"display": "Zwiesel, Landkreis Regen, Bayern, Deutschland"
+},
+"oldenburg": {
+"lat": 53.1389753,
+"lon": 8.2146017,
+"display": "Oldenburg, Niedersachsen, Deutschland"
+},
+"{}": null,
+"Öhringen": {
+"lat": 49.2005034,
+"lon": 9.5024397,
+"display": "Öhringen, VVG der Stadt Öhringen, Hohenlohekreis, Baden-Württemberg, 74613, Deutschland"
+},
+"Ahrweiler": {
+"lat": 50.4365274,
+"lon": 7.0050227,
+"display": "Landkreis Ahrweiler, Rheinland-Pfalz, Deutschland"
+},
+"Arnsdorf": {
+"lat": 51.0937557,
+"lon": 13.9781305,
+"display": "Arnsdorf, Bautzen - Budyšin, Sachsen, 01477, Deutschland"
+},
+"Bad Berka": {
+"lat": 50.8845519,
+"lon": 11.2737429,
+"display": "Bad Berka, Landkreis Weimarer Land, Thüringen, 99438, Deutschland"
+},
+"Bad Bramstedt": {
+"lat": 53.9167,
+"lon": 9.88333,
+"display": "Bad Bramstedt, Kreis Segeberg, Schleswig-Holstein, 24576, Deutschland"
+},
+"Bad Düben": {
+"lat": 51.584592,
+"lon": 12.5570011,
+"display": "Bad Düben, Nordsachsen, Sachsen, Deutschland"
+},
+"Bad Emstal": {
+"lat": 51.2558597,
+"lon": 9.2493249,
+"display": "Bad Emstal, Landkreis Kassel, Hessen, 34308, Deutschland"
+},
+"Bad Endbach": {
+"lat": 50.76729,
+"lon": 8.47763,
+"display": "Bad Endbach, Landkreis Marburg-Biedenkopf, Hessen, 35080, Deutschland"
+},
+"Bad Füssing": {
+"lat": 48.3404449,
+"lon": 13.3184397,
+"display": "Bad Füssing, Landkreis Passau, Bayern, 94072, Deutschland"
+},
+"Bad Kissingen": {
+"lat": 50.1974948,
+"lon": 10.0573261,
+"display": "Bad Kissingen, Landkreis Bad Kissingen, Bayern, 97688, Deutschland"
+},
+"Bad Lippspringe": {
+"lat": 51.7833,
+"lon": 8.81667,
+"display": "Bad Lippspringe, Kreis Paderborn, Nordrhein-Westfalen, 33175, Deutschland"
+},
+"Bad Neuenahr-Ahrweiler": {
+"lat": 50.5444551,
+"lon": 7.1186671,
+"display": "Bad Neuenahr-Ahrweiler, Brohl-Lützing, Landkreis Ahrweiler, Rheinland-Pfalz, 53474, Deutschland"
+},
+"Bad Pyrmont": {
+"lat": 51.9850503,
+"lon": 9.2434635,
+"display": "Bad Pyrmont, Landkreis Hameln-Pyrmont, Niedersachsen, 31812, Deutschland"
+},
+"Bad Rappenau": {
+"lat": 49.2393031,
+"lon": 9.101268,
+"display": "Bad Rappenau, VVG der Stadt Bad Rappenau, Landkreis Heilbronn, Baden-Württemberg, 74906, Deutschland"
+},
+"Bad Salzuflen": {
+"lat": 52.08369,
+"lon": 8.7461583,
+"display": "Bad Salzuflen, Kreis Lippe, Nordrhein-Westfalen, Deutschland"
+},
+"Bad Schussenried": {
+"lat": 48.0086558,
+"lon": 9.6541299,
+"display": "Bad Schussenried, VVG der Stadt Bad Schussenried, Landkreis Biberach, Baden-Württemberg, 88427, Deutschland"
+},
+"Bad Schönborn": {
+"lat": 49.210803,
+"lon": 8.6548779,
+"display": "Bad Schönborn, VVG der Gemeinde Bad Schönborn, Landkreis Karlsruhe, Baden-Württemberg, 76669, Deutschland"
+},
+"Bad Segeberg": {
+"lat": 53.9369345,
+"lon": 10.3044775,
+"display": "Bad Segeberg, Kreis Segeberg, Schleswig-Holstein, 23795, Deutschland"
+},
+"Bad Wildbad": {
+"lat": 48.7502439,
+"lon": 8.550301,
+"display": "Bad Wildbad, VVG der Stadt Bad Wildbad, Landkreis Calw, Baden-Württemberg, 75323, Deutschland"
+},
+"Bad Zwischenahn": {
+"lat": 53.1614211,
+"lon": 8.046023,
+"display": "Bad Zwischenahn, Landkreis Ammerland, Niedersachsen, 26160, Deutschland"
+},
+"Bargfeld-Stegen": {
+"lat": 53.7667,
+"lon": 10.2,
+"display": "Bargfeld-Stegen, Bargteheide-Land, Kreis Stormarn, Schleswig-Holstein, 23863, Deutschland"
+},
+"Beelitz-Heilstätten": {
+"lat": 52.2618758,
+"lon": 12.9245909,
+"display": "Beelitz-Heilstätten, Beelitz, Potsdam-Mittelmark, Brandenburg, 14547, Deutschland"
+},
+"Berg": {
+"lat": 50.2538917,
+"lon": 7.8130745,
+"display": "Berg, Nastätten, Rhein-Lahn-Kreis, Rheinland-Pfalz, Deutschland"
+},
+"Bergen auf Rügen": {
+"lat": 54.4172673,
+"lon": 13.4305634,
+"display": "Bergen auf Rügen, Vorpommern-Rügen, Mecklenburg-Vorpommern, Deutschland"
+},
+"Bernburg": {
+"lat": 51.7939656,
+"lon": 11.7373854,
+"display": "Bernburg, Salzlandkreis, Sachsen-Anhalt, 06406, Deutschland"
+},
+"Buchenbach": {
+"lat": 47.9607582,
+"lon": 8.0092808,
+"display": "Buchenbach, GVV Dreisamtal, Landkreis Breisgau-Hochschwarzwald, Baden-Württemberg, 79256, Deutschland"
+},
+"Buchenbach bei Freiburg": {
+"error": "no result"
+},
+"Büdingen": {
+"lat": 50.2972353,
+"lon": 9.0990829,
+"display": "Büdingen, Wetteraukreis, Hessen, 63654, Deutschland"
+},
+"Calbe": {
+"lat": 51.9034006,
+"lon": 11.7761208,
+"display": "Calbe (Saale), Salzlandkreis, Sachsen-Anhalt, Deutschland"
+},
+"Coppenbrügge": {
+"lat": 52.1196007,
+"lon": 9.5482845,
+"display": "Coppenbrügge, Landkreis Hameln-Pyrmont, Niedersachsen, 31863, Deutschland"
+},
+"Cuxhaven": {
+"lat": 53.8255062,
+"lon": 8.6939846,
+"display": "Cuxhaven, Landkreis Cuxhaven, Niedersachsen, Deutschland"
+},
+"Damp": {
+"lat": 54.583368,
+"lon": 10.0227108,
+"display": "Damp, Schlei-Ostsee, Kreis Rendsburg-Eckernförde, Schleswig-Holstein, Deutschland"
+},
+"Daun": {
+"lat": 50.1962461,
+"lon": 6.8305031,
+"display": "Daun, Landkreis Vulkaneifel, Rheinland-Pfalz, 54550, Deutschland"
+},
+"Dinkelsbühl": {
+"lat": 49.0691672,
+"lon": 10.3194022,
+"display": "Dinkelsbühl, Landkreis Ansbach, Bayern, 91550, Deutschland"
+},
+"Döbeln": {
+"lat": 51.1269973,
+"lon": 13.1365727,
+"display": "Döbeln, Mittelsachsen, Sachsen, 04720, Deutschland"
+},
+"Ehringshausen": {
+"lat": 50.6246,
+"lon": 8.3719,
+"display": "Ehringshausen, Lahn-Dill-Kreis, Hessen, 35630, Deutschland"
+},
+"Eindhoven": {
+"lat": 49.9445266,
+"lon": 8.2541112,
+"display": "Eindhoven-Allee, Wirtschaftspark Mainz-Süd, Hechtsheim, Mainz, Rheinland-Pfalz, 55129, Deutschland"
+},
+"Erkelenz": {
+"lat": 51.080992,
+"lon": 6.3160684,
+"display": "Erkelenz, Kreis Heinsberg, Nordrhein-Westfalen, 41812, Deutschland"
+},
+"Filderstadt": {
+"lat": 48.6664,
+"lon": 9.2199647,
+"display": "Filderstadt, Landkreis Esslingen, Baden-Württemberg, Deutschland"
+},
+"Forst (Lausitz)": {
+"lat": 51.7438586,
+"lon": 14.6455395,
+"display": "Forst (Lausitz) - Baršć, Spree-Neiße - Sprjewja-Nysa, Brandenburg, 03149, Deutschland"
+},
+"Frankenberg (Eder)": {
+"lat": 51.0771933,
+"lon": 8.7908312,
+"display": "Frankenberg (Eder), Landkreis Waldeck-Frankenberg, Hessen, 35066, Deutschland"
+},
+"Frankfurt a.M.": {
+"lat": 50.1106444,
+"lon": 8.6820917,
+"display": "Frankfurt am Main, Hessen, Deutschland"
+},
+"Füssen": {
+"lat": 47.5675998,
+"lon": 10.6993217,
+"display": "Füssen, Landkreis Ostallgäu, Bayern, 87629, Deutschland"
+},
+"Geilenkirchen": {
+"lat": 50.963605,
+"lon": 6.1199802,
+"display": "Geilenkirchen, Kreis Heinsberg, Nordrhein-Westfalen, 52511, Deutschland"
+},
+"Gengenbach": {
+"lat": 48.4035425,
+"lon": 8.0153059,
+"display": "Gengenbach, VVG der Stadt Gengenbach, Ortenaukreis, Baden-Württemberg, 77723, Deutschland"
+},
+"Gerolzhofen": {
+"lat": 49.9023278,
+"lon": 10.3450682,
+"display": "Gerolzhofen, Gerolzhofen (VGem), Landkreis Schweinfurt, Bayern, 97447, Deutschland"
+},
+"Gifhorn": {
+"lat": 52.5781407,
+"lon": 10.6612811,
+"display": "Landkreis Gifhorn, Niedersachsen, Deutschland"
+},
+"Goslar": {
+"lat": 51.9059936,
+"lon": 10.4266284,
+"display": "Goslar, Landkreis Goslar, Niedersachsen, Deutschland"
+},
+"Grevesmühlen": {
+"lat": 53.8644705,
+"lon": 11.1898839,
+"display": "Grevesmühlen, Nordwestmecklenburg, Mecklenburg-Vorpommern, 23936, Deutschland"
+},
+"Gronau": {
+"lat": 52.0841729,
+"lon": 9.7751956,
+"display": "Gronau, Samtgemeinde Leinebergland, Landkreis Hildesheim, Niedersachsen, 31028, Deutschland"
+},
+"Haina": {
+"lat": 51.040421,
+"lon": 8.990769,
+"display": "Haina (Kloster), Landkreis Waldeck-Frankenberg, Hessen, 35114, Deutschland"
+},
+"Halberstadt": {
+"lat": 51.8953514,
+"lon": 11.0520563,
+"display": "Halberstadt, Landkreis Harz, Sachsen-Anhalt, Deutschland"
+},
+"Halsbrücke": {
+"lat": 50.9540035,
+"lon": 13.3503293,
+"display": "Halsbrücke, Mittelsachsen, Sachsen, 09633, Deutschland"
+},
+"Hameln": {
+"lat": 52.1041243,
+"lon": 9.3563956,
+"display": "Hameln, Landkreis Hameln-Pyrmont, Niedersachsen, Deutschland"
+},
+"Haßfurt": {
+"lat": 50.042783,
+"lon": 10.5086158,
+"display": "Haßfurt, Landkreis Haßberge, Bayern, 97437, Deutschland"
+},
+"Heidelberg-Rohrbach": {
+"lat": 49.380208,
+"lon": 8.6873739,
+"display": "Rohrbach, Heidelberg, Baden-Württemberg, 69126, Deutschland"
+},
+"Helmstedt": {
+"lat": 52.2087491,
+"lon": 11.0030275,
+"display": "Helmstedt, Landkreis Helmstedt, Niedersachsen, Deutschland"
+},
+"Hemer": {
+"lat": 51.3854116,
+"lon": 7.7661798,
+"display": "Hemer, Märkischer Kreis, Nordrhein-Westfalen, 58675, Deutschland"
+},
+"Hessisch Lichtenau": {
+"lat": 51.1927404,
+"lon": 9.7517183,
+"display": "Hessisch Lichtenau, Werra-Meißner-Kreis, Hessen, 37235, Deutschland"
+},
+"Heusenstamm": {
+"lat": 50.0537652,
+"lon": 8.8236013,
+"display": "Heusenstamm, Landkreis Offenbach, Hessen, 63150, Deutschland"
+},
+"Hinterzarten": {
+"lat": 47.9063718,
+"lon": 8.103622,
+"display": "Hinterzarten, VVG der Gemeinde Hinterzarten, Landkreis Breisgau-Hochschwarzwald, Baden-Württemberg, 79856, Deutschland"
+},
+"Hohenfelde": {
+"lat": 53.8443378,
+"lon": 9.6243131,
+"display": "Hohenfelde, Horst-Herzhorn, Kreis Steinburg, Schleswig-Holstein, Deutschland"
+},
+"Hopfen am See": {
+"lat": 47.6083038,
+"lon": 10.6773587,
+"display": "Hopfen am See, Füssen, Landkreis Ostallgäu, Bayern, 87629, Deutschland"
+},
+"Jesteburg": {
+"lat": 53.306184,
+"lon": 9.9406117,
+"display": "Jesteburg, Samtgemeinde Jesteburg, Landkreis Harburg, Niedersachsen, 21266, Deutschland"
+},
+"Karlstadt": {
+"lat": 49.9698176,
+"lon": 9.7441397,
+"display": "Karlstadt, Landkreis Main-Spessart, Bayern, 97753, Deutschland"
+},
+"Kehl-Kork": {
+"lat": 48.5670016,
+"lon": 7.8702056,
+"display": "Kork, Kehl, Ortenaukreis, Baden-Württemberg, Deutschland"
+},
+"Kelsterbach": {
+"lat": 50.065151,
+"lon": 8.5296632,
+"display": "Kelsterbach, Kreis Groß-Gerau, Hessen, 65451, Deutschland"
+},
+"Kirchen": {
+"lat": 50.8081255,
+"lon": 7.87987,
+"display": "Kirchen (Sieg), Landkreis Altenkirchen (Westerwald), Rheinland-Pfalz, 57548, Deutschland"
+},
+"Königslutter": {
+"lat": 52.2257003,
+"lon": 10.7891031,
+"display": "Königslutter, Landkreis Helmstedt, Niedersachsen, Deutschland"
+},
+"Königstein i. Taunus": {
+"lat": 50.195133,
+"lon": 8.4628165,
+"display": "Königstein im Taunus, Hochtaunuskreis, Hessen, 61462, Deutschland"
+},
+"Lahr": {
+"lat": 49.9440704,
+"lon": 6.2909431,
+"display": "Lahr, Südeifel, Eifelkreis Bitburg-Prüm, Rheinland-Pfalz, Deutschland"
+},
+"Lahr/Schwarzwald": {
+"lat": 48.338896,
+"lon": 7.8710825,
+"display": "Lahr/Schwarzwald, VVG der Stadt Lahr/Schwarzwald, Ortenaukreis, Baden-Württemberg, 77933, Deutschland"
+},
+"Landsberg am Lech": {
+"lat": 48.0497474,
+"lon": 10.8768728,
+"display": "Landsberg am Lech, Landkreis Landsberg am Lech, Bayern, 86899, Deutschland"
+},
+"Leer (Ostfriesland)": {
+"lat": 53.2332168,
+"lon": 7.4567555,
+"display": "Leer (Ostfriesland), Landkreis Leer, Niedersachsen, 26789, Deutschland"
+},
+"Leezen": {
+"lat": 53.662402,
+"lon": 11.4985867,
+"display": "Leezen, Crivitz, Ludwigslust-Parchim, Mecklenburg-Vorpommern, Deutschland"
+},
+"Lehrte-Ahlten": {
+"lat": 52.3650694,
+"lon": 9.9119656,
+"display": "Ahlten, Lehrte, Region Hannover, Niedersachsen, 31275, Deutschland"
+},
+"Liebenburg": {
+"lat": 52.0214701,
+"lon": 10.4285748,
+"display": "Liebenburg, Landkreis Goslar, Niedersachsen, 38704, Deutschland"
+},
+"Lindau (Bodensee)": {
+"lat": 47.5728668,
+"lon": 9.6961919,
+"display": "Lindau (Bodensee), Landkreis Lindau, Bayern, 88131, Deutschland"
+},
+"Lindenberg": {
+"lat": 53.7651998,
+"lon": 13.0225848,
+"display": "Lindenberg, Demmin-Land, Mecklenburgische Seenplatte, Mecklenburg-Vorpommern, Deutschland"
+},
+"Lönningen": {
+"error": "no result"
+},
+"Lübben (Spreewald)": {
+"lat": 51.9418987,
+"lon": 13.8963805,
+"display": "Lübben (Spreewald), Dahme-Spreewald, Brandenburg, 15907, Deutschland"
+},
+"Meerbusch": {
+"lat": 51.2652237,
+"lon": 6.6760958,
+"display": "Meerbusch, Rhein-Kreis Neuss, Nordrhein-Westfalen, Deutschland"
+},
+"Meiningen": {
+"lat": 50.56761,
+"lon": 10.4153029,
+"display": "Meiningen, Landkreis Schmalkalden-Meiningen, Thüringen, 98617, Deutschland"
+},
+"Mühldorf": {
+"lat": 48.2405007,
+"lon": 12.5250991,
+"display": "Mühldorf a. Inn, Landkreis Mühldorf am Inn, Bayern, 84453, Deutschland"
+},
+"Mühlhausen": {
+"lat": 51.2094255,
+"lon": 10.4589044,
+"display": "Mühlhausen/Thüringen, Unstrut-Hainich-Kreis, Thüringen, Deutschland"
+},
+"Neu-Ulm": {
+"lat": 48.3953489,
+"lon": 10.0005211,
+"display": "Neu-Ulm, Landkreis Neu-Ulm, Bayern, Deutschland"
+},
+"Neuburg an der Donau": {
+"lat": 48.745628,
+"lon": 11.1879622,
+"display": "Neuburg an der Donau, Landkreis Neuburg-Schrobenhausen, Bayern, 86633, Deutschland"
+},
+"Neusatdt in Holstein": {
+"error": "no result"
+},
+"Neustadt a.d. Aisch": {
+"lat": 49.5800045,
+"lon": 10.6087584,
+"display": "Neustadt an der Aisch, Landkreis Neustadt an der Aisch-Bad Windsheim, Bayern, 91413, Deutschland"
+},
+"Neustadt in Holstein": {
+"lat": 54.1029898,
+"lon": 10.8186738,
+"display": "Neustadt in Holstein, Kreis Ostholstein, Schleswig-Holstein, 23730, Deutschland"
+},
+"Neustadt in Sachsen": {
+"lat": 51.0249519,
+"lon": 14.2140882,
+"display": "Neustadt in Sachsen, Sächsische Schweiz-Osterzgebirge, Sachsen, 01844, Deutschland"
+},
+"Nidda": {
+"lat": 50.4267,
+"lon": 9.0286,
+"display": "Nidda, Wetteraukreis, Hessen, 63667, Deutschland"
+},
+"Nienburg/Weser": {
+"lat": 52.6487771,
+"lon": 9.2578103,
+"display": "Landkreis Nienburg/Weser, Niedersachsen, Deutschland"
+},
+"Norden": {
+"lat": 53.5942039,
+"lon": 7.2067435,
+"display": "Norden, Landkreis Aurich, Niedersachsen, 26506, Deutschland"
+},
+"Nordenham": {
+"lat": 53.4973636,
+"lon": 8.4820227,
+"display": "Nordenham, Landkreis Wesermarsch, Niedersachsen, 26954, Deutschland"
+},
+"Obernkirchen": {
+"lat": 52.270117,
+"lon": 9.1286948,
+"display": "Obernkirchen, Landkreis Schaumburg, Niedersachsen, 31683, Deutschland"
+},
+"Oberstdorf": {
+"lat": 47.3708539,
+"lon": 10.3119292,
+"display": "Oberstdorf, Landkreis Oberallgäu, Bayern, 87561, Deutschland"
+},
+"Oberursel": {
+"lat": 50.2032927,
+"lon": 8.5833676,
+"display": "Oberursel (Taunus), Hochtaunuskreis, Hessen, 61440, Deutschland"
+},
+"Otterndorf": {
+"lat": 53.8073939,
+"lon": 8.8956836,
+"display": "Otterndorf, Samtgemeinde Land Hadeln, Landkreis Cuxhaven, Niedersachsen, 21762, Deutschland"
+},
+"Pasewalk": {
+"lat": 53.5053677,
+"lon": 13.9889049,
+"display": "Pasewalk, Vorpommern-Greifswald, Mecklenburg-Vorpommern, 17309, Deutschland"
+},
+"Pegnitz": {
+"lat": 49.75649,
+"lon": 11.540944,
+"display": "Pegnitz, Landkreis Bayreuth, Bayern, 91257, Deutschland"
+},
+"Pfaffenhofen": {
+"lat": 49.0641578,
+"lon": 8.9753958,
+"display": "Pfaffenhofen, GVV Oberes Zabergäu, Landkreis Heilbronn, Baden-Württemberg, 74397, Deutschland"
+},
+"Planegg": {
+"lat": 48.103742,
+"lon": 11.4220029,
+"display": "Planegg, Landkreis München, Bayern, Deutschland"
+},
+"Plau am Seee": {
+"error": "no result"
+},
+"Quakenbrück": {
+"lat": 52.6757127,
+"lon": 7.9567402,
+"display": "Quakenbrück, Samtgemeinde Artland, Landkreis Osnabrück, Niedersachsen, 49610, Deutschland"
+},
+"Rinteln": {
+"lat": 52.1873798,
+"lon": 9.0804584,
+"display": "Rinteln, Landkreis Schaumburg, Niedersachsen, 31737, Deutschland"
+},
+"Rosengarten": {
+"lat": 53.3983771,
+"lon": 9.9048979,
+"display": "Rosengarten, Landkreis Harburg, Niedersachsen, 21224, Deutschland"
+},
+"Rotthalmünster": {
+"lat": 48.3588461,
+"lon": 13.2015994,
+"display": "Rotthalmünster, Rotthalmünster (VGem), Landkreis Passau, Bayern, 94094, Deutschland"
+},
+"Saalfeld / Saale": {
+"lat": 50.6479143,
+"lon": 11.3610041,
+"display": "Saalfeld/Saale, Kamsdorf, Landkreis Saalfeld-Rudolstadt, Thüringen, 07318, Deutschland"
+},
+"Saarlouis": {
+"lat": 49.3164661,
+"lon": 6.749846,
+"display": "Saarlouis, Landkreis Saarlouis, Saarland, 66740, Deutschland"
+},
+"Scheidegg": {
+"lat": 47.5692189,
+"lon": 9.847434,
+"display": "Scheidegg, Landkreis Lindau, Bayern, 88175, Deutschland"
+},
+"Scheßlitz": {
+"lat": 49.9818839,
+"lon": 11.0448682,
+"display": "Scheßlitz, Landkreis Bamberg, Bayern, 96110, Deutschland"
+},
+"Schmallenberg": {
+"lat": 51.1525937,
+"lon": 8.2836014,
+"display": "Schmallenberg, Hochsauerlandkreis, Nordrhein-Westfalen, 57392, Deutschland"
+},
+"Sebnitz": {
+"lat": 50.9408356,
+"lon": 14.2677232,
+"display": "Sebnitz, Sächsische Schweiz-Osterzgebirge, Sachsen, 01855, Deutschland"
+},
+"Spremberg": {
+"lat": 51.5714513,
+"lon": 14.3804302,
+"display": "Spremberg, Spree-Neiße - Sprjewja-Nysa, Brandenburg, 03130, Deutschland"
+},
+"St. Ingbert": {
+"lat": 49.2788378,
+"lon": 7.1156707,
+"display": "Sankt Ingbert, Saarpfalz-Kreis, Saarland, 66386, Deutschland"
+},
+"Stockach": {
+"lat": 47.8530941,
+"lon": 9.0134524,
+"display": "Stockach, VVG der Stadt Stockach, Landkreis Konstanz, Baden-Württemberg, 78333, Deutschland"
+},
+"Sylt": {
+"lat": 54.9026616,
+"lon": 8.3311491,
+"display": "Sylt, Kreis Nordfriesland, Schleswig-Holstein, Deutschland"
+},
+"Teltow": {
+"lat": 52.3805562,
+"lon": 13.2685278,
+"display": "Teltow, Potsdam-Mittelmark, Brandenburg, 14513, Deutschland"
+},
+"Teuptiz": {
+"error": "no result"
+},
+"Thermalbad Wiesenbad": {
+"lat": 50.6204965,
+"lon": 13.0126926,
+"display": "Thermalbad Wiesenbad, Erzgebirgskreis, Sachsen, 09488, Deutschland"
+},
+"Uelzen": {
+"lat": 52.9840746,
+"lon": 10.5385869,
+"display": "Landkreis Uelzen, Niedersachsen, Deutschland"
+},
+"Viernheim": {
+"lat": 49.5401213,
+"lon": 8.5785313,
+"display": "Viernheim, Kreis Bergstraße, Hessen, 68519, Deutschland"
+},
+"Vogtareuth": {
+"lat": 47.9467799,
+"lon": 12.1816792,
+"display": "Vogtareuth, Landkreis Rosenheim, Bayern, 83569, Deutschland"
+},
+"Vogtsburg im Kaiserstuhl": {
+"lat": 48.0826236,
+"lon": 7.6236716,
+"display": "Vogtsburg im Kaiserstuhl, Landkreis Breisgau-Hochschwarzwald, Baden-Württemberg, 79235, Deutschland"
+},
+"Waldbreitbach": {
+"lat": 50.5520464,
+"lon": 7.4177638,
+"display": "Waldbreitbach, Rengsdorf-Waldbreitbach, Landkreis Neuwied, Rheinland-Pfalz, 56588, Deutschland"
+},
+"Waren (Müritz)": {
+"lat": 53.5156249,
+"lon": 12.6850606,
+"display": "Waren (Müritz), Mecklenburgische Seenplatte, Mecklenburg-Vorpommern, Deutschland"
+},
+"Weißenburg in Bayern": {
+"lat": 49.0305748,
+"lon": 10.9718974,
+"display": "Weißenburg in Bayern, Landkreis Weißenburg-Gunzenhausen, Bayern, 91781, Deutschland"
+},
+"Wermelskirchen": {
+"lat": 51.1406481,
+"lon": 7.2156901,
+"display": "Wermelskirchen, Rheinisch-Bergischer Kreis, Nordrhein-Westfalen, 42929, Deutschland"
+},
+"Windach": {
+"lat": 48.0674862,
+"lon": 11.03506,
+"display": "Windach, Landkreis Landsberg am Lech, Bayern, 86949, Deutschland"
+},
+"Wittmund": {
+"lat": 53.5366656,
+"lon": 7.7460764,
+"display": "Landkreis Wittmund, Niedersachsen, Deutschland"
+},
+"Woltersdorf": {
+"lat": 53.5776994,
+"lon": 10.6387716,
+"display": "Woltersdorf, Breitenfelde, Kreis Herzogtum Lauenburg, Schleswig-Holstein, Deutschland"
+},
+"coburg": {
+"lat": 50.2582226,
+"lon": 10.964561,
+"display": "Coburg, Bayern, 96450, Deutschland"
+}
+}

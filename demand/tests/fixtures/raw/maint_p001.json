@@ -1,0 +1,3 @@
+{"totalNoticeCount": 1, "iterationNextToken": null, "notices": [
+ {"publication-number": "200-2024", "publication-date": "2024-03-01+01:00", "notice-type": "can-standard", "form-type": "result", "buyer-name": {"deu": ["Klinikum Teststadt gGmbH"]}, "buyer-city": {"deu": ["Berlin"]}, "main-activity": ["health"], "classification-cpv": ["50421000"], "notice-title": {"deu": "Wartung medizinischer Geräte"}, "winner-name": {"deu": ["Dräger Medical Deutschland GmbH"]}, "total-value": 2000000, "total-value-cur": "EUR"}
+]}

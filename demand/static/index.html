@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repuro Demand</title>
+<link rel="stylesheet" href="repuro-ci.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="model.js?v=2"></script>
+<style>
+  :root {
+    --left: 360px; --right: 540px; --bar: 52px;
+    --fit-direct: var(--ci-brand); --fit-component: var(--ci-accent5); --fit-channel: var(--ci-warning); --fit-thesis: var(--ci-accent2); --fit-none: var(--ci-muted);
+    --firm: var(--ci-accent5);
+    --dm-fs-xs: 12px; --dm-fs-sm: 13px; --dm-fs-md: 15px; --dm-fs-lg: 20px;
+  }
+  @media (min-width: 1600px) { :root { --left: 390px; --right: 580px; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ci-surface); font-family: var(--ci-font); }
+  body { font-size: var(--dm-fs-sm); line-height: 1.4; color: var(--ci-text); }
+  a { color: inherit; text-decoration: none; }
+  a:hover { color: var(--ci-brand); text-decoration: underline; }
+  .app { display: grid; grid-template-columns: var(--left) 1fr var(--right); grid-template-rows: var(--bar) 1fr; height: 100vh; }
+  .narrow { display: none; }
+  @media (max-width: 1199px) { .app { display: none; } .narrow { display: flex; height: 100vh; align-items: center; justify-content: center; padding: 16px; color: var(--ci-ink); font-size: var(--dm-fs-md); } }
+  .loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--ci-muted); background: var(--ci-surface); z-index: 2000; font-size: var(--dm-fs-md); }
+
+  .bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--ci-line); }
+  .brand { display: flex; align-items: center; gap: 8px; width: calc(var(--left) - 16px); flex: none; }
+  .brand img { width: 22px; height: 22px; }
+  .brand b { font-size: var(--dm-fs-md); color: var(--ci-ink); }
+  .brand span { color: var(--ci-muted); }
+  .filters { display: flex; align-items: center; gap: 16px; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+  .filters label { white-space: nowrap; display: flex; align-items: center; gap: 6px; color: var(--ci-muted); }
+  .filters label[hidden] { display: none; }
+  .filters select, .wtools select { font: inherit; color: var(--ci-ink); border: 0; background: transparent; padding: 4px 2px; cursor: pointer; field-sizing: content; max-width: 240px; }
+  #f-pool { font-weight: 700; }
+  .filters select:focus-visible, .wtools select:focus-visible, .linkbtn:focus-visible, .cyc input:focus-visible { outline: 2px solid var(--ci-brand); outline-offset: 1px; }
+  .linkbtn { font: inherit; color: var(--ci-ink); background: none; border: 0; padding: 4px 2px; cursor: pointer; white-space: nowrap; font-weight: 700; }
+  .linkbtn:hover, .linkbtn[aria-expanded="true"], .linkbtn[aria-selected="true"] { text-decoration: underline; text-underline-offset: 4px; }
+  .bar .linkbtn { margin-left: auto; }
+
+  .dossier { border-right: 1px solid var(--ci-line); padding: 16px; overflow-y: auto; }
+  .site-name { font-size: var(--dm-fs-lg); font-weight: 700; color: var(--ci-ink); line-height: 1.15; }
+  .site-sub { color: var(--ci-muted); margin-top: 3px; }
+  .back { margin-bottom: 10px; }
+  .money { margin-top: 14px; }
+  .money .lead { font-size: var(--dm-fs-md); color: var(--ci-ink); line-height: 1.35; }
+  .money .lead b { font-variant-numeric: tabular-nums; }
+  .money .sub { color: var(--ci-text); margin-top: 6px; }
+  .years { display: grid; grid-template-columns: 70px repeat(4, 1fr); gap: 2px 6px; margin-top: 10px; font-variant-numeric: tabular-nums; font-size: var(--dm-fs-xs); }
+  .years .h { color: var(--ci-muted); }
+  .years .r { text-align: right; color: var(--ci-ink); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; flex: none; }
+  .t0 { background: var(--fit-direct); } .t1 { background: var(--fit-component); } .t2 { background: var(--fit-channel); } .t3 { background: var(--fit-thesis); } .tn { background: var(--fit-none); } .tf { background: var(--firm); }
+  .ring { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2.5px solid var(--ci-muted); margin-right: 6px; }
+  .sec { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--ci-line); }
+  .sec h4 { font-size: var(--dm-fs-sm); font-weight: 700; margin: 0 0 8px; color: var(--ci-ink); }
+  .sig { display: grid; grid-template-columns: 70px 1fr auto; column-gap: 8px; margin-bottom: 9px; line-height: 1.3; }
+  .sig .d { color: var(--ci-muted); font-variant-numeric: tabular-nums; }
+  .sig .t { color: var(--ci-ink); }
+  .sig .v { text-align: right; color: var(--ci-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sig .b { grid-column: 2 / 4; color: var(--ci-text); font-size: var(--dm-fs-xs); }
+  .sig .vb { color: var(--ci-muted); }
+  .sig.out .t, .sig.out .v { color: var(--ci-muted); }
+  .rows3 { display: grid; grid-template-columns: 112px 1fr auto; row-gap: 8px; column-gap: 8px; line-height: 1.3; }
+  .rows3 .m { color: var(--ci-muted); } .rows3 .i { color: var(--ci-ink); } .rows3 .r { text-align: right; color: var(--ci-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rows3 button.i { font: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+  .rows3 button.i:hover { color: var(--ci-brand); text-decoration: underline; }
+  .why { margin-bottom: 8px; } .why .src { color: var(--ci-muted); font-size: var(--dm-fs-xs); }
+  .more { font: inherit; color: var(--ci-brand); background: none; border: 0; padding: 0; cursor: pointer; }
+  .empty { color: var(--ci-muted); }
+
+  .mapwrap { display: grid; grid-template-rows: 1fr auto; min-height: 0; }
+  .mapcell { position: relative; min-height: 0; }
+  #map { position: absolute; inset: 0; background: var(--ci-canvas); }
+  .leaflet-container { font-family: var(--ci-font); }
+  .leaflet-bar, .leaflet-touch .leaflet-bar { border: 0 !important; box-shadow: none !important; }
+  .leaflet-bar a { background: transparent !important; border: 0 !important; color: var(--ci-ink) !important; font-size: var(--dm-fs-lg); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--ci-line); color: var(--ci-ink); background: var(--ci-surface); }
+  .legend span { white-space: nowrap; display: inline-flex; align-items: center; }
+  .sizekey { gap: 6px; color: var(--ci-text); }
+  .sizekey i { display: inline-block; border-radius: 50%; background: var(--fit-none); opacity: .5; }
+  .maplabel { font-size: var(--dm-fs-xs); color: var(--ci-text); white-space: nowrap; text-shadow: 0 0 3px var(--ci-surface), 0 0 3px var(--ci-surface), 0 0 4px var(--ci-surface); }
+  .maplabel.sel { font-weight: 700; color: var(--ci-ink); background: var(--ci-surface); padding: 2px 4px; text-shadow: none; }
+  .maplabel.flip { position: absolute; right: 0; top: 0; }
+
+  .side { border-left: 1px solid var(--ci-line); overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .tabs { display: flex; gap: 18px; padding: 12px 16px 0; flex: none; }
+  .count { flex: none; padding: 8px 16px 8px; color: var(--ci-text); line-height: 1.4; border-bottom: 1px solid var(--ci-line); }
+  .count b { color: var(--ci-ink); font-variant-numeric: tabular-nums; }
+  .wtools { flex: none; display: flex; align-items: center; gap: 16px; padding: 6px 16px; border-bottom: 1px solid var(--ci-line); color: var(--ci-muted); }
+  .wtools label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .wtools .linkbtn { margin-left: auto; }
+  .thead, .tr { display: grid; grid-template-columns: 1fr 78px 64px 64px; column-gap: 8px; padding: 0 16px; }
+  .thead { height: 34px; align-items: center; border-bottom: 1px solid var(--ci-line); flex: none; }
+  .thead button { font: inherit; font-weight: 700; color: var(--ci-ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; white-space: nowrap; }
+  .thead button.num, .tr .num { text-align: right; }
+  .thead button[aria-sort="descending"]::after { content: " \2193"; color: var(--ci-brand); }
+  .thead button[aria-sort="ascending"]::after { content: " \2191"; color: var(--ci-brand); }
+  .tbody { overflow-y: auto; flex: 1; }
+  .tr { font-size: var(--dm-fs-xs); padding-top: 7px; padding-bottom: 7px; cursor: pointer; border-bottom: 1px solid color-mix(in srgb, var(--ci-line) 45%, transparent); align-items: baseline; }
+  .tr > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tr:hover { background: var(--ci-canvas); }
+  .tr.sel { background: color-mix(in srgb, var(--ci-brand) 10%, transparent); }
+  .tr.sel .nm { font-weight: 700; }
+  .tr .nm { color: var(--ci-ink); font-size: var(--dm-fs-sm); }
+  .tr .num { font-variant-numeric: tabular-nums; color: var(--ci-ink); }
+  .tr .m { color: var(--ci-text); text-align: right; font-variant-numeric: tabular-nums; }
+  .tr .rsn { grid-column: 1 / -1; color: var(--ci-text); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 2px; padding-left: 15px; }
+  .tr .est { color: var(--ci-muted); }
+
+  .pane { flex: 1; overflow-y: auto; padding: 4px 16px 24px; display: none; }
+  .pane.on { display: block; }
+  .rank.on { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  .headline { font-size: var(--dm-fs-md); color: var(--ci-ink); line-height: 1.4; margin: 10px 0 4px; }
+  .headline b { font-variant-numeric: tabular-nums; }
+  table.rv { border-collapse: collapse; width: 100%; font-size: var(--dm-fs-xs); margin-top: 12px; table-layout: fixed; }
+  table.rv th:first-child { width: 34%; }
+  table.rv.tg th:first-child { width: 28%; }
+  table.rv th, table.rv td { padding: 5px 4px; border-bottom: 1px solid var(--ci-line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.rv th:first-child, table.rv td:first-child { text-align: left; white-space: normal; }
+  table.rv th { color: var(--ci-ink); font-weight: 700; }
+  table.rv tr.tot td { font-weight: 700; color: var(--ci-ink); }
+  table.rv td.lh { color: var(--ci-muted); }
+  .note { color: var(--ci-text); font-size: var(--dm-fs-xs); line-height: 1.45; margin: 8px 0; }
+
+  .sheet { position: absolute; inset: 0; z-index: 10; background: var(--ci-surface); padding: 16px; overflow-y: auto; display: none; line-height: 1.46; }
+  .sheet.open { display: block; }
+  .sheet-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+  .sheet-head b { font-size: var(--dm-fs-md); color: var(--ci-ink); }
+  .sheet h4 { font-size: var(--dm-fs-sm); margin: 16px 0 4px; color: var(--ci-ink); }
+  .sheet p { margin: 0 0 8px; }
+  .cyc { display: grid; grid-template-columns: 1fr 52px; row-gap: 4px; column-gap: 12px; align-items: center; }
+  .cyc input { font: inherit; width: 52px; padding: 3px 4px 4px; border: 0; border-bottom: 1px solid var(--ci-line); color: var(--ci-ink); background: transparent; text-align: right; -moz-appearance: textfield; }
+  .cyc input::-webkit-outer-spin-button, .cyc input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+</style>
+</head>
+<body>
+<div class="loading" id="loading">Loading TED demand</div>
+<div class="narrow">Repuro Demand is built for desktop. Open it in a window 1200px wide or wider.</div>
+<div class="app">
+  <header class="bar">
+    <div class="brand"><img src="logo.png" alt=""><b>Repuro Demand</b><span id="asof"></span></div>
+    <div class="filters">
+      <label>Pool <select id="f-pool">
+        <option value="A">A Point-of-care IT</option>
+        <option value="B">B Hospital IT and services</option>
+        <option value="med">All medical equipment</option>
+      </select></label>
+      <label><span id="l-seg">Segment</span> <select id="f-seg"></select></label>
+      <label id="w-target">Target <select id="f-target"></select></label>
+      <label id="w-fit">Counts as fit <select id="f-fit">
+        <option value="dc">Direct and component</option>
+        <option value="core">Plus channel</option>
+        <option value="thesis">Plus channel and thesis</option>
+        <option value="direct">Direct only</option>
+      </select></label>
+      <label>Buyer <select id="f-type"><option value="H">Hospitals and purchasing groups</option><option value="">All buyers</option></select></label>
+      <label>State <select id="f-land"><option value="">All</option></select></label>
+      <label>Show <select id="f-hz">
+        <option value="demand">Buyers with demand</option>
+        <option value="s12">Signal within 12 months</option>
+        <option value="all">All buyers</option>
+      </select></label>
+    </div>
+    <button class="linkbtn" id="b-method" aria-expanded="false" aria-controls="sheet">Method</button>
+  </header>
+
+  <aside class="dossier" id="dossier" aria-live="polite"></aside>
+
+  <main class="mapwrap">
+    <div class="mapcell"><div id="map" aria-label="Map of German hospital buyers on TED, sized by demand in the selected pool"></div></div>
+    <div class="legend" id="legend"></div>
+  </main>
+
+  <section class="side">
+    <div class="tabs" role="tablist">
+      <button class="linkbtn" role="tab" id="tab-rank" aria-selected="true">Call list</button>
+      <button class="linkbtn" role="tab" id="tab-win" aria-selected="false">Who wins it</button>
+      <button class="linkbtn" role="tab" id="tab-rev" aria-selected="false">Demand</button>
+    </div>
+    <div class="pane rank on" id="pane-rank">
+      <div class="count" id="count"></div>
+      <div class="thead" id="thead">
+        <button data-k="name">Buyer, next signal</button>
+        <button data-k="next" class="num">When</button>
+        <button data-k="fit" class="num" aria-sort="descending" id="h-c3"></button>
+        <button data-k="tot" class="num" id="h-c4"></button>
+      </div>
+      <div class="tbody" id="tbody"></div>
+    </div>
+    <div class="pane rank" id="pane-win">
+      <div class="count" id="wcount"></div>
+      <div class="wtools">
+        <label>Type <select id="f-wtype"><option value="">All firms</option></select></label>
+        <label>Owner <select id="f-wown"><option value="">Any</option><option value="indep">Independent or family</option><option value="pe">PE-backed</option><option value="grp">Group or listed</option><option value="unk">Unknown</option></select></label>
+        <label>Reach <select id="f-wreach"><option value="0">Any</option><option value="2">2+ hospitals</option><option value="3">3+ hospitals</option><option value="5">5+ hospitals</option></select></label>
+        <button class="linkbtn" id="b-export" title="CSV of the firms shown, with hospitals, awards and next renewal">Export letter list</button>
+      </div>
+      <div class="thead" id="wthead">
+        <button data-k="name">Firm</button>
+        <button data-k="hosp" class="num" title="Hospitals and purchasing groups it won lots from, 2022 to 2026">Hospitals</button>
+        <button data-k="n" class="num" title="Award notices it is named on, 2022 to 2026">Awards</button>
+        <button data-k="mid" class="num" aria-sort="descending" title="Lot value won 2022 to 2026, M€ (mid), split evenly across co-winners">Won M€</button>
+      </div>
+      <div class="tbody" id="wbody"></div>
+    </div>
+    <div class="pane" id="pane-rev"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-label="Method"></div>
+  </section>
+</div>
+
+<script>
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nf0 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const eur = x => x >= 1e6 ? `${x >= 1e8 ? nf0.format(x / 1e6) : nf1.format(x / 1e6)} M€` : `${nf0.format(Math.max(x, 0) / 1e3)} k€`;
+const mE = x => x >= 1e8 ? nf0.format(x / 1e6) : nf1.format(x / 1e6);
+const pct = (a, b) => b > 0 ? `${nf0.format(a / b * 100)}%` : "";
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fmt = n => { const d = new Date(n * 864e5); return `${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const ted = id => esc(`https://ted.europa.eu/en/notice/-/detail/${id}`);
+const SHORT = { "Imaging & radiotherapy": "Imaging", "Surgery & endoscopy": "Surgery", "Anaesthesia, ventilation & ICU": "Anaesthesia, ICU", "Diagnostics & monitoring": "Diagnostics", "Dialysis & infusion": "Dialysis, infusion", "Beds, OR tables & furniture": "Beds, OR tables", "Sterilisation & hygiene": "Sterilisation", "Medical IT": "Medical IT", "Dental": "Dental", "Consumables & implants": "Consumables", "Other medical equipment": "Other", "Service & maintenance": "Service" };
+const TIERNAME = ["Direct", "Component", "Channel", "Thesis"];
+const shortName = n => n.replace(/^(Vertragseinrichtungen|Teilnehmende Gesundheitseinrichtungen) der /, "").replace(/ und der /g, ", ").replace(/\s+-\s+.*$/, "")
+  .replace(/Klinikum der Stadt /, "Klinikum ").replace(/Universitätsklinikum/g, "UK").replace(/Universitätsmedizin/g, "UM").replace(/Städtisches Klinikum/g, "Städt. Klinikum")
+  .replace(/Krankenhaus/g, "KH").replace(/ Anstalt des öffentlichen Rechts/, "").replace(/\s+(am|an der|a\.)\s+.*$/, "");
+const v = id => document.getElementById(id).value;
+const css = getComputedStyle(document.documentElement);
+const cv = n => css.getPropertyValue(n).trim();
+const KHZG = /khzg|krankenhauszukunft|f(ö|oe)rdertatbestand|\bftb ?\d/i;
+
+let P, M, cycles, map, selId = null, selW = null, dossierMode = "buyer", sortK = "fit", sortDir = -1, wSortK = "mid", wSortDir = -1;
+let view = [], base = [], W = [], wView = [], tab = "rank", showOther = false, pool = "A";
+const markers = {}, labels = {};
+
+fetch("api/data").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(p => {
+  P = p; M = DM.init(p); cycles = Object.assign({}, p.cycles); boot();
+}).catch(e => { document.getElementById("loading").textContent = `Could not load demand data (${e.message}).`; console.error(e); });
+
+function recompute() { M.buyers.forEach(b => { b.E = DM.events(M, b, cycles); b.SG = DM.signals(M, b, cycles); b.short = shortName(b.name); b.key = `${b.lat},${b.lon}`; }); }
+
+/* ---------- scope: pool, segment or class, target ---------- */
+const isPool = () => pool !== "med";
+const segName = i => P.segments[i] ? P.segments[i].name : "";
+const segShort = i => P.segments[i] ? P.segments[i].short : "";
+const groupLabel = n => isPool() ? segShort(n.seg) : SHORT[M.classes[n.cls]];
+const poolName = () => isPool() ? `pool ${pool} (${P.pools[pool].name})` : "medical equipment";
+function scopeOk() {
+  const f = v("f-seg");
+  if (!isPool()) { const ci = f === "" ? -1 : +f; return n => n.med && (ci < 0 || n.cls === ci); }
+  const si = f === "" ? -1 : +f;
+  return n => n.seg >= 0 && P.segments[n.seg].pool === pool && (si < 0 ? P.segments[n.seg].on : n.seg === si);
+}
+/* Every segment of the pool, counted or not (for the Demand table's "not counted" rows). */
+const poolAllOk = () => n => n.seg >= 0 && P.segments[n.seg].pool === pool;
+const target = () => (isPool() || v("f-target") === "") ? -1 : +v("f-target");
+const tname = () => target() >= 0 ? P.targets[target()].name : "";
+function fitTiers() { const f = v("f-fit"); return f === "direct" ? [0] : f === "core" ? [0, 1, 2] : f === "thesis" ? [0, 1, 2, 3] : [0, 1]; }
+const rawTier = n => { const t = target(); if (t < 0) return -1; const x = n.fit[t]; return x === undefined ? -1 : x[0]; };
+const tierOf = n => { const t = rawTier(n); return t >= 0 && fitTiers().includes(t) ? t : -1; };
+const future = s => !s.overdue;
+const typeOk = () => { const t = v("f-type"); return b => t === "" || (t === "H" ? P.hospital_types.includes(b.type) : b.type === t); };
+
+function viewOf(b, ok) {
+  const E = b.E.filter(e => ok(e.n)), t = target();
+  const fitE = t >= 0 ? E.filter(e => tierOf(e.n) >= 0) : [];
+  const byTier = [0, 1, 2, 3].map(i => DM.sum(E.filter(e => tierOf(e.n) === i)));
+  let dom = -1, best = 0; byTier.forEach((x, i) => { if (x.mid > best) { best = x.mid; dom = i; } });
+  const SG = b.SG.filter(s => ok(s.n));
+  const fitSG = t >= 0 ? SG.filter(s => tierOf(s.n) >= 0) : SG;
+  const next = fitSG.find(future) || null;
+  const n12 = fitSG.filter(s => future(s) && s.at <= M.cut + 365).length;
+  return { E, fitE, tot: DM.sum(E), fit: DM.sum(fitE), byTier, dom, SG, fitSG, next, nextAny: SG.find(future) || null, n12 };
+}
+
+function filtered() {
+  const land = v("f-land"), hz = v("f-hz"), ok = scopeOk(), tOk = typeOk(), t = target();
+  base = M.buyers.filter(b => { b.view = viewOf(b, ok); return (!land || b.land === land) && tOk(b); });
+  return base.filter(b => {
+    if (hz === "demand") return t < 0 ? b.view.tot.mid > 0 : b.view.fit.mid > 0;
+    if (hz === "s12") return b.view.n12 > 0;
+    return b.N.some(n => ok(n));
+  });
+}
+
+/* ---------- map ---------- */
+let maxV = 1;
+const sizeVal = b => !b.view ? 0 : target() >= 0 ? b.view.fit.mid : b.view.tot.mid;
+const radV = x => 3 + Math.sqrt(Math.max(x, 0) / maxV) * 17;
+const rad = b => radV(sizeVal(b));
+const COL = () => [cv("--fit-direct"), cv("--fit-component"), cv("--fit-channel"), cv("--fit-thesis")];
+const mapReady = () => map && map.getSize().x > 0 && Number.isFinite(map.getZoom());
+const firm = () => (tab === "win" && selW !== null) ? W.find(a => a.wi === selW) || null : null;
+/* Buyers on the map: the filtered view, plus every buyer the selected firm won (even without demand to 2030). */
+function mapView() {
+  const F = firm(); if (!F) return view;
+  const ids = new Set(view.map(b => b.id));
+  return view.concat(base.filter(b => F.buyers.has(b.id) && !ids.has(b.id)));
+}
+function placeMarkers() {
+  if (!mapReady()) return;
+  const z = map.getZoom(), groups = {};
+  mapView().forEach(b => { if (b.lat != null) (groups[b.key] = groups[b.key] || []).push(b); });
+  Object.values(groups).forEach(g => {
+    g.sort((a, b) => sizeVal(b) - sizeVal(a));
+    const c = map.project([g[0].lat, g[0].lon], z);
+    g.forEach((b, i) => {
+      const r = i === 0 ? 0 : 3 + rad(g[0]) * 0.6 + 7.5 * Math.sqrt(i), a = i * 2.39996;
+      b.pos = map.unproject(L.point(c.x + r * Math.cos(a), c.y + r * Math.sin(a)), z);
+      if (markers[b.id]) markers[b.id].setLatLng(b.pos);
+    });
+  });
+}
+function drawMarkers() {
+  if (!mapReady()) return;
+  const vis = new Set(mapView().filter(b => b.lat != null).map(b => b.id)), col = COL(), F = firm(), t = target();
+  placeMarkers();
+  [...M.buyers].sort((a, b) => sizeVal(b) - sizeVal(a)).forEach(b => {
+    if (!vis.has(b.id)) { if (markers[b.id] && map.hasLayer(markers[b.id])) map.removeLayer(markers[b.id]); return; }
+    const has = sizeVal(b) > 0, inFirm = F && F.buyers.has(b.id);
+    let fill = t >= 0 ? (b.view.dom >= 0 ? col[b.view.dom] : cv("--fit-none")) : (has ? cv("--fit-direct") : cv("--fit-none"));
+    let op = (t >= 0 ? b.view.dom >= 0 : has) ? 0.85 : 0.45;
+    if (F) { fill = inFirm ? cv("--firm") : cv("--fit-none"); op = inFirm ? 0.95 : 0.2; }
+    const ekg = b.type === "Purchasing group", sel = b.id === selId && dossierMode === "buyer";
+    const style = ekg
+      ? { radius: rad(b), color: sel ? cv("--ci-ink") : fill, weight: sel ? 3 : 2.5, fillColor: cv("--ci-surface"), fillOpacity: 1, opacity: F && !inFirm ? 0.35 : 1 }
+      : { radius: rad(b), color: sel ? cv("--ci-ink") : cv("--ci-white"), weight: sel ? 2.5 : 1, fillColor: fill, fillOpacity: op, opacity: 1 };
+    if (!markers[b.id]) {
+      markers[b.id] = L.circleMarker(b.pos || [b.lat, b.lon], style);
+      markers[b.id].on("click", () => select(b.id));
+      markers[b.id].bindTooltip(() => `${esc(b.name)}<br>${target() >= 0 ? `fits ${esc(tname())}: ${eur(b.view.fit.mid)}, ` : ""}${esc(poolName())}: ${eur(b.view.tot.mid)}, 2027 to 2030`, { direction: "top", offset: [0, -6] });
+    } else markers[b.id].setStyle(style).setLatLng(b.pos || [b.lat, b.lon]);
+    if (!map.hasLayer(markers[b.id])) markers[b.id].addTo(map);
+    if (inFirm) markers[b.id].bringToFront();
+  });
+  if (selId !== null && markers[selId] && map.hasLayer(markers[selId])) markers[selId].bringToFront();
+}
+const ctx = document.createElement("canvas").getContext("2d");
+const textW = (t, sel) => { ctx.font = `${sel ? "700" : "400"} 12px Arial`; return ctx.measureText(t).width + (sel ? 8 : 0); };
+function layoutLabels() {
+  if (!mapReady()) return;
+  Object.keys(labels).forEach(k => { map.removeLayer(labels[k]); delete labels[k]; });
+  const W_ = map.getSize().x, H = map.getSize().y, pt = b => map.latLngToContainerPoint(b.pos || [b.lat, b.lon]);
+  const F = firm(), onMap = mapView().filter(b => b.lat != null);
+  const marks = onMap.map(b => { const p = pt(b), r = rad(b) + 1; return { id: b.id, box: [p.x - r, p.y - r, p.x + r, p.y + r] }; });
+  const placed = [];
+  const hit = (box, id) => placed.some(o => !(box[2] < o[0] || box[0] > o[2] || box[3] < o[1] || box[1] > o[3])) || marks.some(m => m.id !== id && !(box[2] < m.box[0] || box[0] > m.box[2] || box[3] < m.box[1] || box[1] > m.box[3]));
+  const selB = dossierMode === "buyer" ? onMap.find(b => b.id === selId) : null;
+  const pool_ = F ? onMap.filter(b => F.buyers.has(b.id)) : onMap;
+  const want = [selB, ...pool_.filter(b => !selB || b.id !== selB.id).sort((a, b) => sizeVal(b) - sizeVal(a)).slice(0, 12)].filter(Boolean);
+  want.forEach(b => {
+    const isSel = selB && b.id === selB.id, p = pt(b), r = rad(b), w = textW(b.short, isSel), h = isSel ? 19 : 15, gap = 6;
+    const right = [p.x + r + gap, p.y - h / 2, p.x + r + gap + w, p.y + h / 2], left = [p.x - r - gap - w, p.y - h / 2, p.x - r - gap, p.y + h / 2];
+    const fits = box => box[0] >= 4 && box[2] <= W_ - 4 && box[1] >= 0 && box[3] <= H;
+    let side = null;
+    if (fits(right) && !hit(right, b.id)) side = "r"; else if (fits(left) && !hit(left, b.id)) side = "l"; else if (isSel) side = fits(right) ? "r" : "l";
+    if (!side) return;
+    placed.push(side === "r" ? right : left);
+    const icon = L.divIcon({ className: "", html: `<div class="maplabel${isSel ? " sel" : ""}${side === "l" ? " flip" : ""}">${esc(b.short)}</div>`, iconSize: [0, 0], iconAnchor: [side === "r" ? -(r + gap) : r + gap, h / 2] });
+    labels[b.id] = L.marker(b.pos || [b.lat, b.lon], { icon, interactive: false, keyboard: false, zIndexOffset: isSel ? 1000 : 0 }).addTo(map);
+  });
+}
+function renderLegend() {
+  const t = target(), tiers = fitTiers(), F = firm(), parts = [];
+  if (F) parts.push(`<span><i class="dot tf"></i>Won by ${esc(P.winners[F.wi].n)}, 2022 to 2026</span>`, `<span><i class="dot tn"></i>Other buyers</span>`);
+  else if (t >= 0) parts.push(...tiers.map(i => `<span><i class="dot t${i}"></i>${TIERNAME[i]}</span>`), `<span><i class="dot tn"></i>No fit</span>`);
+  else parts.push(`<span><i class="dot t0"></i>Demand in ${esc(poolName())}</span>`, `<span><i class="dot tn"></i>None to 2030</span>`);
+  parts.push(`<span><i class="ring"></i>Ring: purchasing group</span>`);
+  const keys = [maxV / 25, maxV / 5, maxV].map(x => Math.max(0.1e6, Math.round(x / 1e5) * 1e5));
+  parts.push(`<span class="sizekey">${keys.map(x => { const d = Math.round(radV(Math.min(x, maxV)) * 2); return `<i style="width:${d}px;height:${d}px"></i>`; }).join("")} ${keys.map(x => nf1.format(x / 1e6)).join(", ")} M€ ${t < 0 ? "demand" : `fitting ${esc(tname())}`}, 2027 to 2030</span>`);
+  document.getElementById("legend").innerHTML = parts.join("");
+}
+
+/* ---------- buyer dossier ---------- */
+const basisLabel = n => n.basis === 0 ? "published value" : n.basis === 1 ? "buyer estimate" : "estimate from similar awards";
+const valueOf = n => n.basis === 2 ? DM.mid(n.lo, n.hi) : n.lo;
+const whenText = s => s.type === "Open tender" ? "Open now" : s.overdue ? `Overdue, ${fmt(s.at)}` : fmt(s.at);
+const winnerNames = n => n.W.length ? n.W.map(i => P.winners[i].n).join(", ") : n.winner;
+function sigRow(s) {
+  const ti = tierOf(s.n), cyc = s.type === "Replacement due" ? `, ${cycles[M.classes[s.n.cls]]}-year cycle from ${s.n.date.slice(0, 4)}` : s.type === "Framework re-tender" ? ", contract end" : "";
+  const w = winnerNames(s.n);
+  return `<div class="sig${s.overdue ? " out" : ""}"><span class="d">${whenText(s)}</span>
+    <a class="t" href="${ted(s.n.nid)}" target="_blank" rel="noopener">${ti >= 0 ? `<i class="dot t${ti}" title="${TIERNAME[ti]} fit"></i>` : ""}${esc(s.type)}, ${esc(groupLabel(s.n))}</a>
+    <span class="v">${eur(valueOf(s.n))}</span>
+    <span class="b">${esc(s.n.title)}${w ? `. Last winner ${esc(w)}` : ""} <span class="vb">(${basisLabel(s.n)}${cyc}${s.overdue ? "; not in the 2027 to 2030 sum" : ""})</span></span></div>`;
+}
+function renderDossier(b) {
+  const el = document.getElementById("dossier");
+  if (!b) { el.innerHTML = `<div class="empty">No buyer matches the filters.</div>`; return; }
+  const V = b.view, t = target(), tn = tname(), tiers = fitTiers(), ok = scopeOk();
+  const where = !b.land || b.land === "Unknown" || b.city === b.land ? b.city : `${b.city}, ${b.land}`;
+  const yAll = M.years.map(y => DM.sum(V.E.filter(e => e.year === y))), yFit = M.years.map(y => DM.sum(V.fitE.filter(e => e.year === y)));
+  const offTxt = t < 0 ? "" : [0, 1, 2, 3].filter(i => !tiers.includes(i)).map(i => ({ i, s: DM.sum(V.E.filter(e => rawTier(e.n) === i)) })).filter(x => x.s.mid > 0).map(x => `. ${TIERNAME[x.i]}, not counted: ${eur(x.s.mid)}`).join("");
+  const lead = t < 0 ? `<b>${eur(V.tot.mid)}</b> TED demand in ${esc(poolName())}, 2027 to 2030`
+    : V.fit.mid > 0 ? `Fits ${esc(tn)} 2027 to 2030: ${tiers.map(i => V.byTier[i].mid > 0 ? `${TIERNAME[i].toLowerCase()} <b>${eur(V.byTier[i].mid)}</b>` : "").filter(Boolean).join(", ")}`
+    : `No lot of this buyer fits ${esc(tn)} as counted.`;
+  const end = DM.dnum(`${M.Y1}-12-31`);
+  const fitS = t >= 0 ? V.SG.filter(s => tierOf(s.n) >= 0 && s.at <= end) : [];
+  const otherS = V.SG.filter(s => !(t >= 0 && tierOf(s.n) >= 0) && s.at <= end);
+  const order = (a, c) => (a.overdue - c.overdue) || a.at - c.at;
+  fitS.sort(order); otherS.sort(order);
+  const whys = {};
+  b.N.forEach(n => {
+    const ti = tierOf(n); if (ti < 0 || !ok(n)) return;
+    const ri = n.fit[t][1], key = `${ti}|${ri}`;
+    if (!whys[key]) whys[key] = { ti, n: 0, rule: P.targets[t].rules[ri] || { why: "", src: "" } };
+    whys[key].n++;
+  });
+  const lastBy = {};
+  b.N.filter(n => n.kind === "A" && ok(n)).forEach(n => { const g = groupLabel(n); if (n.W.length && (!lastBy[g] || n.d > lastBy[g].d)) lastBy[g] = n; });
+  const winners = Object.entries(lastBy).sort((x, y) => y[1].d - x[1].d).slice(0, 8);
+  const inW = new Set(W.map(a => a.wi));  // firms with a dossier: won in this scope since 2022
+  const wLink = i => inW.has(i) ? `<button class="i" data-w="${i}">${esc(P.winners[i].n)}</button>` : esc(P.winners[i].n);
+  const recent = b.N.filter(n => ok(n)).sort((x, y) => y.d - x.d).slice(0, 8);
+  const kindLabel = { A: "Award", T: "Tender", P: "Prior info" };
+  const F = firm();
+  el.innerHTML = `
+    ${F ? `<div class="back"><button class="more" id="b-back">Back to ${esc(P.winners[F.wi].n)}</button></div>` : ""}
+    <div class="site-name">${esc(b.name)}</div>
+    <div class="site-sub">${esc(where)}. ${esc(b.type)}${v("f-seg") ? ". " + esc(isPool() ? segName(+v("f-seg")) : M.classes[+v("f-seg")]) : ""}</div>
+    <div class="money"><div class="lead">${lead}</div>
+      ${t >= 0 ? `<div class="sub">All TED demand of this buyer 2027 to 2030: ${eur(V.tot.mid)} (${eur(V.tot.low)} to ${eur(V.tot.high)})${offTxt}</div>` : `<div class="sub">Range ${eur(V.tot.low)} to ${eur(V.tot.high)}.</div>`}
+      <div class="years"><span class="h"></span>${M.years.map(y => `<span class="h r">${y}</span>`).join("")}
+        ${t >= 0 ? `<span class="h">Fit</span>${yFit.map(x => `<span class="r">${eur(x.mid)}</span>`).join("")}` : ""}
+        <span class="h">${t >= 0 ? "All" : isPool() ? "Pool " + pool : "All"}</span>${yAll.map(x => `<span class="r">${eur(x.mid)}</span>`).join("")}</div></div>
+    ${t >= 0 ? `<div class="sec"><h4>Signals that fit ${esc(tn)}, each sized</h4>${fitS.length ? fitS.map(sigRow).join("") : `<div class="empty">No dated signal that fits, to ${M.Y1}.</div>`}</div>` : ""}
+    <div class="sec"><h4>${t >= 0 ? "Other signals" : "Signals"} to ${M.Y1}, ${otherS.length}</h4>
+      ${otherS.length ? (showOther || t < 0 ? otherS.slice(0, 40) : otherS.slice(0, 3)).map(sigRow).join("") : `<div class="empty">No dated signal in ${esc(poolName())} to ${M.Y1}.</div>`}
+      ${t >= 0 && otherS.length > 3 ? `<button class="more" id="b-more">${showOther ? "Show fewer" : `Show all ${otherS.length}`}</button>` : ""}</div>
+    ${Object.keys(whys).length ? `<div class="sec"><h4>Why it fits ${esc(tn)}</h4>${Object.values(whys).sort((a, c) => a.ti - c.ti || c.n - a.n).map(w => `<div class="why"><i class="dot t${w.ti}"></i>${TIERNAME[w.ti]}, ${w.n} notice${w.n === 1 ? "" : "s"}: ${esc(w.rule.why)}<div class="src">${esc(w.rule.src)}</div></div>`).join("")}</div>` : ""}
+    <div class="sec"><h4>Last award winner by ${isPool() ? "segment" : "class"}</h4>
+      ${winners.length ? `<div class="rows3">${winners.map(([g, n]) => `<span class="m">${esc(g)}</span><span class="i">${n.W.map(wLink).join(", ")}</span><a class="r" href="${ted(n.nid)}" target="_blank" rel="noopener">${n.date.slice(0, 4)}</a>`).join("")}</div>` : `<div class="empty">No award in this view names a winner.</div>`}</div>
+    <div class="sec"><h4>Latest notices, each sized</h4>
+      ${recent.length ? recent.map(n => `<div class="sig"><span class="d">${fmt(n.d)}</span><a class="t" href="${ted(n.nid)}" target="_blank" rel="noopener">${kindLabel[n.kind] || "Notice"}: ${esc(n.title)}</a><span class="v">${eur(valueOf(n))}</span><span class="b"><span class="vb">${basisLabel(n)}${winnerNames(n) ? ", won by " + esc(winnerNames(n)) : ""}</span></span></div>`).join("") : `<div class="empty">No notice in this view.</div>`}</div>`;
+  const mb = document.getElementById("b-more"); if (mb) mb.onclick = () => { showOther = !showOther; renderDossier(b); };
+  const bb = document.getElementById("b-back"); if (bb) bb.onclick = () => { dossierMode = "firm"; renderAll(false); };
+  el.querySelectorAll("button[data-w]").forEach(x => x.onclick = () => selectFirm(+x.dataset.w));
+}
+
+/* ---------- call list ---------- */
+function reason(b) {
+  const s = b.view.next || (target() < 0 ? b.view.nextAny : null);
+  if (s) { const w = winnerNames(s.n); return `${s.type}${s.type === "Open tender" ? "" : " " + fmt(s.at)}: ${s.n.title}${w ? `. Incumbent ${w}` : ""}`; }
+  const e = [...(target() >= 0 ? b.view.fitE : b.view.E)].sort((a, c) => c.hi - a.hi)[0];
+  return e ? `${e.type}: ${e.n.title}` : "";
+}
+function renderTable() {
+  const t = target();
+  document.getElementById("h-c3").textContent = t >= 0 ? "Fit M€" : "M€";
+  document.getElementById("h-c3").title = t >= 0 ? "Lot value that fits the target, 2027 to 2030, M€ (mid)" : `TED demand in ${poolName()}, 2027 to 2030, M€ (mid)`;
+  document.getElementById("h-c4").textContent = t >= 0 ? "All M€" : "12 mo";
+  document.getElementById("h-c4").title = t >= 0 ? "All TED demand of this buyer 2027 to 2030, M€ (mid)" : "Dated signals in the next 12 months: open tenders, announced purchases, re-tenders, replacements";
+  const key = b => sortK === "name" ? b.short : sortK === "next" ? (b.view.next ? b.view.next.at : 1e9) : sortK === "tot" ? (t >= 0 ? b.view.tot.mid : b.view.n12) : (t >= 0 ? b.view.fit.mid : b.view.tot.mid);
+  view.sort((a, b) => { const ka = key(a), kb = key(b); return ((ka > kb) - (ka < kb)) * sortDir || b.view.tot.mid - a.view.tot.mid; });
+  document.getElementById("tbody").innerHTML = view.slice(0, 300).map(b => {
+    const V = b.view, n = t >= 0 ? V.next : V.nextAny, S = t >= 0 ? V.fit : V.tot, est = S.mid > 0 && S.obs < 0.5;
+    return `<div class="tr${b.id === selId && dossierMode === "buyer" ? " sel" : ""}" data-id="${b.id}" tabindex="0">
+      <div class="nm" title="${esc(b.name)}"><i class="dot ${t >= 0 ? (V.dom >= 0 ? "t" + V.dom : "tn") : (V.tot.mid > 0 ? "t0" : "tn")}"></i>${esc(b.short)}</div>
+      <div class="m">${n ? (n.type === "Open tender" ? "open now" : fmt(n.at)) : ""}</div>
+      <div class="num">${S.mid > 0 ? mE(S.mid) + (est ? '<span class="est"> est.</span>' : "") : ""}</div>
+      <div class="num">${t >= 0 ? mE(V.tot.mid) : (V.n12 || "")}</div>
+      <div class="rsn">${esc(reason(b))}</div></div>`;
+  }).join("");
+  const A = DM.sum(base.flatMap(b => b.view.E)), F = DM.sum(base.flatMap(b => b.view.fitE));
+  document.getElementById("count").innerHTML = t >= 0
+    ? `<b>${nf0.format(view.length)}</b> of ${nf0.format(base.length)} buyers shown. Lot value fitting ${esc(tname())}: <b>${eur(F.mid / 4)}</b> a year, ${pct(F.mid, A.mid)} of <b>${eur(A.mid / 4)}</b> a year TED demand 2027 to 2030. est. = mostly estimated values.`
+    : `<b>${nf0.format(view.length)}</b> of ${nf0.format(base.length)} buyers shown, <b>${eur(A.mid / 4)}</b> a year TED demand in ${esc(poolName())}, 2027 to 2030. est. = mostly estimated values.`;
+}
+
+/* ---------- who wins it ---------- */
+const wInfo = wi => P.winners[wi];
+const wType = wi => { const t = wInfo(wi).t; return t && t !== "unknown" ? t : ""; };
+const ownText = info => !info.own || info.own === "unknown" ? "" : info.own + (info.parent ? ` (${info.parent})` : "");
+const firmLine = info => [wType(P.winners.indexOf(info)) ? info.t : "Not yet classified", ownText(info), info.hq || "", info.staff ? `${nf0.format(info.staff)} staff` : ""].filter(Boolean).join(", ");
+function renewals(a) {
+  /* The firm's own contracts that come up again to 2030: framework ends, replacements due. */
+  const out = [];
+  a.items.forEach(({ b, n, share }) => {
+    let at = null, ty = "";
+    if (n.fw) { if (n.fwEnd !== null && n.fwEnd >= M.cut && DM.year(n.fwEnd) <= M.Y1) { at = n.fwEnd; ty = "Framework ends"; } }
+    else { const L = cycles[M.classes[n.cls]]; if (L) { const t = n.d + Math.round(L * 365.25); if (t >= M.cut && DM.year(t) <= M.Y1) { at = t; ty = "Replacement due"; } } }
+    if (at !== null) out.push({ b, n, at, ty, val: valueOf(n) * share });
+  });
+  return out.sort((x, y) => x.at - y.at);
+}
+function computeWinners() {
+  W = DM.winners(M, base, scopeOk());
+  const ty = v("f-wtype"), reach = +v("f-wreach"), ow = v("f-wown");
+  const ownOk = wi => { const o = wInfo(wi).own || ""; return ow === "" || (ow === "indep" ? /^(independent|family)$/.test(o) : ow === "pe" ? o === "PE-backed" : ow === "grp" ? /^(listed|group subsidiary|public)$/.test(o) : !o || o === "unknown"); };
+  wView = W.filter(a => (ty === "" || (ty === "?" ? !wType(a.wi) : wType(a.wi) === ty)) && a.buyers.size >= reach && ownOk(a.wi));
+  W.forEach(a => { a.ren = renewals(a); a.nextRen = a.ren.length ? a.ren[0].at : null; });
+}
+function renderWinners() {
+  const key = a => wSortK === "name" ? wInfo(a.wi).n.toLowerCase() : wSortK === "hosp" ? a.buyers.size : wSortK === "n" ? a.n : a.mid;
+  wView.sort((a, b) => { const ka = key(a), kb = key(b); return ((ka > kb) - (ka < kb)) * wSortDir || b.mid - a.mid; });
+  document.getElementById("wbody").innerHTML = wView.slice(0, 400).map(a => {
+    const info = wInfo(a.wi), est = a.olo < 0.5 * a.lo;
+    const segs = Object.entries(a.segs).sort((x, y) => y[1] - x[1]).map(([s]) => isPool() ? segShort(+s) : "").filter(Boolean).slice(0, 3).join(", ");
+    const line = [firmLine(info), segs, `${a.lands.size} state${a.lands.size === 1 ? "" : "s"}`, a.nextRen ? `next renewal ${fmt(a.nextRen)}` : ""].filter(Boolean).join(". ");
+    return `<div class="tr${a.wi === selW && dossierMode === "firm" ? " sel" : ""}" data-w="${a.wi}" tabindex="0">
+      <div class="nm" title="${esc(info.n)}">${esc(info.n)}</div>
+      <div class="num">${a.buyers.size}</div><div class="num">${a.n}</div>
+      <div class="num">${mE(a.mid)}${est ? '<span class="est"> est.</span>' : ""}</div>
+      <div class="rsn">${esc(line)}</div></div>`;
+  }).join("") || `<div class="tr"><div class="empty">No firm in this selection.</div></div>`;
+  const tot = W.reduce((s, a) => s + a.mid, 0), sorted = [...W].sort((x, y) => y.mid - x.mid);
+  const top10 = sorted.slice(0, 10).reduce((s, a) => s + a.mid, 0), multi = W.filter(a => a.lands.size >= 3), multiV = multi.reduce((s, a) => s + a.mid, 0);
+  const awards = base.flatMap(b => b.N.filter(n => n.kind === "A" && n.d >= M.winStart && scopeOk()(n))), named = awards.filter(n => n.W.length).length;
+  const cls = W.filter(a => wType(a.wi)).length;
+  document.getElementById("wcount").innerHTML = `<b>${nf0.format(W.length)}</b> firms won ${esc(poolName())} lots from the buyers shown, 2022 to 2026, <b>${eur(tot)}</b> lot value. Top 10 hold <b>${pct(top10, tot)}</b>; <b>${nf0.format(multi.length)}</b> firms won in 3 or more states (${pct(multiV, tot)} of value). ${named} of ${awards.length} awards name a winner. ${cls} firms classified so far.`;
+}
+function renderFirm(a) {
+  const el = document.getElementById("dossier");
+  if (!a) { el.innerHTML = `<div class="empty">No firm selected.</div>`; return; }
+  const info = wInfo(a.wi);
+  const byB = {};
+  a.items.forEach(({ b, n, share }) => { const x = byB[b.id] = byB[b.id] || { b, n: 0, val: 0, last: 0 }; x.n++; x.val += valueOf(n) * share; x.last = Math.max(x.last, n.d); });
+  const hosp = Object.values(byB).sort((x, y) => y.val - x.val);
+  const items = [...a.items].sort((x, y) => y.n.d - x.n.d);
+  const segs = Object.entries(a.segs).sort((x, y) => y[1] - x[1]).map(([s, c]) => `${isPool() ? segName(+s) : ""} ${c}`).join(", ");
+  el.innerHTML = `
+    <div class="site-name">${esc(info.n)}</div>
+    <div class="site-sub">${esc(firmLine(info))}${info.focus && info.focus !== "unknown" ? `. Hospital focus: ${esc(info.focus)}` : ""}${info.src ? `<br>Source: ${/^https?:\/\//.test(info.src) ? `<a href="${esc(info.src.split(/[ ,]/)[0])}" target="_blank" rel="noopener">${esc(info.src)}</a>` : esc(info.src)}` : ""}</div>
+    <div class="money"><div class="lead">Won <b>${eur(a.mid)}</b> of ${esc(poolName())} lot value at <b>${a.buyers.size}</b> buyer${a.buyers.size === 1 ? "" : "s"}, 2022 to 2026</div>
+      <div class="sub">${a.n} award${a.n === 1 ? "" : "s"}, ${eur(a.lo)} to ${eur(a.hi)}; ${pct(a.olo, a.lo)} published value, split evenly where a lot names several winners. ${a.lands.size} state${a.lands.size === 1 ? "" : "s"}${a.lands.size ? ": " + esc([...a.lands].sort().join(", ")) : ""}.${segs && isPool() ? ` Segments: ${esc(segs)}.` : ""}</div></div>
+    <div class="sec"><h4>Its contracts that come up to ${M.Y1}, ${a.ren.length}</h4>
+      ${a.ren.length ? a.ren.slice(0, 20).map(r => `<div class="sig"><span class="d">${fmt(r.at)}</span><a class="t" href="${ted(r.n.nid)}" target="_blank" rel="noopener">${esc(r.ty)}, ${esc(r.b.short)}</a><span class="v">${eur(r.val)}</span><span class="b">${esc(r.n.title)}</span></div>`).join("") : `<div class="empty">No framework end or replacement to ${M.Y1} in its awards.</div>`}</div>
+    <div class="sec"><h4>Buyers it won, ${hosp.length}</h4>
+      <div class="rows3">${hosp.slice(0, 30).map(x => `<span class="m">${x.n} award${x.n === 1 ? "" : "s"}</span><button class="i" data-b="${x.b.id}">${esc(x.b.short)}</button><span class="r">${eur(x.val)}</span>`).join("")}</div></div>
+    <div class="sec"><h4>Awards 2022 to 2026, ${items.length}</h4>
+      ${items.slice(0, 40).map(({ b, n, share }) => `<div class="sig"><span class="d">${fmt(n.d)}</span><a class="t" href="${ted(n.nid)}" target="_blank" rel="noopener">${esc(b.short)}: ${esc(n.title)}</a><span class="v">${eur(valueOf(n) * share)}</span><span class="b"><span class="vb">${basisLabel(n)}${share < 1 ? `, shared with ${Math.round(1 / share) - 1} other winner${Math.round(1 / share) - 1 === 1 ? "" : "s"}` : ""}</span></span></div>`).join("")}</div>`;
+  el.querySelectorAll("button[data-b]").forEach(x => x.onclick = () => select(+x.dataset.b));
+}
+function exportCSV() {
+  const q = s => { let t = String(s == null ? "" : s); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };  // no formulas in Excel
+  const k = x => Math.round(x / 1e3);
+  const head = ["Firm", "Type", "Ownership", "Parent or investor", "Head office", "Staff", "Hospital focus", "Classification source", "Hospitals won", "Awards 2022-2026", "Won published kEUR", "Won low kEUR", "Won high kEUR", "Segments", "States", "Top buyers (value)", "Next renewal", "Next renewal at", "Last award", "Last award TED"];
+  const rows = wView.map(a => {
+    const info = wInfo(a.wi), byB = {};
+    a.items.forEach(({ b, n, share }) => { byB[b.id] = byB[b.id] || { b, val: 0 }; byB[b.id].val += valueOf(n) * share; });
+    const top = Object.values(byB).sort((x, y) => y.val - x.val).slice(0, 6).map(x => x.b.name).join(" | ");
+    const last = [...a.items].sort((x, y) => y.n.d - x.n.d)[0];
+    const segs = Object.keys(a.segs).map(s => isPool() ? segName(+s) : "").filter(Boolean).join(" | ");
+    return [info.n, wType(a.wi) ? info.t : "", info.own || "", info.parent || "", info.hq || "", info.staff || "", info.focus || "", info.src || "", a.buyers.size, a.n, k(a.olo), k(a.lo), k(a.hi), segs, [...a.lands].sort().join(" | "), top,
+      a.ren.length ? DM.iso(a.ren[0].at) : "", a.ren.length ? a.ren[0].b.name : "", last ? last.n.date : "", last ? `https://ted.europa.eu/en/notice/-/detail/${last.n.nid}` : ""].map(q).join(";");
+  });
+  const blob = new Blob(["﻿" + [head.map(q).join(";"), ...rows].join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Demand_${isPool() ? "pool" + pool : "medical"}_firms_${P.facts.cut}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- demand ---------- */
+function renderRevenue() {
+  const el = document.getElementById("pane-rev"), t = target(), tiers = fitTiers(), ok = scopeOk(), tn = tname();
+  const E = base.flatMap(b => b.view.E), B = base.flatMap(b => DM.runRate(M, b).filter(e => ok(e.n)));
+  const tot = DM.sum(E), totB = DM.sum(B);
+  const sens = d => { const c = {}; Object.keys(cycles).forEach(k => c[k] = cycles[k] ? Math.max(1, cycles[k] + d) : cycles[k]); return DM.sum(base.flatMap(b => DM.events(M, b, c).filter(e => ok(e.n)))).mid; };
+  const sShort = sens(-2), sLong = sens(2);
+  let rows;
+  if (isPool()) {
+    const segF = v("f-seg"), allOk = poolAllOk();
+    const EA = base.flatMap(b => b.E.filter(e => allOk(e.n))), BA = base.flatMap(b => DM.runRate(M, b).filter(e => allOk(e.n)));
+    rows = P.segments.map((s, i) => ({ c: s.name, on: s.on || segF === String(i), y: M.years.map(y => DM.sum(EA.filter(e => e.n.seg === i && e.year === y))), all: DM.sum(EA.filter(e => e.n.seg === i)), b: DM.sum(BA.filter(e => e.n.seg === i)) }))
+      .filter((r, i) => P.segments[i].pool === pool && (segF === "" || segF === String(i) || !P.segments[i].on) && (r.all.mid > 0 || r.b.mid > 0));
+  } else {
+    rows = M.classes.slice(0, 12).map((c, ci) => ({ c, on: true, y: M.years.map(y => DM.sum(E.filter(e => e.n.cls === ci && e.year === y))), all: DM.sum(E.filter(e => e.n.cls === ci)), b: DM.sum(B.filter(e => e.n.cls === ci)) })).filter(r => r.all.mid > 0 || r.b.mid > 0);
+  }
+  rows.sort((a, b) => (b.on - a.on) || b.all.mid - a.all.mid);
+  const yT = M.years.map(y => DM.sum(E.filter(e => e.year === y)));
+  const types = ["Framework re-tender", "Replacement due", "Recurring run-rate"].map(ty => ({ ty, y: M.years.map(y => DM.sum(E.filter(e => e.type === ty && e.year === y))) }));
+  const fitRows = t < 0 ? [] : [0, 1, 2, 3].map(i => ({ i, on: tiers.includes(i), y: M.years.map(y => DM.sum(E.filter(e => rawTier(e.n) === i && e.year === y))), all: DM.sum(E.filter(e => rawTier(e.n) === i)) })).filter(r => r.all.mid > 0);
+  const lands = {}; base.forEach(b => { const l = b.land || "Unknown"; lands[l] = lands[l] || { all: [], fit: [] }; lands[l].all.push(...b.view.E); lands[l].fit.push(...b.view.fitE); });
+  const landRows = Object.entries(lands).map(([l, x]) => ({ l, all: DM.sum(x.all), fit: DM.sum(x.fit) })).filter(r => r.all.mid > 0).sort((a, b) => (t >= 0 ? b.fit.mid - a.fit.mid : 0) || b.all.mid - a.all.mid);
+  const btypes = {}; base.forEach(b => { (btypes[b.type] = btypes[b.type] || []).push(...b.view.E); });
+  const typeRows = Object.entries(btypes).map(([ty, x]) => ({ ty, s: DM.sum(x) })).filter(r => r.s.mid > 0).sort((a, b) => b.s.mid - a.s.mid);
+  const edited = Object.keys(P.cycles).some(k => P.cycles[k] && P.cycles[k] !== cycles[k]);
+  const fitTxt = t < 0 ? "" : ` Lot value fitting ${esc(tn)}, a year: ` + fitRows.map(r => `${TIERNAME[r.i].toLowerCase()} <b>${eur(r.all.mid / 4)}</b> (${pct(r.all.mid, tot.mid)})${r.on ? "" : ", not counted"}`).join("; ") + ".";
+  const khzg = DM.sum(B.filter(e => KHZG.test(e.n.title + " " + e.n.lots)));
+  const fwShare = DM.sum(E.filter(e => e.type === "Framework re-tender")).mid / (tot.mid || 1);
+  const pg = DM.sum(base.filter(b => b.type === "Purchasing group").flatMap(b => b.view.E)).mid / (tot.mid || 1);
+  const poolNote = !isPool() ? "" : pool === "A"
+    ? `<p class="note">Pool A is what hospitals tender as point-of-care IT on their own: medical PCs and displays, IT carts and mounting, isolation. Most of this equipment is bought inside device or IT contracts and below the EU threshold, so TED shows a floor. Point-of-care device systems (cart ultrasound, endoscopy towers, anaesthesia workstations) are shown as a row, not counted; pick them under Segment to see them on the map.</p>`
+    : `<p class="note">Pool B counts IT services, software and workplace hardware tendered by hospitals and purchasing groups. ${pct(khzg.mid, totB.mid)} of the run-rate value sits in tenders that name the Krankenhauszukunftsfonds (KHZG or a Fördertatbestand); the 2022 to 2026 run-rate carries that programme and may overstate later years. Insurers, physicians' associations, gematik and other authorities are a separate buyer type, outside the default view.</p>`;
+  el.innerHTML = `
+    <div class="headline">TED demand in ${esc(poolName())}, 2027 to 2030: <b>${eur(tot.mid / 4)}</b> a year, <b>${eur(tot.mid)}</b> over four years (${eur(tot.low)} to ${eur(tot.high)}).${fitTxt}</div>
+    <p class="note">Lot value is what the buyer awards on TED; a firm's revenue is its share of the lot. TED shows only tenders above the EU threshold (216 k€ for supplies and services from 2026): purchases below it and call-offs under a framework are not in these figures, and what a purchasing group tenders for its members shows under the group.</p>
+    ${poolNote}
+    <table class="rv"><thead><tr><th>${isPool() ? "Segment" : "Class"}, M€ (mid)</th>${M.years.map(y => `<th>${y}</th>`).join("")}<th>Total</th><th title="Second path: all awards since 2022 at their yearly rate, four years">Run-rate</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td${r.on ? "" : ' class="lh"'}>${esc(r.c)}${r.on ? "" : ", not counted"}</td>${r.y.map(x => `<td${r.on ? "" : ' class="lh"'}>${mE(x.mid)}</td>`).join("")}<td${r.on ? "" : ' class="lh"'}>${mE(r.all.mid)}</td><td class="lh">${mE(r.b.mid)}</td></tr>`).join("")}
+      <tr class="tot"><td>Total${isPool() ? ", counted" : ""}</td>${yT.map(x => `<td>${mE(x.mid)}</td>`).join("")}<td>${mE(tot.mid)}</td><td>${mE(totB.mid)}</td></tr>
+    </tbody></table>
+    <table class="rv"><thead><tr><th>Where it comes from, M€</th>${M.years.map(y => `<th>${y}</th>`).join("")}<th></th><th></th></tr></thead><tbody>
+      ${types.map(r => `<tr><td>${r.ty}</td>${r.y.map(x => `<td>${mE(x.mid)}</td>`).join("")}<td></td><td></td></tr>`).join("")}
+    </tbody></table>
+    <p class="note">What scale buys: ${pct(fwShare * tot.mid, tot.mid)} of the value comes back as framework re-tenders, ${pct(pg * tot.mid, tot.mid)} is tendered by purchasing groups for several hospitals. Concentration of today's winners is under Who wins it.</p>
+    ${t >= 0 ? `<table class="rv"><thead><tr><th>Fit to ${esc(tn)}, M€ lot value</th>${M.years.map(y => `<th>${y}</th>`).join("")}<th>Total</th><th>Share</th></tr></thead><tbody>
+      ${fitRows.length ? fitRows.map(r => `<tr><td${r.on ? "" : ' class="lh"'}><i class="dot t${r.i}"></i>${TIERNAME[r.i]}${r.on ? "" : ", not counted"}</td>${r.y.map(x => `<td>${mE(x.mid)}</td>`).join("")}<td>${mE(r.all.mid)}</td><td class="lh">${pct(r.all.mid, tot.mid)}</td></tr>`).join("") : `<tr><td colspan="7" class="lh">No fitting lot in this selection.</td></tr>`}
+    </tbody></table>
+    <p class="note">${esc(P.targets[t].label)}: ${esc(P.targets[t].products)}. ${esc(P.targets[t].status)}. The tiers are not added up: a channel lot is won by a larger bidder and a component is one part of a lot.</p>` : ""}
+    ${!isPool() ? `<table class="rv tg"><thead><tr><th>Fit by target, M€ a year</th>${TIERNAME.map((x, i) => `<th${tiers.includes(i) ? "" : ' class="lh"'}>${x}</th>`).join("")}<th>Buyers</th></tr></thead><tbody>
+      ${P.targets.map((tg, ti) => { const r = [0, 1, 2, 3].map(i => DM.sum(E.filter(e => e.n.fit[ti] && e.n.fit[ti][0] === i)).mid / 4); const nb = base.filter(b => b.view.E.some(e => e.n.fit[ti] && tiers.includes(e.n.fit[ti][0]))).length;
+        return `<tr><td>${esc(tg.name)}</td>${r.map((x, i) => `<td${tiers.includes(i) ? "" : ' class="lh"'}>${x > 0 ? mE(x) : ""}</td>`).join("")}<td>${nf0.format(nb)}</td></tr>`; }).join("")}
+    </tbody></table>
+    <p class="note">Lot value a year, 2027 to 2030 average; grey tiers are not counted. No TED view: ${P.not_modelled.map(x => `${esc(x.name)} (${esc(x.why.replace(/\.$/, ""))})`).join("; ")}.</p>` : ""}
+    <table class="rv"><thead><tr><th>Buyer type, M€ 2027 to 2030</th><th>Mid</th><th>Share</th><th></th><th></th><th></th><th></th></tr></thead><tbody>
+      ${typeRows.map(r => `<tr><td>${esc(r.ty)}</td><td>${mE(r.s.mid)}</td><td class="lh">${pct(r.s.mid, tot.mid)}</td><td></td><td></td><td></td><td></td></tr>`).join("")}
+    </tbody></table>
+    <table class="rv"><thead><tr><th>State, M€ 2027 to 2030</th><th>${t >= 0 ? "All" : "Mid"}</th><th>${t >= 0 ? "Fit" : ""}</th><th></th><th></th><th></th><th></th></tr></thead><tbody>
+      ${landRows.map(r => `<tr><td>${esc(r.l)}</td><td>${mE(r.all.mid)}</td><td>${t >= 0 ? mE(r.fit.mid) : ""}</td><td></td><td></td><td></td><td></td></tr>`).join("")}
+    </tbody></table>
+    <p class="note">How sure. ${Math.round(tot.obs * 100)}% of the value is published award value; the rest is estimated from similar awards (low the median, high the capped mean). Replacement cycles two years shorter give ${eur(sShort)}, two years longer ${eur(sLong)}. The run-rate path (${eur(totB.mid)}) lands ${nf0.format(Math.abs(totB.mid - tot.mid) / (tot.mid || 1) * 100)}% ${tot.mid < totB.mid ? "above" : "below"} the dated model.${edited ? " Replacement cycles are edited (Method)." : ""}</p>`;
+}
+
+/* ---------- method ---------- */
+function renderMethod() {
+  const F = P.facts, vb = P.value_basis, PF = F.pools || {};
+  const cyc = M.classes.filter(c => cycles[c]).map(c => `<label for="cy-${M.classes.indexOf(c)}">${esc(c)}</label><input id="cy-${M.classes.indexOf(c)}" type="number" min="1" max="25" step="1" value="${cycles[c]}">`).join("");
+  const segList = p => P.segments.filter(s => s.pool === p).map(s => `${esc(s.name)}${s.on ? "" : " (shown, not counted)"}`).join("; ");
+  document.getElementById("sheet").innerHTML = `
+    <div class="sheet-head"><b>Method</b><button class="linkbtn" id="b-close">Close</button></div>
+    <p>TED notices to ${esc(F.cut)} from ${nf0.format(F.buyers)} health-sector buyers in Germany. Medical equipment: CPV 331 and 504. Hospital IT: CPV 72, 48, 302 and 503 from buyers with main activity health or a hospital name. Point-of-care IT: full-text terms (Visitenwagen, Medical PC, Netzwerkisolator and others) outside those codes. Contract value at award, nominal euros. Each tender links to its TED notice.</p>
+    <h4>Pool A, ${esc(P.pools.A.name)}</h4>
+    <p>${esc(P.pools.A.thesis)}. Segments: ${segList("A")}. Read from the lot titles: medical PCs, displays and hygienic input devices; ward-round and IT carts, mounting arms and carrier systems; network isolators, isolation transformers and medical power strips. Nursing and medication carts, ceiling supply units, room-level power and service contracts are out. A medical PC tendered under an IT code counts here, not in pool B. ${PF.A ? `${nf0.format(PF.A.notices)} notices, ${nf0.format(PF.A.window_awards)} awards since 2022.` : ""} Source: ${esc(P.pools.A.src)}.</p>
+    <h4>Pool B, ${esc(P.pools.B.name)}</h4>
+    <p>${esc(P.pools.B.thesis)}. Segments: ${segList("B")}. Title terms first (security and § 391 SGB V, clinical systems such as KIS, PACS, PDMS and medication, operations and service desk, network and data centre, consulting, hardware, other software), else the CPV codes by their official names. A device purchase with IT on the side stays a device purchase. ${PF.B ? `${nf0.format(PF.B.notices)} notices, ${nf0.format(PF.B.window_awards)} awards since 2022.` : ""} Source: ${esc(P.pools.B.src)}.</p>
+    <h4>Who wins it</h4>
+    <p>Award notices since 2022 in the selected pool and segments, from the buyers shown. A notice's value is split evenly across its named winners, because TED does not tie lot values to winners in the pulled fields. Name variants of the same firm are grouped (legal form, location suffixes and known group names). Only ${PF.B ? `${nf0.format(PF.B.window_awards_named_winner)} of ${nf0.format(PF.B.window_awards)}` : "part of the"} pool B awards since 2022 name a winner; legacy notices before 2024 rarely do. A firm's type and ownership come only from a sourced classification; the rest show as not yet classified. Next renewal: its own framework ends, or a replacement due at the cycle below.</p>
+    <h4>Size of each tender</h4>
+    <p>Published award value where TED has one (below 20 k€ counts as a placeholder). Open tenders use the buyer's estimate. Otherwise an estimate from awards of the same CPV group, else the class, 2019 to ${esc(F.cut.slice(0, 4))}: low the median, high the mean capped at the 95th percentile. Published values above the class 99th percentile are capped there. Point-of-care IT from the IT and keyword pulls never moves the device estimates.</p>
+    <h4>Demand 2027 to 2030</h4>
+    <p>Running frameworks re-tender at their published contract end, else after their published duration, else after four years (§ 21 Abs. 6 VgV), and again every term to 2030. Other device and hardware purchases are replaced once, at the award date plus the cycle below. Consumables, service, software and IT services run at the buyer's own rate since 2022. Open tenders and announced purchases are dated inside 2027, not added on top. Replacements already due before 2027 show as overdue and are not in the sum.</p>
+    <h4>Replacement cycles, years</h4>
+    <div class="cyc" id="cyc">${cyc}</div>
+    <h4>Buyers</h4>
+    <p>Default in pools A and B: hospitals and purchasing groups (${esc(P.hospital_types.join(", "))}); in all medical equipment: all buyers, as on 25.11. Statutory insurers and their IT bodies, physicians' associations, Medizinischer Dienst, gematik, ministries and federal agencies are "Insurer or health authority"; research institutes and others are "Other health buyer". Both can be shown under Buyer.</p>
+    <h4>Fit (all medical equipment only)</h4>
+    <p>Direct: the lot buys the target's product. Component: the product is one part of the lot. Channel: won by a bidder the target sells through. Thesis: point-of-care systems in Roman's 18.11.2026 segment. Product lists come only from the CARE info memo and RFI answers and the 05.11 OEM-light workbook. Not mapped: ${P.not_modelled.map(x => `${esc(x.name)} (${esc(x.why)})`).join(" ")}</p>
+    <h4>Class estimates, k€ per award (median, capped mean)</h4>
+    <div class="cyc" style="grid-template-columns:1fr 70px 70px">${Object.entries(vb).map(([c, x]) => `<span>${esc(c)} (n ${x.n})</span><span style="text-align:right">${nf0.format(x.median / 1e3)}</span><span style="text-align:right">${nf0.format(x.wmean / 1e3)}</span>`).join("")}</div>
+    <h4>Sources</h4>
+    <p>TED Search API v3 (Publications Office of the EU), pulled ${esc(F.built.slice(0, 10))}. CPV names: bau.de CPV list. Geocoding: OpenStreetMap Nominatim. Länder outline: deutschlandGeoJSON.</p>`;
+  document.getElementById("b-close").onclick = () => setSheet(false);
+  document.getElementById("cyc").addEventListener("change", e => {
+    if (!e.target.id) return;
+    const c = M.classes[+e.target.id.split("-")[1]], val = Math.max(1, Math.min(25, Math.round(+e.target.value) || 1));
+    e.target.value = val; cycles[c] = val; recompute(); renderAll();
+  });
+}
+const setSheet = o => { document.getElementById("sheet").classList.toggle("open", o); document.getElementById("b-method").setAttribute("aria-expanded", o); };
+
+/* ---------- wiring ---------- */
+function select(id) { selId = id; dossierMode = "buyer"; showOther = false; renderAll(false); const r = document.querySelector(`#tbody .tr[data-id="${id}"]`); if (r) r.scrollIntoView({ block: "nearest" }); }
+function selectFirm(wi) {
+  selW = wi; dossierMode = "firm";
+  if (!wView.some(a => a.wi === wi)) {  // a firm outside the firm filters: clear them so it stays selected
+    document.getElementById("f-wtype").value = ""; document.getElementById("f-wown").value = ""; document.getElementById("f-wreach").value = "0";
+    computeWinners();
+  }
+  if (tab !== "win") setTab("win"); else renderAll(false);
+  const r = document.querySelector(`#wbody .tr[data-w="${wi}"]`); if (r) r.scrollIntoView({ block: "nearest" });
+}
+function renderAll(refilter = true) {
+  if (refilter) { view = filtered(); maxV = Math.max(1, ...view.map(sizeVal)); computeWinners(); }
+  if (selW !== null && !wView.some(a => a.wi === selW)) {
+    const top = tab === "win" ? [...wView].sort((a, b) => b.mid - a.mid)[0] : null;
+    selW = top ? top.wi : null;
+    if (!top && dossierMode === "firm") dossierMode = "buyer";
+  }
+  /* A buyer picked from a firm's dossier may have no demand to 2030; keep it while it passes State and Buyer. */
+  if (selId === null || !(firm() ? base : view).some(b => b.id === selId)) {
+    const first = [...view].sort((a, b) => sizeVal(b) - sizeVal(a))[0];
+    selId = first ? first.id : null;
+  }
+  renderTable(); drawMarkers(); layoutLabels(); renderLegend();
+  if (tab === "win") renderWinners();
+  if (dossierMode === "firm" && firm()) renderFirm(firm()); else renderDossier(selId !== null ? M.buyers[selId] : null);
+  if (tab === "rev") renderRevenue();
+}
+function setTab(t) {
+  tab = t;
+  ["rank", "win", "rev"].forEach(x => { document.getElementById(`tab-${x}`).setAttribute("aria-selected", t === x); document.getElementById(`pane-${x}`).classList.toggle("on", t === x); });
+  if (t !== "win" && dossierMode === "firm") dossierMode = "buyer";
+  if (t === "win" && selW === null) { const top = [...wView].sort((a, b) => b.mid - a.mid)[0]; if (top) { selW = top.wi; dossierMode = "firm"; } }
+  else if (t === "win" && selW !== null) dossierMode = "firm";
+  renderAll(false);
+}
+function fillSeg() {
+  const s = document.getElementById("f-seg");
+  s.innerHTML = "";
+  if (isPool()) {
+    document.getElementById("l-seg").textContent = "Segment";
+    s.add(new Option("Counted segments", ""));
+    P.segments.forEach((x, i) => { if (x.pool === pool) s.add(new Option(x.name + (x.on ? "" : ", not counted"), i)); });
+  } else {
+    document.getElementById("l-seg").textContent = "Class";
+    s.add(new Option("All", ""));
+    M.classes.slice(0, 12).forEach((c, i) => s.add(new Option(c, i)));
+  }
+  toggleFit();
+}
+function toggleFit() {
+  document.getElementById("w-target").hidden = isPool();
+  document.getElementById("w-fit").hidden = isPool() || v("f-target") === "";
+}
+function boot() {
+  document.getElementById("asof").textContent = `TED to ${P.facts.cut}`;
+  const ft = document.getElementById("f-target");
+  ft.add(new Option("No target", ""));
+  P.targets.forEach((t, i) => ft.add(new Option(t.label, i)));
+  const fill = (id, vals) => { const s = document.getElementById(id); [...new Set(vals)].filter(x => x && x !== "Unknown").sort((a, b) => a.localeCompare(b, "de")).forEach(x => s.add(new Option(x, x))); };
+  recompute();
+  fill("f-land", M.buyers.map(b => b.land));
+  (P.buyer_types || []).forEach(t => document.getElementById("f-type").add(new Option(t, t)));
+  (P.winner_types || []).forEach(t => document.getElementById("f-wtype").add(new Option(t, t)));
+  document.getElementById("f-wtype").add(new Option("Not yet classified", "?"));
+  fillSeg();
+  /* Buyer default per view: hospitals and purchasing groups for the pools, all buyers for medical equipment (as on 25.11). */
+  document.getElementById("f-pool").addEventListener("change", () => {
+    pool = v("f-pool"); fillSeg(); document.getElementById("f-type").value = isPool() ? "H" : "";
+    selW = null; if (dossierMode === "firm") dossierMode = "buyer"; renderAll(); if (tab === "win") setTab("win");
+  });
+  document.getElementById("f-target").addEventListener("change", () => { toggleFit(); sortK = "fit"; renderAll(); });
+  ["f-fit", "f-land", "f-seg", "f-type", "f-hz", "f-wtype", "f-wreach", "f-wown"].forEach(id => document.getElementById(id).addEventListener("change", () => renderAll()));
+  map = L.map("map", { zoomControl: true, attributionControl: false, zoomSnap: 0.1, preferCanvas: true });
+  fetch("https://cdn.jsdelivr.net/gh/isellsoap/deutschlandGeoJSON@main/2_bundeslaender/3_mittel.geo.json").then(r => r.json())
+    .then(g => { L.geoJSON(g, { interactive: false, style: { color: cv("--ci-line"), weight: 1, fillColor: cv("--ci-surface"), fillOpacity: 1 } }).addTo(map).bringToBack(); document.body.dataset.map = "ready"; })
+    .catch(() => { document.body.dataset.map = "failed"; });
+  const fitDE = () => { if (map.getSize().x > 0) map.fitBounds([[47.25, 5.85], [55.05, 15.05]], { padding: [18, 18] }); };
+  fitDE();
+  map.on("zoomend", () => { placeMarkers(); layoutLabels(); });
+  map.on("moveend", layoutLabels);
+  window.addEventListener("resize", () => { map.invalidateSize(); if (!Number.isFinite(map.getZoom())) fitDE(); drawMarkers(); layoutLabels(); });
+  const onRow = (bodyId, attr, fn) => {
+    const el = document.getElementById(bodyId);
+    el.addEventListener("click", e => { const r = e.target.closest(".tr"); if (r && r.dataset[attr] !== undefined) fn(+r.dataset[attr]); });
+    el.addEventListener("keydown", e => { if (e.key === "Enter") { const r = e.target.closest(".tr"); if (r && r.dataset[attr] !== undefined) fn(+r.dataset[attr]); } });
+  };
+  onRow("tbody", "id", select);
+  onRow("wbody", "w", selectFirm);
+  const sorter = (headId, get, set) => document.getElementById(headId).addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const [k, d] = get(), nk = b.dataset.k, nd = k === nk ? -d : (nk === "name" || nk === "next" ? 1 : -1);
+    set(nk, nd);
+    document.querySelectorAll(`#${headId} button`).forEach(x => x.removeAttribute("aria-sort"));
+    b.setAttribute("aria-sort", nd === 1 ? "ascending" : "descending");
+    if (headId === "thead") renderTable(); else renderWinners();
+  });
+  sorter("thead", () => [sortK, sortDir], (k, d) => { sortK = k; sortDir = d; });
+  sorter("wthead", () => [wSortK, wSortDir], (k, d) => { wSortK = k; wSortDir = d; });
+  document.getElementById("b-export").onclick = exportCSV;
+  document.getElementById("tab-rank").onclick = () => setTab("rank");
+  document.getElementById("tab-win").onclick = () => setTab("win");
+  document.getElementById("tab-rev").onclick = () => setTab("rev");
+  document.getElementById("b-method").onclick = () => { renderMethod(); setSheet(!document.getElementById("sheet").classList.contains("open")); };
+  document.addEventListener("keydown", e => { if (e.key === "Escape") setSheet(false); });
+  renderAll();
+  document.getElementById("loading").remove();
+}
+</script>
+</body>
+</html>

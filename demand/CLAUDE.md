@@ -1,14 +1,20 @@
 # Demand: project instructions
 
-Hospital tender demand 2027 to 2030 from TED, sized per tender, in three views: pool A point-of-care IT and pool B hospital IT and services (the two theses for the December outreach, Roman 27.11.2026), and all medical equipment (the 25.11 view, with target fit for CARE and the OEM-light names). One page: map (marker = buyer, size = expected demand 2027 to 2030), dossier (every signal and notice with its size, basis and TED link), call list, who wins it (firms that won the pool since 2022; firm dossier with its hospitals and contracts that come up; CSV letter list), demand (segment or class x year, second path). Founders only; deal codenames inside, never for Strada.
+Hospital tender demand from TED for the MTI thesis (spec v2, SPEC-v2.md, 01.12.2026). Three tabs: Demand (block picker by MTI sector with presets, map of hospitals sized by demand a year and coloured by sector or next tender, hospital card), Competition (firms that won the selected blocks since 2022, type, owner, register staff and EBITDA, CSV), Method. One measure: hospital awards 2022 to the cut per year, held flat to 2030, in M€. Founders only; no codenames or internal notes on screen (the payload still carries the 25.11 target fit, the page does not show it).
 
 ## Run
 ```
 python demand.py build --raw <dir of TED pages>   # raw pages from `demand.py pull --out <new dir>` (free API, no key)
 python demand.py serve --port 8085                 # http://127.0.0.1:8085/
-python -m pytest                                    # 19 tests; parity test needs node
+python -m pytest                                    # 22 tests; parity test needs node
 ```
 Raw pages on Roman's machine: `C:\Users\X1\Documents\CLAUDE_COWORK\demand-map\ted_raw\2611` (equip and maint pulled 25.11.2026; it, itk and poc pulled 27.11.2026; 33,833 notices; not in OneDrive). A running server keeps the payload code in memory: restart it after code changes, or the new page breaks on the old payload.
+
+## Blocks (spec v2, 01.12.2026)
+- `src/dm/blocks.py`: one block per notice from its pool segment, then its device class; sectors and presets from thesis v22. Consumables and implants are out. The payload carries the block index (row field 17).
+- Repeat award notices (same buyer, segment or class, title, lots and framework flag within 365 days, no value or the same value) are dropped in `model.dedupe`.
+- Framework term: BT-537 end, BT-36 duration, the linked notice of the same procedure, then the median published term of the segment or class (30+ terms) or family; the 4-year cap only as last resort.
+- Register data: `tools/register_join.py <register_pull_301126.csv>` writes `reference/register_301126.json`, joined to winners by key.
 
 ## Pools and winners (27.11.2026)
 - `src/dm/pools.py`: one segment per notice (A1 to A4, B1 to B7); definitions and sources in its docstring. Pool A wins over B; a device purchase with IT on the side stays a device purchase. A4 (point-of-care device systems) is shown, never counted by default.

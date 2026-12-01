@@ -21,7 +21,8 @@
       id, name: b.n, city: b.c, land: b.l, type: b.t, lat: b.la, lon: b.lo,
       N: b.N.map(r => ({ nid: r[0], date: r[1], d: dnum(r[1]), kind: r[2], cls: r[3], fw: !!r[4], title: r[5], winner: r[6],
         lo: r[7], hi: r[8], basis: r[9], fwEnd: r[10] ? dnum(r[10]) : null, fwTerm: r[11], fit: r[12], lots: r[13],
-        seg: r[14] === undefined ? -1 : r[14], med: r[15] === undefined ? true : !!r[15], W: r[16] || [] })),
+        seg: r[14] === undefined ? -1 : r[14], med: r[15] === undefined ? true : !!r[15], W: r[16] || [],
+        block: r[17] === undefined ? -1 : r[17] })),
       S: b.S.map(([i, t]) => ({ i, type: P.signal_types[t] })),
     }));
     return M;
@@ -86,7 +87,7 @@
     return S;
   }
 
-  /* Sum items into {low, high, mid, obs}; mid is the geometric mean of the summed low and high. */
+  /* Sum items into {low, high, mid, obs}; mid is the arithmetic mean of the summed low and high. */
   function sum(items) {
     let lo = 0, hi = 0, olo = 0;
     items.forEach(e => { lo += e.lo; hi += e.hi; if (e.n.basis === 0) olo += e.lo; });

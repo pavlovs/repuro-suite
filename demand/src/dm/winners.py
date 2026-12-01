@@ -16,6 +16,7 @@ WINNER_TYPES = [
     "Software vendor",
     "Point-of-care IT maker",
     "Medical device maker",
+    "Medical technology service firm",
     "IT hardware maker",
     "Reseller or distributor",
     "Consultancy",
@@ -291,3 +292,317 @@ WINNER_INFO = {'4voice': {'focus': 'partly',
                'src': 'https://www.x-tention.com/, read 27.11.2026',
                'staff': 800,
                't': 'IT service firm'}}
+
+
+# 01.12.2026: winners of the device service, point-of-care and managed IT blocks, typed from the page in src
+# (web search, then the firm's or parent's own page). Merged by spec v2.
+WINNER_INFO_0112 = {'abbott': {'focus': 'partly',
+            'own': 'group subsidiary',
+            'parent': 'Abbott Laboratories (listed)',
+            'src': 'https://www.freestyle.abbott/de-de/legal/impressum.html (Abbott GmbH, '
+                   'Wiesbaden, Abbott group, FreeStyle Libre), read 01.12.2026',
+            't': 'Medical device maker'},
+ 'acp it solutions': {'focus': 'partly',
+                      'hq': 'Germany (city not sourced; group founded Vienna 1993)',
+                      'own': 'independent',
+                      'src': 'https://acp-gruppe.com/en/about-acp/the-story (100% management and '
+                             'employees since 2013 buyout; independent IT provider Austria and '
+                             'Germany); https://www.acp-gruppe.com/ (healthcare only as campaign '
+                             'image name), read 01.12.2026',
+                      't': 'IT service firm'},
+ 'akquinet data center competence': {'focus': 'partly',
+                                     'own': 'PE-backed',
+                                     'parent': 'akquinet GmbH group, Hamburg; Deutsche '
+                                               'Beteiligungs AG holds stakes since 2021',
+                                     'src': 'https://akquinet.com/en/company (akquinet group '
+                                            'Hamburg; DBAG acquired stakes 2021; data centers, '
+                                            'healthcare offering), read 01.12.2026',
+                                     't': 'IT service firm'},
+ 'arjo': {'focus': 'yes',
+          'hq': 'Mainz-Kastel, Germany',
+          'own': 'group subsidiary',
+          'parent': 'Arjo AB, Malmö (listed, Nasdaq Stockholm)',
+          'src': 'https://www.arjo.com/int/about-us/legal/privacy-policy/ (Arjo Deutschland GmbH '
+                 'Peter-Sander-Str. 10, Mainz-Kastel, legal entity of international Arjo '
+                 'organisation); https://www.arjo.com/int/about-us/ (HQ Malmö, Nasdaq Stockholm '
+                 'rules), read 01.12.2026',
+          't': 'Medical device maker'},
+ 'axians': {'focus': 'partly',
+            'hq': 'Köln, Germany (third-party listing only)',
+            'own': 'group subsidiary',
+            'parent': 'VINCI Energies (VINCI group)',
+            'src': 'https://digitalecosystem.vinci-energies.de/clients/axians (Axians = VINCI '
+                   'Energies ICT brand; per search result text, Impressum page not readable), read '
+                   '01.12.2026',
+            't': 'IT service firm'},
+ 'baxter medical systems': {'focus': 'yes',
+                            'hq': 'Saalfeld, Germany (search snippet of Baxter returns page and '
+                                  'registry, not opened)',
+                            'own': 'group subsidiary',
+                            'parent': 'Baxter International (listed, NYSE)',
+                            'src': 'https://en.wikipedia.org/wiki/Baxter_International (NYSE BAX, '
+                                   'Hillrom acquisition Dec 2021); '
+                                   'https://en.wikipedia.org/wiki/Hillrom, read 01.12.2026',
+                            't': 'Medical device maker'},
+ 'becton dickinson': {'focus': 'yes',
+                      'hq': 'Heidelberg, Germany',
+                      'own': 'group subsidiary',
+                      'parent': 'Becton, Dickinson and Company, US (listed, NYSE)',
+                      'src': 'https://www.lobbyregister.bundestag.de/suche/R000629 (BD GmbH '
+                             'Heidelberg, medtech); https://en.wikipedia.org/wiki/Becton_Dickinson '
+                             '(NYSE BDX), read 01.12.2026',
+                      't': 'Medical device maker'},
+ 'bruker daltonics': {'focus': 'partly',
+                      'own': 'group subsidiary',
+                      'parent': 'Bruker Corporation (listed, Nasdaq BRKR)',
+                      'src': 'https://en.wikipedia.org/wiki/Bruker (Bruker Corporation publicly '
+                             'traded parent, Daltonics mass spectrometry), read 01.12.2026',
+                      't': 'Medical device maker'},
+ 'carl zeiss meditec vertriebsgesellschaft': {'focus': 'yes',
+                                              'hq': 'Oberkochen, Germany (from Zeiss '
+                                                    'data-protection PDF snippet and firminform, '
+                                                    'not opened)',
+                                              'own': 'group subsidiary',
+                                              'parent': 'Carl Zeiss Meditec AG (listed, MDAX), '
+                                                        'subsidiary of Carl Zeiss AG',
+                                              'src': 'https://en.wikipedia.org/wiki/Carl_Zeiss_Meditec '
+                                                     '(listed Frankfurt, public subsidiary of Carl '
+                                                     'Zeiss AG), read 01.12.2026',
+                                              't': 'Medical device maker'},
+ 'cms it consulting': {'focus': 'partly',
+                       'hq': 'Germany (HQ not stated; branches Grasbrunn/Munich, Dinslaken, '
+                             'Berlin, Mainz)',
+                       'own': 'family',
+                       'src': 'https://www.cms-it.de/ (family-owned network integrator, healthcare '
+                              'one of 13 industries), read 01.12.2026',
+                       't': 'IT service firm'},
+ 'dell': {'focus': 'no',
+          'hq': 'Frankfurt am Main, Germany',
+          'own': 'group subsidiary',
+          'parent': 'Dell Technologies Inc., US (listed)',
+          'src': 'https://www.lobbyregister.bundestag.de/suche/R001439 (Dell GmbH, '
+                 'Unterschweinstiege 10 Frankfurt); '
+                 'https://en.wikipedia.org/wiki/Dell_Technologies (public since 2018), read '
+                 '01.12.2026',
+          't': 'IT hardware maker'},
+ 'draeger': {'focus': 'yes',
+             'hq': 'Lübeck, Germany',
+             'own': 'group subsidiary',
+             'parent': 'Drägerwerk AG & Co. KGaA',
+             'src': 'https://www.lobbyregister.bundestag.de/suche/R003983 (parent of Dräger '
+                    'Medical Deutschland GmbH; listing status not stated on page), read 01.12.2026',
+             't': 'Medical device maker'},
+ 'elekta': {'focus': 'yes',
+            'hq': 'Hamburg, Germany',
+            'own': 'group subsidiary',
+            'parent': 'Elekta AB (publ), Stockholm (listed, Nasdaq Stockholm)',
+            'src': 'https://www.elekta.com/privacy/ (Elekta GmbH Hamburg, Borsteler Chaussee 49; '
+                   'Elekta AB publ); https://en.wikipedia.org/wiki/Elekta (listed), read '
+                   '01.12.2026',
+            't': 'Medical device maker'},
+ 'fresenius medical care': {'focus': 'yes',
+                            'hq': 'Bad Homburg v.d. Höhe, Germany',
+                            'own': 'group subsidiary',
+                            'parent': 'Fresenius Medical Care AG (listed, DAX)',
+                            'src': 'https://www.freseniusmedicalcare.com/en/imprint (only '
+                                   'Fresenius Medical Care AG named; GmbH entity not on page); '
+                                   'https://en.wikipedia.org/wiki/Fresenius_Medical_Care (listed '
+                                   'Frankfurt, dialysis products and clinics), read 01.12.2026',
+                            't': 'Medical device maker'},
+ 'getinge': {'focus': 'yes',
+             'hq': 'Rastatt, Germany',
+             'own': 'group subsidiary',
+             'parent': 'Getinge AB (listed, Nasdaq Stockholm)',
+             'src': 'https://en.wikipedia.org/wiki/Getinge_AB (Getinge AB listed GETI B; Rastatt '
+                    'address only from search snippet of Getinge AGB, not opened), read 01.12.2026',
+             't': 'Medical device maker'},
+ 'hansen gieraths': {'focus': 'partly',
+                     'hq': 'Bonn, Germany',
+                     'src': 'https://www.hug.de/ (IT-Systemhaus, Healthcare one concept area, '
+                            'Bonn), read 01.12.2026',
+                     't': 'IT service firm'},
+ 'hermed technische beratungs': {'focus': 'yes',
+                                 'hq': 'Kirchheimbolanden, Germany',
+                                 'own': 'group subsidiary',
+                                 'parent': 'Fresenius Health Services',
+                                 'src': 'https://www.hermed.de/impressum, read 01.12.2026',
+                                 't': 'Medical technology service firm'},
+ 'hill rom': {'focus': 'yes',
+              'hq': 'Germany (Essen per Lobbyregister snippet, not confirmed)',
+              'own': 'group subsidiary',
+              'parent': 'Baxter International (listed, NYSE) via Hillrom',
+              'src': 'https://en.wikipedia.org/wiki/Hillrom (wholly owned subsidiary of Baxter '
+                     'since Dec 2021; hospital beds, nurse call); '
+                     'https://en.wikipedia.org/wiki/Baxter_International (NYSE BAX), read '
+                     '01.12.2026',
+              't': 'Medical device maker'},
+ 'intuitive surgical': {'focus': 'yes',
+                        'hq': 'Freiburg im Breisgau, Germany',
+                        'own': 'group subsidiary',
+                        'parent': 'Intuitive Surgical Inc., Sunnyvale, US (listed, Nasdaq)',
+                        'src': 'https://www.lobbyregister.bundestag.de/suche/R000834 (belongs to '
+                               'Intuitive group, Freiburg address); '
+                               'https://en.wikipedia.org/wiki/Intuitive_Surgical (Nasdaq, da '
+                               'Vinci), read 01.12.2026',
+                        't': 'Medical device maker'},
+ 'livanova': {'focus': 'yes',
+              'own': 'group subsidiary',
+              'parent': 'LivaNova PLC (listed)',
+              'src': 'https://medicaldevices.icij.org/manufacturers/swedish-medical-products-agency-livanova-deutschland-gmbh '
+                     '(parent LivaNova PLC) and https://en.wikipedia.org/wiki/LivaNova (Nasdaq '
+                     'LIVN, neuromodulation and cardiac surgery devices), read 01.12.2026',
+              't': 'Medical device maker'},
+ 'löwenstein medical': {'focus': 'yes',
+                        'hq': 'Bad Ems, Germany',
+                        'own': 'family',
+                        'src': 'https://loewensteinmedical.com/uk-en/company/about-us/ '
+                               '(family-owned, ventilation, Bad Ems), read 01.12.2026',
+                        't': 'Medical device maker'},
+ 'matachana': {'focus': 'yes',
+               'own': 'group subsidiary',
+               'parent': 'Antonio Matachana S.A. group, Barcelona (private)',
+               'src': 'https://app.implisense.com/en/companies/matachana-germany-gmbh-selmsdorf--DEFGN1VH7V77 '
+                      '(register purpose: manufacture of medical devices; shareholders not shown) '
+                      'and https://wfhss.com/matachana/ (group HQ Barcelona, sterilizers for '
+                      'hospital CSSD), read 01.12.2026',
+               't': 'Medical device maker'},
+ 'medtronic': {'focus': 'yes',
+               'own': 'group subsidiary',
+               'parent': 'Medtronic plc (listed)',
+               'src': 'https://www.medtronic.com/de-de/impressum.html (Medtronic GmbH, Meerbusch; '
+                      'page names no parent), read 01.12.2026',
+               't': 'Medical device maker'},
+ 'mentiq': {'focus': 'no',
+            'own': 'group subsidiary',
+            'parent': 'Medialine Group (since 2023)',
+            'src': 'https://group.medialine.com/en/the-group/mentiq (part of Medialine Group since '
+                   '2023; storage, security, managed services; no healthcare mention), read '
+                   '01.12.2026',
+            't': 'IT service firm'},
+ 'milteny biotec': {'focus': 'partly',
+                    'own': 'independent',
+                    'src': 'https://en.wikipedia.org/wiki/Miltenyi_Biotec (private company, '
+                           'founder Stefan Miltenyi, cell separation and clinical applications), '
+                           'read 01.12.2026',
+                    't': 'Medical device maker'},
+ 'mindray medical': {'focus': 'yes',
+                     'hq': 'Darmstadt, Germany (search snippet of Mindray flyer, not opened)',
+                     'own': 'group subsidiary',
+                     'parent': 'Shenzhen Mindray Bio-Medical Electronics Co., Ltd., China (listed, '
+                               'Shenzhen)',
+                     'src': 'https://en.wikipedia.org/wiki/Mindray (Shenzhen-listed 300760, '
+                            'patient monitoring, IVD, imaging; German entity page not opened), '
+                            'read 01.12.2026',
+                     't': 'Medical device maker'},
+ 'ntt data': {'focus': 'partly',
+              'own': 'group subsidiary',
+              'parent': 'NTT DATA Group / NTT Group, Tokyo (listed status not stated on page)',
+              'src': 'https://www.nttdata.com/de-de/company-information (NTT DATA Deutschland SE, '
+                     'Munich, HRB 285299) and '
+                     'https://www.nttdata.com/de-de/news/2023/ntt-data-umwandlung-in-eine-europaeische-aktiengesellschaft '
+                     '(part of NTT Group, Tokyo), read 01.12.2026',
+              't': 'IT service firm'},
+ 'olympus': {'focus': 'yes',
+             'hq': 'Hamburg, Germany',
+             'own': 'group subsidiary',
+             'parent': 'Olympus Corporation, Japan (listed, Tokyo) via Olympus Europe Holding GmbH',
+             'src': 'https://healthmanagement.org/site/p/olympus-deutschland-gmbh-medical-systems '
+                    '(Wendenstr. 14-18 Hamburg, Olympus Europe Holding GmbH); '
+                    'https://en.wikipedia.org/wiki/Olympus_Corporation (TSE 7733, endoscopy main '
+                    'line), read 01.12.2026',
+             't': 'Medical device maker'},
+ 'oracle cerner': {'focus': 'yes',
+                   'own': 'group subsidiary',
+                   'parent': 'Oracle Corporation (listed)',
+                   'src': 'https://en.wikipedia.org/wiki/Oracle_Health (Cerner subsidiary of '
+                          'Oracle since June 2022, EHR), read 01.12.2026',
+                   't': 'Software vendor'},
+ 'radiometer': {'focus': 'yes',
+                'own': 'group subsidiary',
+                'parent': 'Danaher Corporation (listed); Radiometer, Copenhagen',
+                'src': 'https://danaher.com/our-businesses/diagnostics/radiometer (owned by '
+                       'Danaher since 2004, blood gas analysis), read 01.12.2026',
+                't': 'Medical device maker'},
+ 'roche diagnostics': {'focus': 'yes',
+                       'hq': 'Mannheim, Germany',
+                       'own': 'group subsidiary',
+                       'parent': 'Roche Holding AG, Basel (via Roche Deutschland Holding GmbH; per '
+                                 '2025 annual accounts snippet)',
+                       'src': 'https://www.lobbyregister.bundestag.de/suche/R002588 (Roche '
+                              'Diagnostics, Sandhofer Str. 116 Mannheim, Roche group); '
+                              'https://en.wikipedia.org/wiki/Roche (Basel, Diagnostics division), '
+                              'read 01.12.2026',
+                       't': 'Medical device maker'},
+ 'sana medizintechnisches servicezentrum': {'focus': 'yes',
+                                            'own': 'group subsidiary',
+                                            'parent': 'Sana Kliniken AG (held by 24 private health '
+                                                      'insurers)',
+                                            'src': 'https://www.sana.de/paulinenkrankenhaus/en/about-us/sana-kliniken-ag '
+                                                   '(Sana owned by 24 private insurers, Ismaning; '
+                                                   'medtech consulting and maintenance), read '
+                                                   '01.12.2026',
+                                            't': 'Medical technology service firm'},
+ 'sap': {'focus': 'partly',
+         'own': 'group subsidiary',
+         'parent': 'SAP SE (listed)',
+         'src': 'https://en.wikipedia.org/wiki/SAP (SAP SE listed, Walldorf; German unit SAP '
+                'Deutschland SE & Co. KG), read 01.12.2026',
+         't': 'Software vendor'},
+ 'smith nephew': {'focus': 'yes',
+                  'own': 'group subsidiary',
+                  'parent': 'Smith & Nephew plc (listed)',
+                  'src': 'https://en.wikipedia.org/wiki/Smith_%26_Nephew (LSE and NYSE, Watford; '
+                         'German subsidiary mentioned) and '
+                         'https://www.smith-nephew.com/en/about-us, read 01.12.2026',
+                  't': 'Medical device maker'},
+ 'sms medipool': {'focus': 'yes',
+                  'hq': 'Germany (HQ not stated; Reichertshofen named as a location)',
+                  'own': 'family',
+                  'src': 'https://www.sms-medipool.de/ (owner-managed family business, trading and '
+                         'service company for hospitals), read 01.12.2026',
+                  't': 'Reseller or distributor'},
+ 'spectrum medical': {'focus': 'yes',
+                      'own': 'PE-backed',
+                      'parent': 'Spectrum Medical Group, CVC Fund VIII',
+                      'src': 'https://spectrummedical.com/company-profile-and-history (perfusion '
+                             'systems, European HQ Mirandola, private ownership), read 01.12.2026',
+                      't': 'Medical device maker'},
+ 'steelco': {'focus': 'yes',
+             'own': 'group subsidiary',
+             'parent': 'Miele Group (private); Metall Zug joint venture announced 2023, completion '
+                       'not confirmed',
+             'src': 'https://www.miele.com/en/com/italy-riese-pio-x-factory-steelco-5737.htm '
+                    '(Steelco in Miele Group since 2017, washer-disinfectors), read 01.12.2026',
+             't': 'Medical device maker'},
+ 'stiegelmeyer': {'focus': 'yes',
+                  'hq': 'Herford, Germany',
+                  'own': 'family',
+                  'src': 'https://www.stiegelmeyer.com/za/company/ (family-run, Kemmler family, '
+                         'hospital and care beds), read 01.12.2026',
+                  't': 'Medical device maker'},
+ 'stryker': {'focus': 'yes',
+             'hq': 'Duisburg, Germany',
+             'own': 'group subsidiary',
+             'parent': 'Stryker Corporation, US (listed, NYSE)',
+             'src': 'https://stryker.com/de/en/about/our-locations/imprint.html (Stryker GmbH & '
+                    'Co. KG, Duisburg); https://en.wikipedia.org/wiki/Stryker_Corporation (NYSE '
+                    'SYK), read 01.12.2026',
+             't': 'Medical device maker'},
+ 'welch allyn': {'focus': 'yes',
+                 'hq': 'Germany (city not sourced)',
+                 'own': 'group subsidiary',
+                 'parent': 'Baxter International (listed, NYSE) via Hillrom',
+                 'src': 'https://en.wikipedia.org/wiki/Hillrom (Welch Allyn bought by Hillrom '
+                        '2015, Hillrom wholly owned by Baxter); German GmbH entity page not found, '
+                        'read 01.12.2026',
+                 't': 'Medical device maker'},
+ 'wissner bosserhoff': {'focus': 'yes',
+                        'hq': 'Wickede (Ruhr), Germany',
+                        'own': 'group subsidiary',
+                        'parent': 'LINET Group',
+                        'src': 'https://www.linetgroup.com/en/segments/nursing-care/wissner-bosserhoff '
+                               '(LINET Group nursing-care segment, beds and furnishing for '
+                               'hospitals and care homes); https://www.linetgroup.com/en/about-us '
+                               '(LINET ownership not stated), read 01.12.2026',
+                        't': 'Medical device maker'}}
+WINNER_INFO.update(WINNER_INFO_0112)

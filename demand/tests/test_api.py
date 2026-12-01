@@ -56,10 +56,11 @@ def test_data(base_url):
     } <= set(p)
     assert len(p["buyers"]) == 3
     rows = [r for b_ in p["buyers"] for r in b_["N"]]
-    assert all(len(r) == 17 for r in rows)
-    assert all(isinstance(v, list) and v[1] >= 0 for r in rows for v in r[12].values()), "every fit names its rule"
+    assert all(len(r) == 18 for r in rows)
+    assert all(r[12] == {} for r in rows), "no target fit on the wire (spec v2)"
     assert all(r[7] > 0 and r[8] >= r[7] for r in rows), "every notice carries a size"
-    assert p["targets"][0]["id"] == "care"
+    assert p["targets"] == [], "no target list on the wire (spec v2)"
+    assert p["blocks"] and p["presets"] and all(-1 <= r[17] < len(p["blocks"]) for r in rows)
 
 
 def test_page_and_assets(base_url):

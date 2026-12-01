@@ -43,8 +43,9 @@ def assert_equal(py, js):
         assert set(pw) == set(jw), (pool, set(pw) ^ set(jw))
         for k, v in pw.items():
             assert jw[k][0] == v["n"], (pool, k)
-            assert jw[k][1] == pytest.approx(v["low"], rel=1e-6, abs=1), (pool, k, "low")
-            assert jw[k][2] == pytest.approx(v["high"], rel=1e-6, abs=1), (pool, k, "high")
+            tol = max(1, 0.5 * v["n"])  # the payload rounds each notice's value to whole euros
+            assert jw[k][1] == pytest.approx(v["low"], rel=1e-6, abs=tol), (pool, k, "low")
+            assert jw[k][2] == pytest.approx(v["high"], rel=1e-6, abs=tol), (pool, k, "high")
     for where, a, b in pairs:
         for y, (lo, hi) in a.items():
             jlo, jhi = b[str(y)]

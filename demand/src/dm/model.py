@@ -4,7 +4,8 @@ Path A (buyer-level events, timed):
   - durable classes: each non-framework award is replaced once at award date + cycle (class
     assumption), valued at the original award value;
   - frameworks still running at the data cut re-tender at their end (BT-537, else start or award +
-    BT-36 duration, else + 4 years, the § 21 Abs. 6 VgV cap) and every term after that to 2030;
+    BT-36 duration, else the term on a linked notice of the same procedure, else the median published
+    term of the segment or class, the § 21 Abs. 6 VgV 4-year cap last) and every term after that to 2030;
   - recurring classes (consumables, other, service): "recurring purchases" at the buyer's own window rate, flat.
 Path B, run-rate (class level): every award in the window / window length, flat 2027-2030.
 Missing values: low = class median, high = class mean winsorised at p95 (cells class x framework,
@@ -12,6 +13,7 @@ from usable awards 2019 to the cut). Observed values above the class p99 are cap
 """
 
 import collections
+import re
 import math
 from datetime import date, timedelta
 
@@ -24,7 +26,9 @@ CUT = date(2026, 11, 25)  # last publication date in the pull
 WIN_START = date(2022, 1, 1)
 WIN_YEARS = (CUT - WIN_START).days / 365.25
 IMPUTE_FROM = date(2019, 1, 1)
-FW_TERM_DEFAULT = 4.0  # years, § 21 Abs. 6 VgV maximum
+FW_TERM_DEFAULT = 4.0  # years, § 21 Abs. 6 VgV maximum; last resort only (spec v2)
+TERM_MIN_N = 30  # published terms needed for a segment's own median
+TERM_MEDIAN = {}  # filled by prepare(): segment code, "c<class>" or family -> median published term
 CYCLES = {  # years; Repuro assumption = the 25.11 map defaults (editable there)
     0: 10,
     1: 7,
@@ -141,7 +145,94 @@ def prepare(rows, geo):
         if buyers[k]["lat"] is None:
             dropped -= 1
         del buyers[k]
+    _link_terms(rows, awards)
+    awards = dedupe(awards)
+    term_medians(awards)
     return buyers, awards, signals, dropped
+
+
+def _nt(s):
+    return re.sub(r"\W+", " ", (s or "").lower()).strip()[:160]
+
+
+def dedupe(awards):
+    """Drop repeat publications of one award (spec v2): same buyer, pool segment or class, title,
+    lots and framework flag within 365 days, either both without a published value or both with
+    the same value. A repeat without a value would add a second class estimate for one purchase."""
+    seen = collections.defaultdict(list)
+    for n in sorted(awards, key=lambda n: (n["date"], n["id"])):
+        k = (
+            n["bkey"],
+            n.get("seg") or n["cls"],
+            _nt(n["title"]),
+            _nt(n["lots"]),
+            bool(n["fw"]),
+        )
+        dn = d(n["date"])
+        v = round(n["value"]) if n["value"] else None
+        if any(
+            (dn - d(m["date"])).days <= 365
+            and (round(m["value"]) if m["value"] else None) == v
+            for m in seen[k]
+        ):
+            n["dup"] = True
+            continue
+        seen[k].append(n)
+    return [n for n in awards if not n.get("dup")]
+
+
+def _link_terms(rows, awards):
+    """Framework awards without an end date or duration take them from another notice of the same
+    procedure (usually the contract notice), stored as link_end or link_dur."""
+    byproc = collections.defaultdict(list)
+    for r in rows.values():
+        if r.get("proc"):
+            byproc[r["proc"]].append(r)
+    for n in awards:
+        if not n["fw"] or n["end"] or dur_years(n) or not n["proc"]:
+            continue
+        for r in byproc.get(n["proc"], []):
+            if r["id"] == n["id"]:
+                continue
+            if r.get("end"):
+                n["link_end"] = max(r["end"])
+                break
+            dy = dur_years(r)
+            if dy:
+                n["link_dur"] = dy
+                break
+
+
+def _term_key(n):
+    return n.get("seg") or f"c{n['cls']}"
+
+
+def _family(n):
+    return "it" if n["cls"] >= classify.N_MED_CLASSES else "med"
+
+
+def published_term(n):
+    """Framework term in years from the notice itself (BT-537 end or BT-36 duration), else None."""
+    start = d(n["start"][0]) if n["start"] else d(n["date"])
+    if n["end"]:
+        return max((d(max(n["end"])) - start).days / 365.25, 1.0)
+    return dur_years(n)
+
+
+def term_medians(awards):
+    """Median published framework term per pool segment or class (30+ terms), else per family
+    (IT or medical). Fallback for frameworks that publish no term (spec v2)."""
+    terms = collections.defaultdict(list)
+    for n in awards:
+        if n["fw"]:
+            t = published_term(n)
+            if t:
+                terms[_term_key(n)].append(t)
+                terms[_family(n)].append(t)
+    TERM_MEDIAN.clear()
+    for k, v in terms.items():
+        if len(v) >= TERM_MIN_N:
+            TERM_MEDIAN[k] = round(pct(v, 0.5), 2)
 
 
 def value_table(awards):
@@ -211,6 +302,14 @@ def fw_end(n):
     dy = dur_years(n)
     if dy:
         return add_years(start, dy), dy, "BT-36 duration"
+    if n.get("link_end") and d(n["link_end"]) > start:
+        end = d(n["link_end"])
+        return end, max((end - start).days / 365.25, 1.0), "linked tender notice"
+    if n.get("link_dur"):
+        return add_years(start, n["link_dur"]), n["link_dur"], "linked tender notice"
+    t = TERM_MEDIAN.get(_term_key(n)) or TERM_MEDIAN.get(_family(n))
+    if t:
+        return add_years(start, t), t, "median published term"
     return (
         add_years(start, FW_TERM_DEFAULT),
         FW_TERM_DEFAULT,
@@ -395,7 +494,9 @@ def winner_table(awards, stats, pool, buyers=None, btypes=None):
         lo, hi, obs = values(n, stats)
         k = len(n["wkeys"])
         for w in n["wkeys"]:
-            a = acc.setdefault(w, {"n": 0, "low": 0.0, "high": 0.0, "obs_low": 0.0, "buyers": set()})
+            a = acc.setdefault(
+                w, {"n": 0, "low": 0.0, "high": 0.0, "obs_low": 0.0, "buyers": set()}
+            )
             a["n"] += 1
             a["low"] += lo / k
             a["high"] += hi / k

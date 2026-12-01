@@ -1,5 +1,6 @@
 """demand.db: one build from raw TED pages, read-only afterwards. Journal mode DELETE (OneDrive)."""
 
+import collections
 import json
 import os
 import sqlite3
@@ -225,6 +226,17 @@ def _fill(conn, res, raw_dir):
         "open_tenders": sum(1 for s in res["open"] if s["type"] == "open tender"),
         "announced": sum(1 for s in res["open"] if s["type"] == "announced purchase"),
         "pulls": sorted({p for r in res["rows"].values() for p in r["pulls"]}),
+        "awards_dropped_as_repeat": sum(
+            1 for b in res["buyers"].values() for n in b["notices"] if n.get("dup")
+        ),
+        "fw_term_basis": dict(
+            collections.Counter(
+                model.fw_end(n)[2]
+                for n in res["awards"]
+                if n["fw"] and model.fw_end(n)[0] >= res["cut"]
+            )
+        ),
+        "fw_term_median": dict(model.TERM_MEDIAN),
         "pools": {
             pool: {
                 "notices": sum(1 for n in res["notice"].values() if n.get("seg") in model.pool_segments(pool, all_segs=True)),

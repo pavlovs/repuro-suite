@@ -1,0 +1,569 @@
+{
+ "source": "Register pull 30.11.2026 (OpenRegister), finding phase",
+ "firms": {
+  "4medic": {
+   "staff": 30,
+   "rev": 7.093,
+   "rev_pub": false,
+   "ebitda": 0.231,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "mcsys": {
+   "staff": null,
+   "rev": 1.74,
+   "rev_pub": false,
+   "ebitda": 0.028,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "xion": {
+   "staff": 97,
+   "rev": 16.336,
+   "rev_pub": true,
+   "ebitda": 2.091,
+   "ebitda_pub": true,
+   "fy": "2017",
+   "own": null
+  },
+  "kugel": {
+   "staff": 60,
+   "rev": 9.686,
+   "rev_pub": false,
+   "ebitda": -0.043,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "kögel": {
+   "staff": 60,
+   "rev": 9.686,
+   "rev_pub": false,
+   "ebitda": -0.043,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "medilox": {
+   "staff": 5,
+   "rev": 0.641,
+   "rev_pub": false,
+   "ebitda": 0.015,
+   "ebitda_pub": false,
+   "fy": "2022",
+   "own": null
+  },
+  "mth medical": {
+   "staff": 17,
+   "rev": null,
+   "rev_pub": false,
+   "ebitda": null,
+   "ebitda_pub": false,
+   "fy": "2020",
+   "own": null
+  },
+  "novocal": {
+   "staff": 28,
+   "rev": 4.003,
+   "rev_pub": false,
+   "ebitda": 0.27,
+   "ebitda_pub": false,
+   "fy": "2026",
+   "own": null
+  },
+  "mediem technik": {
+   "staff": null,
+   "rev": null,
+   "rev_pub": false,
+   "ebitda": null,
+   "ebitda_pub": false,
+   "fy": null,
+   "own": null
+  },
+  "anaesthesie intensivmedizintechnik beer": {
+   "staff": null,
+   "rev": null,
+   "rev_pub": false,
+   "ebitda": null,
+   "ebitda_pub": false,
+   "fy": null,
+   "own": null
+  },
+  "anästhesie intensivmedizintechnik beer": {
+   "staff": null,
+   "rev": null,
+   "rev_pub": false,
+   "ebitda": null,
+   "ebitda_pub": false,
+   "fy": null,
+   "own": null
+  },
+  "triomedical it solutions": {
+   "staff": 11,
+   "rev": 1.658,
+   "rev_pub": false,
+   "ebitda": 0.14,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "ampex it": {
+   "staff": 2,
+   "rev": 2.349,
+   "rev_pub": false,
+   "ebitda": 0.057,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "lean": {
+   "staff": null,
+   "rev": 2.756,
+   "rev_pub": false,
+   "ebitda": 0.119,
+   "ebitda_pub": false,
+   "fy": "2025",
+   "own": null
+  },
+  "cim med": {
+   "staff": 36,
+   "rev": 6.788,
+   "rev_pub": false,
+   "ebitda": 2.299,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "provita medical": {
+   "staff": 110,
+   "rev": 22.747,
+   "rev_pub": false,
+   "ebitda": 2.584,
+   "ebitda_pub": true,
+   "fy": "2024",
+   "own": null
+  },
+  "schmitz medical": {
+   "staff": 224,
+   "rev": 51.987,
+   "rev_pub": true,
+   "ebitda": 2.74,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "orlvision": {
+   "staff": 4,
+   "rev": 0.405,
+   "rev_pub": false,
+   "ebitda": 0.055,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "hestomed": {
+   "staff": 23,
+   "rev": 10.644,
+   "rev_pub": false,
+   "ebitda": [
+    0.9,
+    1.1
+   ],
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": "independent"
+  },
+  "med systeme": {
+   "staff": 14,
+   "rev": 3.051,
+   "rev_pub": false,
+   "ebitda": -0.291,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "werth systems": {
+   "staff": null,
+   "rev": null,
+   "rev_pub": false,
+   "ebitda": 0.125,
+   "ebitda_pub": false,
+   "fy": "2022",
+   "own": null
+  },
+  "lischka": {
+   "staff": 59,
+   "rev": 7.49,
+   "rev_pub": false,
+   "ebitda": 0.393,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "cms it consulting": {
+   "staff": 78,
+   "rev": 46.679,
+   "rev_pub": false,
+   "ebitda": 6.637,
+   "ebitda_pub": true,
+   "fy": "2024",
+   "own": null
+  },
+  "all modul": {
+   "staff": 3,
+   "rev": 1.065,
+   "rev_pub": false,
+   "ebitda": 0.132,
+   "ebitda_pub": false,
+   "fy": "2025",
+   "own": null
+  },
+  "heldele": {
+   "staff": null,
+   "rev": 137.775,
+   "rev_pub": true,
+   "ebitda": 11.609,
+   "ebitda_pub": true,
+   "fy": "2024",
+   "own": null
+  },
+  "kelobit it experts": {
+   "staff": null,
+   "rev": 1.486,
+   "rev_pub": false,
+   "ebitda": 0.11,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "dextradata": {
+   "staff": 100,
+   "rev": 14.689,
+   "rev_pub": false,
+   "ebitda": -5.787,
+   "ebitda_pub": true,
+   "fy": "2024",
+   "own": null
+  },
+  "hansen gieraths": {
+   "staff": 208,
+   "rev": 130.312,
+   "rev_pub": true,
+   "ebitda": 4.211,
+   "ebitda_pub": true,
+   "fy": "2025",
+   "own": null
+  },
+  "netconnect": {
+   "staff": 3,
+   "rev": 1.689,
+   "rev_pub": false,
+   "ebitda": 0.079,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "recare": {
+   "staff": 77,
+   "rev": 5.508,
+   "rev_pub": false,
+   "ebitda": -2.79,
+   "ebitda_pub": false,
+   "fy": "2025",
+   "own": null
+  },
+  "berlinux solutions": {
+   "staff": 20,
+   "rev": 9.484,
+   "rev_pub": false,
+   "ebitda": [
+    0.9,
+    1.4
+   ],
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": "independent"
+  },
+  "the i engineers": {
+   "staff": 9,
+   "rev": 6.257,
+   "rev_pub": false,
+   "ebitda": 0.261,
+   "ebitda_pub": false,
+   "fy": "2025",
+   "own": null
+  },
+  "mr datentechnik": {
+   "staff": 541,
+   "rev": 200.974,
+   "rev_pub": true,
+   "ebitda": 3.587,
+   "ebitda_pub": true,
+   "fy": "2025",
+   "own": "independent"
+  },
+  "mr datentechnik vertriebs und service": {
+   "staff": 541,
+   "rev": 200.974,
+   "rev_pub": true,
+   "ebitda": 3.587,
+   "ebitda_pub": true,
+   "fy": "2025",
+   "own": "independent"
+  },
+  "group24": {
+   "staff": 156,
+   "rev": 62.517,
+   "rev_pub": false,
+   "ebitda": 4.474,
+   "ebitda_pub": true,
+   "fy": "2025",
+   "own": null
+  },
+  "alstertext": {
+   "staff": null,
+   "rev": 6.444,
+   "rev_pub": false,
+   "ebitda": 0.327,
+   "ebitda_pub": false,
+   "fy": "2025",
+   "own": null
+  },
+  "mentiq": {
+   "staff": 24,
+   "rev": null,
+   "rev_pub": false,
+   "ebitda": 2.832,
+   "ebitda_pub": true,
+   "fy": "2022",
+   "own": null
+  },
+  "inworks": {
+   "staff": 58,
+   "rev": 6.387,
+   "rev_pub": false,
+   "ebitda": 0.525,
+   "ebitda_pub": false,
+   "fy": "2025",
+   "own": null
+  },
+  "basis 1 softwarevertriebs": {
+   "staff": null,
+   "rev": 7.454,
+   "rev_pub": false,
+   "ebitda": 0.661,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "ecsec": {
+   "staff": 8,
+   "rev": 1.608,
+   "rev_pub": false,
+   "ebitda": 0.093,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "erpath software": {
+   "staff": null,
+   "rev": null,
+   "rev_pub": false,
+   "ebitda": null,
+   "ebitda_pub": false,
+   "fy": null,
+   "own": null
+  },
+  "gottschild automatisierungstechnik": {
+   "staff": 50,
+   "rev": 7.015,
+   "rev_pub": false,
+   "ebitda": 0.875,
+   "ebitda_pub": false,
+   "fy": "2025",
+   "own": null
+  },
+  "mbits imaging": {
+   "staff": 18,
+   "rev": 2.265,
+   "rev_pub": false,
+   "ebitda": 0.541,
+   "ebitda_pub": false,
+   "fy": "2025",
+   "own": null
+  },
+  "sovanta": {
+   "staff": 159,
+   "rev": 28.358,
+   "rev_pub": true,
+   "ebitda": 3.387,
+   "ebitda_pub": true,
+   "fy": "2025",
+   "own": null
+  },
+  "invitec": {
+   "staff": null,
+   "rev": null,
+   "rev_pub": false,
+   "ebitda": null,
+   "ebitda_pub": false,
+   "fy": null,
+   "own": null
+  },
+  "hermes systeme": {
+   "staff": 184,
+   "rev": 16.683,
+   "rev_pub": false,
+   "ebitda": -0.293,
+   "ebitda_pub": true,
+   "fy": "2024",
+   "own": null
+  },
+  "ztm bad kissingen": {
+   "staff": 53,
+   "rev": 4.966,
+   "rev_pub": false,
+   "ebitda": 0.006,
+   "ebitda_pub": false,
+   "fy": "2025",
+   "own": null
+  },
+  "desk7": {
+   "staff": null,
+   "rev": null,
+   "rev_pub": false,
+   "ebitda": null,
+   "ebitda_pub": false,
+   "fy": null,
+   "own": null
+  },
+  "ehealth experts": {
+   "staff": 79,
+   "rev": 9.661,
+   "rev_pub": false,
+   "ebitda": -1.006,
+   "ebitda_pub": true,
+   "fy": "2024",
+   "own": null
+  },
+  "averbis": {
+   "staff": null,
+   "rev": 2.698,
+   "rev_pub": false,
+   "ebitda": -0.113,
+   "ebitda_pub": false,
+   "fy": "2025",
+   "own": null
+  },
+  "medavis": {
+   "staff": 138,
+   "rev": 22.563,
+   "rev_pub": true,
+   "ebitda": 6.371,
+   "ebitda_pub": true,
+   "fy": "2022",
+   "own": null
+  },
+  "arz haan": {
+   "staff": 1142,
+   "rev": 45.603,
+   "rev_pub": true,
+   "ebitda": 14.895,
+   "ebitda_pub": true,
+   "fy": "2024",
+   "own": null
+  },
+  "prisma datensysteme": {
+   "staff": 33,
+   "rev": null,
+   "rev_pub": false,
+   "ebitda": null,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "maerz network services": {
+   "staff": 50,
+   "rev": 11.948,
+   "rev_pub": false,
+   "ebitda": 0.0,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "c s computer und software": {
+   "staff": 46,
+   "rev": null,
+   "rev_pub": false,
+   "ebitda": 0.008,
+   "ebitda_pub": false,
+   "fy": "2023",
+   "own": null
+  },
+  "rpdoc solutions": {
+   "staff": 45,
+   "rev": 4.152,
+   "rev_pub": false,
+   "ebitda": -0.717,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "famedly": {
+   "staff": 30,
+   "rev": 5.922,
+   "rev_pub": false,
+   "ebitda": 1.307,
+   "ebitda_pub": false,
+   "fy": "2025",
+   "own": null
+  },
+  "mesalvo": {
+   "staff": 454,
+   "rev": 49.381,
+   "rev_pub": true,
+   "ebitda": -2.004,
+   "ebitda_pub": true,
+   "fy": "2024",
+   "own": null
+  },
+  "epikur software": {
+   "staff": 88,
+   "rev": 7.221,
+   "rev_pub": false,
+   "ebitda": 1.061,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "vitagroup": {
+   "staff": 4,
+   "rev": 0.867,
+   "rev_pub": false,
+   "ebitda": 0.0,
+   "ebitda_pub": false,
+   "fy": "2024",
+   "own": null
+  },
+  "gfi informations und datenverarbeitung": {
+   "staff": 208,
+   "rev": 26.403,
+   "rev_pub": false,
+   "ebitda": 3.433,
+   "ebitda_pub": true,
+   "fy": "2024",
+   "own": null
+  },
+  "gfi gesellschaft für informations und datenverarbeitung": {
+   "staff": 208,
+   "rev": 26.403,
+   "rev_pub": false,
+   "ebitda": 3.433,
+   "ebitda_pub": true,
+   "fy": "2024",
+   "own": null
+  }
+ }
+}

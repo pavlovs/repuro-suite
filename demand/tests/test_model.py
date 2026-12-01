@@ -16,10 +16,13 @@ def test_build_fixture(fixture_db):
     path, facts, res = fixture_db
     assert facts["cut"] == "2026-11-20"
     assert facts["buyers"] == 3  # police buyer outside the universe; KV buyer from the IT pull
-    # 12 award notices: one repeated procedure+value dropped, blood products excluded
-    assert facts["awards"] == 17  # plus 6 IT awards and 1 cart award from the keyword pull
+    # 12 award notices: one repeated procedure+value dropped, one repeat without a value dropped
+    # (104-2025 repeats 103-2025 a day later, spec v2), blood products excluded
+    assert facts["awards"] == 16  # plus 6 IT awards and 1 cart award from the keyword pull
     assert "111-2024" not in awards_by_id(res)
     assert "106-2024" not in awards_by_id(res)
+    assert "104-2025" not in awards_by_id(res) and "103-2025" in awards_by_id(res)
+    assert facts["awards_dropped_as_repeat"] == 2
     assert facts["open_tenders"] == 1
 
 
@@ -121,3 +124,28 @@ def test_real_build_paths_agree(built_db):
         "dated model and run-rate drifted more than 10% apart over four years"
     )
     assert facts["buyers"] > 1000 and facts["awards_usable_value"] > 2000
+
+
+def test_term_chain_and_blocks(monkeypatch):
+    """Spec v2: a framework without a published term takes the median published term of its
+    segment or family, never the 4-year cap while medians exist; blocks follow segment, then class."""
+    from datetime import date
+
+    from src.dm import blocks
+
+    monkeypatch.setattr(model, "TERM_MEDIAN", {"B5": 3.0, "it": 2.5, "med": 3.0})
+    n = {"fw": True, "start": [], "end": [], "dur": [], "date": "2025-01-01", "seg": "B5", "cls": 16}
+    end, term, basis = model.fw_end(n)
+    assert (term, basis) == (3.0, "median published term") and end.year == 2028
+    n2 = dict(n, seg="B2", cls=13)
+    assert model.fw_end(n2)[1] == 2.5  # family median when the segment has too few terms
+    n3 = dict(n, link_dur=2.0)
+    assert model.fw_end(n3)[1:] == (2.0, "linked tender notice")
+    monkeypatch.setattr(model, "TERM_MEDIAN", {})
+    assert model.fw_end(n)[1] == 4.0  # last resort only
+    assert blocks.block("A2", 10, False, "") == "poc_cart"
+    assert blocks.block(None, 11, True, "Wartung Medizintechnik") == "svc"
+    assert blocks.block(None, 1, True, "OP-Leuchten") == "fit_infra"
+    assert blocks.block(None, 9, True, "Implantate") is None
+    assert blocks.block(None, 3, False, "") is None
+    assert date(2028, 1, 1) <= end

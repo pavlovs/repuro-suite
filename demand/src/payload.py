@@ -1,8 +1,9 @@
 """JSON payload for the page: buyers with compact notice rows; the page (static/model.js) sums.
 
 Notice row: [nid, date, kind, cls, fw, title, winner, lo, hi, basis, fw_end, fw_term, fit, lots,
-             seg, med, winners]
+             seg, med, winners, block]
   seg     index into segments (pool A or B), -1 for none
+  block   index into blocks (MTI thesis builder, src/dm/blocks.py), -1 for none
   med     1 if the notice comes from the medical-equipment pulls (CPV 331, 504)
   winners indices into the payload's winners list (normalised winner keys)
   kind  A award, T competition, P prior information
@@ -11,12 +12,13 @@ Notice row: [nid, date, kind, cls, fw, title, winner, lo, hi, basis, fw_end, fw_
 """
 
 import json
+from pathlib import Path
 
 from . import db
 from .dm import classify
 from .dm.fit import TIERS
-from .dm import pools
-from .dm.targets import NOT_MODELLED, TARGETS
+from .dm import blocks, pools
+from .dm.targets import TARGETS
 from .dm.winners import WINNER_INFO, WINNER_TYPES
 
 BASIS = ["published", "buyer estimate", "class estimate"]
@@ -38,7 +40,6 @@ def build_payload(conn):
     facts = db.meta(conn, "facts")
     cycles = db.meta(conn, "cycles")
     stats = db.meta(conn, "value_stats")
-    tidx = {t["id"]: i for i, t in enumerate(TARGETS)}
     buyers = []
     for idx, j in conn.execute("SELECT idx, j FROM buyers ORDER BY idx"):
         b = json.loads(j)
@@ -66,10 +67,7 @@ def build_payload(conn):
             nm = wnames[widx[k]]
             nm[raw] = nm.get(raw, 0) + 1
             wl.append(widx[k])
-        fit = {
-            tidx[k]: [TIERS.index(v[0]), rule_index(k, v[1])]
-            for k, v in r["fit"].items()
-        }
+        fit = {}  # spec v2: target fit stays in demand.db, not in the page payload
         pos[r["id"]] = (bidx, len(buyers[bidx]["N"]))
         buyers[bidx]["N"].append(
             [
@@ -90,6 +88,7 @@ def build_payload(conn):
                 seg_idx.get(r.get("seg"), -1),
                 1 if r.get("med", True) else 0,
                 wl,
+                _block(r),
             ]
         )
     for nid, bidx, typ in conn.execute("SELECT nid, bidx, type FROM signals"):
@@ -113,21 +112,9 @@ def build_payload(conn):
         "tiers": TIERS,
         "basis": BASIS,
         "signal_types": TYPES,
-        "targets": [
-            {
-                "id": t["id"],
-                "name": t["name"],
-                "label": t["label"],
-                "status": t["status"],
-                "products": t["products"],
-                "rules": [
-                    {"tier": r["tier"], "why": r["why"], "src": r["src"]}
-                    for r in t["rules"]
-                ],
-            }
-            for t in TARGETS
-        ],
-        "not_modelled": NOT_MODELLED,
+        # spec v2: target names, rules and per-notice fit stay in demand.db, not on the wire
+        # (the page shows no target; deal codenames must not reach a co-founder or investor screen)
+        "targets": [],
         "value_basis": value_basis,
         "totals_default_cycles": db.meta(conn, "totals_default_cycles"),
         "pool_totals_default_cycles": db.meta(conn, "pool_totals_default_cycles"),
@@ -139,9 +126,26 @@ def build_payload(conn):
         "hospital_types": classify.HOSPITAL_TYPES,
         "buyer_types": classify.BUYER_TYPES,
         "winner_types": WINNER_TYPES,
+        "sectors": [{"code": c, "name": n} for c, n in blocks.SECTORS],
+        "blocks": [{"code": c, "sector": s, "name": n, "rule": blocks.RULES[c]} for c, s, n in blocks.BLOCKS],
+        "presets": [{"name": n, "blocks": [blocks.IDX[c] for c in cs]} for n, cs in blocks.PRESETS],
+        "register_source": REGISTER.get("source", ""),
         "winners": [_winner(k, nm) for k, nm in zip(widx, wnames)],
         "buyers": buyers,
     }
+
+
+def _block(r):
+    b = blocks.block(r.get("seg"), r["cls"], r.get("med", True), r["title"] + " " + r["lots"])
+    return blocks.IDX[b] if b else -1
+
+
+def _register():
+    p = Path(__file__).resolve().parent.parent / "reference" / "register_301126.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
+REGISTER = _register()
 
 
 def _winner(key, names):
@@ -152,4 +156,5 @@ def _winner(key, names):
         "k": key,
         "n": disp,
         **{x: info[x] for x in ("t", "own", "parent", "hq", "staff", "focus", "src") if info.get(x)},
+        **({"reg": REGISTER["firms"][key]} if key in REGISTER.get("firms", {}) else {}),
     }

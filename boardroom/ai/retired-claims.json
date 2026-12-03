@@ -90,6 +90,42 @@
       "phrase": "contracts sent 26 Aug",
       "retired_on": "2026-09-03",
       "reason": "Superseded: SPA walked through with the sellers 27 Aug and reworked; seller-counsel review 04 Sep, feedback due 07 Sep."
+    },
+    {
+      "deal": "general",
+      "phrase": "IC on 18",
+      "retired_on": "2026-12-03",
+      "reason": "Invented IC date. No IC date is set; never state an IC or meeting date without a calendar entry or a Strada mail (Roman, 02 and 03 Dec)."
+    },
+    {
+      "deal": "general",
+      "phrase": "IC, 18",
+      "retired_on": "2026-12-03",
+      "reason": "Invented IC date."
+    },
+    {
+      "deal": "general",
+      "phrase": "IC 18",
+      "retired_on": "2026-12-03",
+      "reason": "Invented IC date."
+    },
+    {
+      "deal": "general",
+      "phrase": "before IC",
+      "retired_on": "2026-12-03",
+      "reason": "Invented IC date."
+    },
+    {
+      "deal": "general",
+      "phrase": "chosen at IC",
+      "retired_on": "2026-12-03",
+      "reason": "Invented IC date."
+    },
+    {
+      "deal": "general",
+      "phrase": "to the IC",
+      "retired_on": "2026-12-03",
+      "reason": "Invented IC date."
     }
   ]
 }

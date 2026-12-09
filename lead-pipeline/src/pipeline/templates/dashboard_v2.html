@@ -1474,6 +1474,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .p2-role2row .p2-opt.active { background: transparent; border-color: var(--ci-brand, var(--spar)); color: var(--ci-brand, var(--spar)); }
 .p2-chip.unclear { border-style: dashed; color: var(--ci-muted, var(--ink-3)); }
 .p2-chip.unclear.on { background: var(--ci-muted, var(--ink-3)); border-color: var(--ci-muted, var(--ink-3)); border-style: solid; color: var(--ci-white, var(--surface)); }
+.p2-flaglink { font: inherit; color: var(--ci-brand, var(--spar)); cursor: pointer; background: none; border: none; padding: 0; text-decoration: underline; }
 .p2-prioauto { font-size: var(--fs-label, 11px); color: var(--ci-brand, var(--spar)); cursor: pointer; background: none; border: none; padding: 0; text-decoration: underline; }
 .p2-opt {
   border: 1px solid var(--ci-line, var(--line)); border-radius: var(--radius-sm, 6px); background: var(--ci-surface, var(--surface));
@@ -2440,8 +2441,10 @@ var P2_OWNERSHIP = { independent: 'Independent', group: 'Group', subsidiary: 'Su
 function p2FitHtml(f) {
   if (!f) return '';
   var bits = [P2_OWNERSHIP[f.ownership] || f.ownership, f.staff ? '~' + f.staff + ' staff (est.)' : '', f.itris_like ? 'ITRIS-like' : '',
-    (f.red_flags || []).length ? (f.red_flags.length + ' red flag' + (f.red_flags.length > 1 ? 's' : '')) : ''].filter(Boolean);
-  return '<div class="p2-fit"><span class="p2-fitscore f' + f.fit + '">Fit ' + f.fit + '</span><span class="p2-fitbits">' + escapeHtml(bits.join(' · ')) + '</span></div>' +
+    ''].filter(Boolean);
+  var nf = (f.red_flags || []).length;
+  return '<div class="p2-fit"><span class="p2-fitscore f' + f.fit + '">Fit ' + f.fit + '</span><span class="p2-fitbits">' + escapeHtml(bits.join(' · ')) +
+    (nf ? (bits.length ? ' · ' : '') + '<button class="p2-flaglink" id="p2-flaglink" title="Show the red flags (r)">' + nf + ' red flag' + (nf > 1 ? 's' : '') + '</button>' : '') + '</span></div>' +
     (f.reason ? '<div class="p2-fitreason" title="' + escapeHtml(f.reason) + '">' + escapeHtml(f.reason) + '</div>' : '');
 }
 function p2FitDetailHtml(f) {
@@ -2456,14 +2459,18 @@ function p2Human(s) { s = String(s || '').replace(/_/g, ' '); return s.charAt(0)
 
 function t2InfoHtml(r) {
   var bits = [];
-  if (r.prio_v2) bits.push('<span class="p2-v2prio p' + (T2_PRIO_RANK[r.prio_v2] || '') + '" title="prio_v2' + (r.prio_v2_hand ? ', set by hand' : ', from the matrix') + '">' + escapeHtml(r.prio_v2) + '</span>');
-  if (r.taxo_cell) bits.push('<span title="Matrix cell ' + escapeHtml((r.klass_role || '—') + ' x ' + (r.klass_segment || '—')) + ' before staff and flag rules">cell ' + escapeHtml(r.taxo_cell) + '</span>');
+  // Roman 10.12: no prio in review; the matrix cell (role x segment) is the thesis fit
+  if (r.taxo_cell) bits.push('<span class="p2-v2prio p' + (T2_PRIO_RANK[r.taxo_cell] || '') + '" title="Thesis fit from the matrix: ' + escapeHtml((r.klass_role || '—') + ' x ' + (r.klass_segment || '—')) + ' (4 best, 1 no fit, same scale as the research fit)">Matrix fit ' + (T2_PRIO_RANK[r.taxo_cell] ? 5 - T2_PRIO_RANK[r.taxo_cell] : escapeHtml(r.taxo_cell)) + '</span>');
   t2Flags(r).forEach(function(f) { bits.push('<span class="p2-v2flag">' + escapeHtml(f) + '</span>'); });
-  if (r.taxo2_set_by) bits.push('<span class="p2-setby">' + escapeHtml(r.taxo2_set_by) + '</span>');
+  return bits.length ? '<div class="p2-v2line">' + bits.join('') + '</div>' : '';
+}
+// behind Evidence (r), Roman 10.12: who set segment / role, the old v1 code, the classifier's site quotes
+function t2EvidenceHtml(r) {
+  var src = [r.taxo2_set_by ? 'Segment / role set by ' + r.taxo2_set_by : '', r.klass_taxo ? 'old v1 code ' + r.klass_taxo : ''].filter(Boolean).join(' · ');
   var q = '';
-  if (r.segment_quote) q += '<div class="p2-quote" title="' + escapeHtml(r.segment_quote) + '"><b>Segment</b>' + escapeHtml(r.segment_quote) + '</div>';
-  if (r.role_quote && r.role_quote !== r.segment_quote) q += '<div class="p2-quote" title="' + escapeHtml(r.role_quote) + '"><b>Role</b>' + escapeHtml(r.role_quote) + '</div>';
-  return (bits.length ? '<div class="p2-v2line">' + bits.join('') + '</div>' : '') + (q ? '<div class="p2-v2quotes">' + q + '</div>' : '');
+  if (r.segment_quote) q += '<div class="p2-quote"><b>Segment</b>' + escapeHtml(r.segment_quote) + '</div>';
+  if (r.role_quote && r.role_quote !== r.segment_quote) q += '<div class="p2-quote"><b>Role</b>' + escapeHtml(r.role_quote) + '</div>';
+  return (src ? '<div class="p2-summary muted">' + escapeHtml(src) + '</div>' : '') + (q ? '<div class="p2-v2quotes">' + q + '</div>' : '');
 }
 
 function renderP2Record() {
@@ -2496,7 +2503,7 @@ function renderP2Record() {
   var research = '';
   if (p2.research) {
     var acts = (res.activities || []).filter(function(a) { return a.level !== 'minor'; });
-    research = '<div class="p2-research">' + p2FitDetailHtml(fit) +
+    research = '<div class="p2-research">' + t2EvidenceHtml(r) + p2FitDetailHtml(fit) +
       ((res.summary || acts.length)
         ? (res.summary ? '<div class="p2-summary">' + escapeHtml(res.summary) + '</div>' : '') +
           (sugg ? '<div class="p2-suggest' + (sugg !== r.klass_taxo ? ' diff' : '') + '">Research points to <b>' + sugg + '</b>' + (sugg !== r.klass_taxo ? ' (current: ' + escapeHtml(r.klass_taxo || '—') + ')' : '') + '</div>' : '') +
@@ -2529,7 +2536,7 @@ function renderP2Record() {
       p2FitHtml(fit) + t2InfoHtml(r) +
     '</div>' +
     '<div class="p2-body">' +
-      '<div><div class="p2-label"><span>Segment</span>' + (r.klass_taxo ? '<span class="p2-setby">v1 ' + escapeHtml(r.klass_taxo) + '</span>' : '') + '</div><div class="p2-grid cols6">' +
+      '<div><div class="p2-label"><span>Segment</span></div><div class="p2-grid cols6">' +
         T2.segments.map(function(x) { return opt('klass_segment', x.code, x.code, x.key, '', x.label); }).join('') + unclearOpt('klass_segment') + '</div></div>' +
       '<div><div class="p2-label"><span>Role</span></div><div class="p2-grid cols6">' +
         T2.roles.map(function(x) { return opt('klass_role', x.code, x.code, x.key, '', x.label); }).join('') + unclearOpt('klass_role') + '</div></div>' +
@@ -2538,8 +2545,6 @@ function renderP2Record() {
         T2.roles.map(function(x) { return opt('klass_role2', x.code, x.code, '⇧' + x.key, '', 'Second line: ' + x.label + ' (Shift+' + x.key + ' again clears)'); }).join('') + '</div></div>' +
       '<div><div class="p2-label"><span>Customer</span></div><div class="p2-chips">' +
         T2.customers.map(function(c) { var on = t2Customers(r).indexOf(c) >= 0; return '<button class="p2-chip' + (c === 'Unclear' ? ' unclear' : '') + (on ? ' on' : '') + '" data-c="' + escapeHtml(c) + '">' + escapeHtml(c) + '</button>'; }).join('') + '</div></div>' +
-      '<div><div class="p2-label"><span>Prio</span><span class="p2-setby">' + (r.prio_v2_hand ? 'set by hand · <button class="p2-prioauto" id="p2-prioauto">back to matrix</button>' : 'from the matrix') + '</span></div><div class="p2-grid cols4">' +
-        P2_PRIOS.map(function(p, i) { return opt('prio_v2', p, p.replace(/^\d /, ''), '⇧' + (i + 1)); }).join('') + '</div></div>' +
       '<div><div class="p2-label"><span>Outcome</span></div><div class="p2-grid cols3">' +
         P2_DECISIONS.map(function(d) { var mt = P2_DEC_META[d]; return opt('review_decision', d, mt.label, mt.key, mt.cls, mt.help); }).join('') + '</div>' + outHtml + '</div>' +
       '<textarea class="p2-comment" id="p2-comment" rows="2" placeholder="Comment (goes to Notes) · c">' + escapeHtml(r.review_comment || '') + '</textarea>' +
@@ -2550,10 +2555,14 @@ function renderP2Record() {
         tog('p2-t-fun', p2.funnelOpen ? 'Hide funnel' : 'Funnel', 'f', p2.funnelOpen, 'Funnel table of this set: stage by code, as in the funnel workbook') + '</div>' +
       research +
     '</div>' +
-    '<div class="p2-keys">j / ↓ next · ↑ back · 1–5 segment · ? segment unclear · 6–0 role · # role unclear · ⇧6–0 role 2 (same key clears) · ⇧1–4 prio · l long list · e enrich · o out (each moves on) · ⇧O out with reason, Enter · u undo</div>';
+    '<div class="p2-keys">j / ↓ next · ↑ back · 1–5 segment · ? segment unclear · 6–0 role · # role unclear · ⇧6–0 role 2 (same key clears) · l long list · e enrich · o out (each moves on) · ⇧O out with reason, Enter · u undo</div>';
   document.getElementById('p2-t-site').addEventListener('click', p2ToggleSite);
   document.getElementById('p2-t-undo').addEventListener('click', p2Undo);
   document.getElementById('p2-t-res').addEventListener('click', p2ToggleResearch);
+  var fl = document.getElementById('p2-flaglink'); if (fl) fl.addEventListener('click', function() {
+    if (!p2.research) p2ToggleResearch();
+    var ev = document.querySelector('.p2-research'); if (ev) ev.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
   document.getElementById('p2-t-fun').addEventListener('click', function() { p2ToggleFunnel(); renderP2Record(); });
 
   root.querySelectorAll('.p2-opt').forEach(function(b) {
@@ -2727,7 +2736,7 @@ document.addEventListener('keydown', function(e) {
   var k = e.key;
   if (k === 'u' || k === 'z') { e.preventDefault(); p2Undo(); return; }
   var dm = /^Digit([0-9])$/.exec(e.code || '');
-  if (e.shiftKey && dm && +dm[1] >= 1 && +dm[1] <= 4) { e.preventDefault(); p2SetPrio(P2_PRIOS[+dm[1] - 1]); return; }
+  if (e.shiftKey && dm && +dm[1] >= 1 && +dm[1] <= 4) { e.preventDefault(); return; }  // prio is not set in review (Roman 10.12)
   if (e.shiftKey && dm && T2_KEY_ROLE[dm[1]]) {  // Role 2: same key again clears it
     e.preventDefault(); var cr = (DATA.records || [])[activeIdx];
     if (cr) p2SetFields({ klass_role2: cr.klass_role2 === T2_KEY_ROLE[dm[1]] ? '' : T2_KEY_ROLE[dm[1]] });

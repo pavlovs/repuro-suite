@@ -7,13 +7,14 @@ import http.server
 import json
 import logging
 import os
+import re
 import socketserver
 import sqlite3
 import subprocess
 import threading
 import time
 import webbrowser
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Optional
 from urllib.parse import parse_qs, urlparse
@@ -21,6 +22,8 @@ from urllib.parse import parse_qs, urlparse
 
 from src.config import settings
 from src.config.profile import IndustryProfile
+from src.pipeline import db as pipeline_db
+from src.pipeline import taxonomy_v2
 from src.pipeline.db import get_connection, log_activity
 
 logger = logging.getLogger(__name__)
@@ -32,7 +35,7 @@ _USE_V2: bool = False
 _USE_V1: bool = False
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.44"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.45"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -88,8 +91,164 @@ _WRITEBACK_FIELDS = frozenset(
         "gruppe_2",
         "gesellschafter_field",
         "gesellschafter_note",
+        # 2026-09-23: reasons are curated by hand in the Lead-Liste (Roman); pipeline stages overwrite them on re-run
+        "filter_reason",
+        "ownership_reason",
+        # M37: OEM class, editable so Roman can downgrade D1 to D2 (values checked in _check_oem_value)
+        "klass_oem",
+        # M39: MTI class and sector list, editable (values checked in _check_oem_value)
+        "klass_mti",
+        "mti_sector",
+        # M41: taxonomy review (Phase 2); taxo_set_by / taxo_updated_at are set by the server, not the client
+        "klass_taxo",
+        "prio_taxo",
+        "review_decision",
+        "review_comment",
+        "out_reason",
+        # M42: taxonomy v2 axes; taxo2_set_by / taxo2_set_at / taxo_cell / prio_v2_hand are set by the server
+        "klass_segment",
+        "klass_role",
+        "klass_role2",
+        "customer",
+        "prio_v2",
     }
 )
+
+_KLASS_OEM_VALUES = frozenset({"D1", "D2", "C", "D"})
+# M39: one validator table for every profile class column
+_PROFILE_CLASS_VALUES: dict[str, tuple[str, ...]] = {
+    "klass_oem": ("D1", "D2", "C", "D"),
+    "klass_mti": pipeline_db.MTI_CLASSES,
+}
+
+
+_TAXO_VALUES: dict[str, tuple[str, ...]] = {
+    "klass_taxo": pipeline_db.TAXO_CODES,
+    "prio_taxo": pipeline_db.TAXO_PRIOS,
+    "review_decision": pipeline_db.REVIEW_DECISIONS,
+    "out_reason": pipeline_db.OUT_REASONS,
+}
+
+
+def _check_taxo_value(updates: dict) -> Optional[str]:
+    """M41: validate taxonomy review fields in place ('' / null -> NULL). Returns an error or None.
+
+    When any review field is present, the server adds taxo_set_by='manual' and taxo_updated_at.
+    """
+    for fld, allowed in _TAXO_VALUES.items():
+        if fld not in updates:
+            continue
+        v = updates[fld]
+        if v is None or (isinstance(v, str) and v.strip() == ""):
+            updates[fld] = None
+            continue
+        if not isinstance(v, str):
+            return f"{fld} must be one of {', '.join(allowed)} or empty (got {v!r})"
+        cand = v.strip().upper() if fld == "klass_taxo" else v.strip()
+        match = next((a for a in allowed if a.lower() == cand.lower()), None)
+        if match is None:
+            return f"{fld} must be one of {', '.join(allowed)} or empty (got {v!r})"
+        updates[fld] = match
+    if "review_comment" in updates:
+        v = updates["review_comment"]
+        if v is not None and not isinstance(v, str):
+            return f"review_comment must be text (got {v!r})"
+        updates["review_comment"] = (v or "").strip() or None
+    if pipeline_db.TAXO_REVIEW_FIELDS & updates.keys():
+        updates["taxo_set_by"] = "manual"
+        updates["taxo_updated_at"] = datetime.now(timezone.utc).strftime(
+            "%Y-%m-%dT%H:%M:%S"
+        )
+    return None
+
+
+def _apply_outcome_rules(updates: dict, current: dict) -> Optional[str]:
+    """M41: keep Prio and outcome consistent against the stored row (the page may be stale).
+
+    Out -> Prio 4 Out, unless the firm got a 2025 letter (never Prio 4; reason goes to Notes).
+    Long list / enrich -> no out reason; a stored or sent 4 Out becomes 3 Review.
+    Prio 4 Out alone -> outcome Out; Prio 1-3 on an Out firm -> outcome long list, reason cleared.
+    """
+    sent = (current.get("briefaktion") or "") in pipeline_db.MTI_SENT_BATCHES or bool(
+        current.get("outreach_sent_at")
+    )
+    decision = updates.get("review_decision", current.get("review_decision"))
+    prio = updates.get("prio_taxo", current.get("prio_taxo"))
+    if sent and updates.get("prio_taxo") == "4 Out":
+        if "review_decision" not in updates:
+            return "letter sent in 2025: never Prio 4 (use outcome Out; the reason goes to Notes)"
+        updates.pop("prio_taxo")  # a stale page may think the firm was never contacted
+        prio = current.get("prio_taxo")
+    if "review_decision" in updates:
+        if decision == "out":
+            if not sent:
+                updates["prio_taxo"] = "4 Out"
+        elif decision in ("long list", "enrich"):
+            updates["out_reason"] = None
+            if prio == "4 Out":
+                updates["prio_taxo"] = "3 Review"
+    elif "prio_taxo" in updates:
+        if prio == "4 Out":
+            if sent:
+                return "letter sent in 2025: never Prio 4 (use outcome Out; the reason goes to Notes)"
+            updates["review_decision"] = "out"
+        elif current.get("review_decision") == "out":
+            updates["review_decision"] = "long list"
+            updates["out_reason"] = None
+    if (
+        updates.get("out_reason")
+        and "review_decision" not in updates
+        and current.get("review_decision") != "out"
+    ):
+        updates["review_decision"] = "out"  # picking a reason means Out
+        if not sent:
+            updates["prio_taxo"] = "4 Out"
+    return None
+
+
+def _ci_tokens_style() -> str:
+    """M41: the :root token blocks of context/repuro-ci.css as a <style> tag ('' when the file is absent).
+
+    Injected before the ALLEX stylesheet, so ALLEX's own tokens win on shared names (--radius-sm)."""
+    try:
+        css = settings.REPURO_CI_CSS_PATH.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    blocks = re.findall(r":root\s*\{[^}]*\}", css)
+    return f'<style id="repuro-ci-tokens">{"".join(blocks)}</style>' if blocks else ""
+
+
+def _check_oem_value(updates: dict) -> Optional[str]:
+    """M37 / M39: validate / normalize profile class fields in a PATCH payload in place.
+
+    klass_oem: D1, D2, C, D; klass_mti: A, B, C, D, E; both also empty ('' / null -> NULL).
+    mti_sector: comma list of DEV, POC, INFRA, SERV, LAB (normalized, deduped) or empty.
+    Returns an error string or None.
+    """
+    for field, allowed in _PROFILE_CLASS_VALUES.items():
+        if field not in updates:
+            continue
+        v = updates[field]
+        if v is None or (isinstance(v, str) and v.strip() == ""):
+            updates[field] = None
+        elif isinstance(v, str) and v.strip().upper() in allowed:
+            updates[field] = v.strip().upper()
+        else:
+            return f"{field} must be one of {', '.join(allowed)} or empty (got {v!r})"
+    if "mti_sector" in updates:
+        v = updates["mti_sector"]
+        if v is None or (isinstance(v, str) and v.strip() == ""):
+            updates["mti_sector"] = None
+        elif not isinstance(v, str):
+            return f"mti_sector must be a comma list of {', '.join(pipeline_db.MTI_SECTORS)} (got {v!r})"
+        else:
+            codes = [c.strip().upper() for c in v.split(",") if c.strip()]
+            bad = [c for c in codes if c not in pipeline_db.MTI_SECTORS]
+            if bad:
+                return f"mti_sector codes must be {', '.join(pipeline_db.MTI_SECTORS)} (got {bad})"
+            updates["mti_sector"] = ",".join(dict.fromkeys(codes))
+    return None
+
 
 # ---------------------------------------------------------------------------
 # Dropoff computation
@@ -217,7 +376,8 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
         source_filter: if set, only load records matching this source value.
 
     Returns a dict with keys:
-    - records: list[dict] — all company_records as raw dicts (all columns)
+    - records: list[dict] — all company_records as raw dicts (all columns; scraped_text cut to
+      settings.DASHBOARD_SCRAPED_EXCERPT_CHARS, the full text stays in the DB for pipeline stages)
     - funnel: dict — {stage: count} for funnel visualization
     - klass_counts: dict — {klass: count}
     - d_reasons: list[dict] — [{reason, count}] for D records (reclassify_reason with filter_reason fallback)
@@ -256,6 +416,11 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
             for k, v in d.items():
                 if v is not None and not isinstance(v, (str, int, float, bool)):
                     d[k] = str(v)
+            # Raw website text stays in the DB for the pipeline stages; the dashboard only shows an excerpt
+            if d.get("scraped_text"):
+                d["scraped_text"] = d["scraped_text"][
+                    : settings.DASHBOARD_SCRAPED_EXCERPT_CHARS
+                ]
             records.append(d)
 
         # Funnel counts
@@ -449,7 +614,22 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
         "dropoff": {"stages": dropoff_stages, "total": len(dropoff_rows)},
         "required_fields": [{"field": f, "label": lbl} for f, lbl in _REQUIRED_FIELDS],
         "last_edited_domain": last_edited_domain,
+        # M41: research.db evidence for review-set records (read-only; {} when research.db is absent)
+        "review_research": _review_research(records),
     }
+
+
+def _review_research(records: list[dict]) -> dict:
+    from src.pipeline.review import load_review_research
+
+    doms = [r["domain"] for r in records if r.get("review_set") and r.get("domain")]
+    if not doms:
+        return {}
+    try:
+        return load_review_research(doms)
+    except Exception as exc:  # research is a read-only extra; never break the dashboard
+        logger.warning("review research lookup failed: %s", exc)
+        return {}
 
 
 # ---------------------------------------------------------------------------
@@ -521,6 +701,20 @@ def _parse_latest_changelog() -> dict:
 # ---------------------------------------------------------------------------
 
 
+def _payload_json(data: dict) -> str:
+    """JSON for the embedded page data and /api/data.
+
+    Records are serialised without null fields: 58% of the 74 columns are null per record, and the
+    repeated key names + nulls were half of the payload on the 512 MB prod machine (2026-09-22). The
+    JS reads fields as `r.x || ''` / `r.x == null`, so a missing key behaves like null.
+    """
+    slim = dict(data)
+    slim["records"] = [
+        {k: v for k, v in r.items() if v is not None} for r in data.get("records", [])
+    ]
+    return json.dumps(slim, ensure_ascii=False, default=str)
+
+
 def _build_html(
     data: dict, serve_mode: bool, logo_b64: str = "", hubspot_portal_id: int = 0
 ) -> str:
@@ -535,7 +729,7 @@ def _build_html(
     template_path = Path(__file__).parent / "templates" / _template_name()
     template = template_path.read_text(encoding="utf-8")
 
-    data_json = json.dumps(data, ensure_ascii=False, default=str)
+    data_json = _payload_json(data)
     logo_img = (
         f'<img class="header-logo" src="{logo_b64}" alt="ALLEX">' if logo_b64 else ""
     )
@@ -574,7 +768,16 @@ def _build_html(
     api_base = os.environ.get("BASE_PATH", "").rstrip("/")
 
     html = (
-        template.replace("__DATA_JSON__", data_json)
+        template.replace("__CI_TOKENS__", _ci_tokens_style())
+        .replace(
+            "__OUT_REASONS_JSON__",
+            json.dumps(list(pipeline_db.OUT_REASONS), ensure_ascii=False),
+        )
+        .replace(
+            "__TAXO2_JSON__",
+            json.dumps(taxonomy_v2.client_config(), ensure_ascii=False),
+        )
+        .replace("__DATA_JSON__", data_json)
         .replace("__SERVE_MODE_JS__", "true" if serve_mode else "false")
         .replace("__LIVE_BADGE__", badge_text)
         .replace("__DATE_STR__", date.today().isoformat())
@@ -680,10 +883,20 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(content)))
             self.end_headers()
             self.wfile.write(content)
+        elif path in ("/api/site-mode", "/api/site-proxy"):
+            qs = parse_qs(parsed.query)
+            self._serve_site(
+                path,
+                qs.get("domain", [""])[0],
+                qs.get("url", [""])[0],
+                warm=qs.get("warm", [""])[0] == "1",
+            )
         elif path == "/api/export-leadliste":
             self._export_leadliste(parsed)
         elif path == "/api/export-briefmarken":
             self._export_briefmarken(parsed)
+        elif path == "/api/export-vmaster":
+            self._export_vmaster(parsed)
         else:
             self._json_error(404, "Not found")
 
@@ -750,7 +963,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 self.__class__._db_path,
                 source_filter=getattr(self.__class__, "_source_filter", None),
             )
-            content = json.dumps(data, ensure_ascii=False, default=str).encode("utf-8")
+            content = _payload_json(data).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(content)))
@@ -889,6 +1102,41 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(content)
 
+    def _export_vmaster(self, parsed) -> None:
+        """GET /api/export-vmaster?set=vMaster&all=0 — Phase 2 master columns as .xlsx (Taxonomy view)."""
+        from src.pipeline.review import vmaster_xlsx_bytes  # noqa: PLC0415
+
+        qs = parse_qs(parsed.query)
+        review_set = (qs.get("set", ["vMaster"])[0] or "vMaster").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", review_set):
+            self._json_error(400, "Bad 'set' parameter")
+            return
+        export_all = qs.get("all", ["0"])[0] == "1"
+        try:
+            n, content = vmaster_xlsx_bytes(
+                review_set, self.__class__._db_path, reviewed_only=not export_all
+            )
+        except Exception as exc:
+            logger.exception("export-vmaster error: %s", exc)
+            self._json_error(500, "Internal server error")
+            return
+        if n == 0:
+            self._json_error(
+                404,
+                f"No {'firms' if export_all else 'reviewed firms'} in set {review_set}",
+            )
+            return
+        fname = f"{datetime.now().strftime('%y%m%d')}_{review_set}_{'all' if export_all else 'reviewed'}.xlsx"
+        self.send_response(200)
+        self.send_header(
+            "Content-Type",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
+
     def _export_briefmarken(self, parsed) -> None:
         """GET /api/export-briefmarken?batch=BA8 — Deutsche Post Briefmarken CSV."""
         import tempfile as _tmpfile  # noqa: PLC0415
@@ -922,6 +1170,64 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
 
     _MAX_BODY_BYTES = 10_485_760  # 10 MB general cap
 
+    def _serve_site(
+        self, path: str, domain: str, page_url: str = "", warm: bool = False
+    ) -> None:
+        """M41: /api/site-mode -> {mode, url, reason}; /api/site-proxy -> static copy of a site that
+        refuses framing. Known company_records domains only (no open proxy)."""
+        from src.pipeline import site_frame
+
+        known = site_frame.known_domain(self.__class__._db_path, domain)
+        if not known:
+            self._json_error(404, "Unknown domain")
+            return
+        if page_url and path == "/api/site-proxy":
+            fetch = site_frame.fetch_page(known, page_url)
+        else:
+            fetch = site_frame.fetch_site(known, priority=1 if warm else 0)
+        if path == "/api/site-mode":
+            body = json.dumps(
+                {
+                    "mode": fetch.mode,
+                    "url": fetch.url or f"https://{known}/",
+                    "reason": fetch.reason,
+                },
+                ensure_ascii=False,
+            ).encode("utf-8")
+            ctype = "application/json; charset=utf-8"
+        else:
+            if fetch.mode != "proxy":
+                if not page_url:
+                    self._json_error(409, f"site mode is {fetch.mode}, not proxy")
+                    return
+                import html as _h
+
+                link = _h.escape(page_url)
+                body = (
+                    '<p style="font:14px Arial,sans-serif;padding:24px">Page could not be loaded here '
+                    f'({_h.escape(fetch.reason)}). <a href="{link}" target="_blank" rel="noopener">Open in a new tab</a></p>'
+                ).encode("utf-8")
+            else:
+                # absolute prefix: the copy carries a <base> to the site, so relative links would leave
+                proto = self.headers.get("X-Forwarded-Proto", "http")
+                host = self.headers.get("X-Forwarded-Host") or self.headers.get(
+                    "Host", "localhost"
+                )
+                prefix = f"{proto}://{host}{os.environ.get('BASE_PATH', '').rstrip('/')}/api/site-proxy"
+                body = site_frame.proxy_html(fetch, known, prefix).encode("utf-8")
+            ctype = "text/html; charset=utf-8"
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        if path == "/api/site-proxy":
+            # the copy may load the site's own styles and images, nothing else; no scripts at all
+            self.send_header(
+                "Content-Security-Policy",
+                "script-src 'none'; object-src 'none'; frame-ancestors 'self'",
+            )
+        self.end_headers()
+        self.wfile.write(body)
+
     def _read_body(self) -> dict:
         raw = self.headers.get("Content-Length", "")
         if not raw or not raw.strip().lstrip("-").isdigit():
@@ -944,9 +1250,63 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         if not updates:
             self._json_error(400, "No writable fields in payload")
             return
+        oem_err = (
+            _check_oem_value(updates)
+            or _check_taxo_value(updates)
+            or taxonomy_v2.check_v2_value(updates)
+        )
+        if oem_err:
+            self._json_error(400, oem_err)
+            return
 
         actor = parse_qs(urlparse(self.path).query).get("actor", ["unknown"])[0]
         db_path = self.__class__._db_path
+        taxo_patch = bool(
+            (pipeline_db.TAXO_REVIEW_FIELDS | taxonomy_v2.TAXO2_FIELDS) & updates.keys()
+        )
+        if taxo_patch:
+            try:
+                with get_connection(db_path) as conn:
+                    cur_row = conn.execute(
+                        "SELECT * FROM company_records WHERE domain = ?",
+                        (domain,),
+                    ).fetchone()
+            except (
+                sqlite3.Error
+            ) as exc:  # never write review fields without the rules (e.g. DB locked)
+                logger.warning("PATCH %s: rule read failed: %s", domain, exc)
+                self._json_error(503, "Database busy, please retry")
+                return
+            if cur_row is None:
+                self._json_error(404, f"Domain not found: {domain}")
+                return
+            rule_err = (
+                _apply_outcome_rules(updates, dict(cur_row))
+                if (pipeline_db.TAXO_REVIEW_FIELDS & updates.keys())
+                else None
+            )
+            # M42: v2 rules after the M41 rules (they may have set review_decision / out_reason)
+            rule_err = rule_err or taxonomy_v2.apply_v2_rules(updates, dict(cur_row))
+            if rule_err:
+                self._json_error(400, rule_err)
+                return
+            restore = payload.get(
+                "restore_taxo_set_by"
+            )  # undo: put back auto when the undone edit was the first
+            if restore in ("auto", "manual"):
+                updates["taxo_set_by"] = restore
+            restore2 = payload.get(
+                "restore_taxo2_set_by"
+            )  # M42 undo: provenance and hand flag of the v2 prio
+            if restore2 in (
+                taxonomy_v2.SET_BY_CSV,
+                taxonomy_v2.SET_BY_V1,
+                taxonomy_v2.SET_BY_VMASTER,
+                taxonomy_v2.SET_BY_ROMAN,
+            ):
+                updates["taxo2_set_by"] = restore2
+            if payload.get("restore_prio_v2_hand") in (0, 1):
+                updates["prio_v2_hand"] = payload["restore_prio_v2_hand"]
         set_clause = ", ".join(f"{k} = ?" for k in updates)
         values = list(updates.values()) + [domain]
         last_exc: Exception = RuntimeError("no attempts made")
@@ -970,6 +1330,15 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                         for i, field in enumerate(updates.keys()):
                             old_val = old_row[i]
                             new_val = updates[field]
+                            if field in (
+                                "taxo_set_by",
+                                "taxo_updated_at",
+                                "taxo2_set_by",
+                                "taxo2_set_at",
+                                "taxo_cell",
+                                "prio_v2_hand",
+                            ):
+                                continue  # M41: bookkeeping, not an edit
                             if str(old_val) != str(new_val):
                                 log_activity(
                                     conn,
@@ -985,7 +1354,24 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
-                self.wfile.write(b'{"ok": true}')
+                if (
+                    taxo_patch
+                ):  # send the stored review state back, so a stale page re-syncs
+                    with get_connection(db_path) as conn:
+                        rec = conn.execute(
+                            "SELECT klass_taxo, prio_taxo, review_decision, out_reason, review_comment,"
+                            " taxo_set_by, taxo_updated_at, klass_segment, klass_role, klass_role2, customer,"
+                            " prio_v2, prio_v2_hand, taxo_cell, taxo_flags, taxo2_set_by, taxo2_set_at"
+                            " FROM company_records WHERE domain = ?",
+                            (domain,),
+                        ).fetchone()
+                    self.wfile.write(
+                        json.dumps(
+                            {"ok": True, "record": dict(rec) if rec else None}
+                        ).encode("utf-8")
+                    )
+                else:
+                    self.wfile.write(b'{"ok": true}')
                 return
             except sqlite3.OperationalError as exc:
                 last_exc = exc
@@ -1020,6 +1406,17 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         }
         if not domains or not updates:
             self._json_error(400, "Need domains[] and updates{}")
+            return
+        oem_err = _check_oem_value(updates)
+        if oem_err:
+            self._json_error(400, oem_err)
+            return
+        if (
+            taxonomy_v2.TAXO2_FIELDS & updates.keys()
+        ):  # M42: v2 fields need the per-row rules
+            self._json_error(
+                400, "taxonomy v2 fields are set per firm (PATCH /api/company/<domain>)"
+            )
             return
 
         db_path = self.__class__._db_path

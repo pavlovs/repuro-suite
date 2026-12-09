@@ -1,0 +1,25 @@
+{
+  "description": "M39 MTI acceptance fixture (labels re-lettered 23.11.2026: M1 -> A, M2 -> B, H -> E). Verified labels only. Hard: A or B scored D or E; E scored A or B; no text; CLI error. Soft (reported): A scored B, B scored A, anything scored C. watch = reported, never pass/fail. Text comes from scraped_text in data/pipeline.db; domain empty = not in the DB.",
+  "companies": [
+    {"name": "Baaske Medical GmbH & Co. KG (CARE)", "label": "A", "domain": "baaske-medical.de", "domain_source": "pipeline.db (BA11_src, M37 fixture)"},
+    {"name": "STEMA Medizintechnik GmbH", "label": "A", "domain": "stema-medizintechnik.de", "domain_source": "pipeline.db (BA11_src, M37 fixture)"},
+    {"name": "Witeg Labortechnik GmbH", "label": "A", "sector": "LAB", "domain": "witeg.de", "domain_source": "pipeline.db (BA11_src, M37 fixture)"},
+    {"name": "Bisping Medizintechnik GmbH", "label": "A", "domain": "bispingmed.de", "domain_source": "pipeline.db (ORBIS, BA6)"},
+    {"name": "Innoserv GmbH", "label": "A", "domain": "innoserv.net", "domain_source": "pipeline.db (ORBIS, BA1)"},
+    {"name": "Dr. Mach GmbH & Co. KG", "label": "B", "domain": "dr-mach.de", "domain_source": "pipeline.db (BA11_src, M37 fixture)"},
+    {"name": "provita medical gmbh & co. kg", "label": "B", "domain": "provita.de", "domain_source": "pipeline.db (BA11_src, M37 fixture)"},
+    {"name": "ACL GmbH", "label": "B", "domain": "acl.de", "domain_source": "pipeline.db (BA11_src, M37 fixture)"},
+    {"name": "Günter Bissinger Medizintechnik GmbH", "label": "B", "domain": "bissinger.com", "domain_source": "pipeline.db (BA11_src, M37 fixture)"},
+    {"name": "SCHMITZ u. Söhne GmbH & Co KG", "label": "B", "domain": "schmitz-soehne.com", "domain_source": "pipeline.db (WLW); brief names SCHMITZ u. Söhne"},
+    {"name": "Geister Medizintechnik GmbH", "label": "B", "domain": "geister.com", "domain_source": "pipeline.db (BA11_src, M37 fixture)"},
+    {"name": "Lmt Arzt- und Krankenhausbedarf GmbH & Co. KG", "label": "E", "domain": "lmt-med.de", "domain_source": "coordinator hand check 20.11.2026"},
+    {"name": "PRAXY GmbH", "label": "E", "domain": "praxy.de", "domain_source": "coordinator hand check 20.11.2026"},
+    {"name": "GIP Gesellschaft für Groß- und Einzelhandel mit Gewerbe-, Industrie- und Praxisbedarf mbH", "label": "E", "domain": "gip-handel.info", "domain_source": "coordinator hand check 20.11.2026"},
+    {"name": "Menke-Med GmbH", "label": "E", "domain": "menke-med.de", "domain_source": "coordinator hand check 20.11.2026"},
+    {"name": "CIM med GmbH", "label": "watch", "domain": "cim-med.com", "domain_source": "pipeline.db (BA11_src)"},
+    {"name": "iTD GmbH (Pfarrkirchen)", "label": "watch", "domain": "itd-cart.com", "domain_source": "pipeline.db (BA11_src); site text does not name Pfarrkirchen"},
+    {"name": "lean GmbH (Wuppertal)", "label": "watch", "domain": "lean-medical.de", "domain_source": "pipeline.db (MANUAL, BA9)"},
+    {"name": "WICON", "label": "watch", "domain": "", "domain_source": "not in pipeline.db (name, domain and text search 20.11.2026)"},
+    {"name": "Cereda", "label": "watch", "domain": "", "domain_source": "not in pipeline.db (name, domain and text search 20.11.2026)"}
+  ]
+}

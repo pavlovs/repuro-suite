@@ -1,0 +1,52 @@
+{
+  "mapping_version": "m40-map-v2",
+  "description": "M40 avenue mapping from research.db activities (no LLM). Calibrated on the ITRIS group (device sales, independent device service, IT services) plus medical IT hardware, clinic infrastructure and CDMO. v2 (review 03.12.2026): it_services_general under a switch, main_flag on every avenue carried by a main activity.",
+  "levels_counted": ["main", "secondary"],
+  "order": ["MED_IT_HW", "DEV_SERVICE", "HOSP_IT", "DEV_SALES", "CLINIC_INFRA", "CDMO", "LAB"],
+  "avenues": {
+    "MED_IT_HW": {
+      "label": "Medical IT hardware and point-of-care systems",
+      "activities": ["medical_it_hardware", "poc_carts_mounting"]
+    },
+    "DEV_SERVICE": {
+      "label": "Independent device service",
+      "activities": ["multi_vendor_device_service", "safety_checks", "reprocessing_sterilizer_validation"],
+      "secondary_only_activities": ["oem_authorised_service"]
+    },
+    "HOSP_IT": {
+      "label": "Hospital IT services and software",
+      "activities": ["hospital_it_services", "healthcare_software", "device_integration_connectivity"]
+    },
+    "DEV_SALES": {
+      "label": "Device sales (third-party devices)",
+      "activities": ["distribution_third_party_devices"]
+    },
+    "CLINIC_INFRA": {
+      "label": "Clinic infrastructure",
+      "activities": ["clinic_infrastructure"]
+    },
+    "CDMO": {
+      "label": "Contract manufacturing for medtech OEMs",
+      "activities": ["contract_manufacturing_for_oems"],
+      "activities_with_segment": [{"activity": "oem_odm_supply", "segment": "medtech_oem"}]
+    },
+    "LAB": {
+      "label": "Lab equipment or services",
+      "activities": ["lab_equipment_or_services"]
+    }
+  },
+  "conditional_activities": [
+    {
+      "activity": "it_services_general",
+      "avenue": "HOSP_IT",
+      "mode": "healthcare_customers_only",
+      "mode_values": "healthcare_customers_only | always | never",
+      "segments": ["hospital", "mvz_practice"],
+      "else_tag": "IT_GENERAL"
+    }
+  ],
+  "combo_avenues": ["MED_IT_HW", "DEV_SERVICE", "HOSP_IT", "DEV_SALES"],
+  "itris_like_min_combo": 2,
+  "primary_out_activities": ["own_brand_medical_devices", "distribution_consumables", "non_medical_business", "oem_odm_supply", "it_services_general"],
+  "primary_rule": "Primary = first avenue in 'order' carried by a main activity (every main avenue gets main_flag). Else, if a main activity is in primary_out_activities (own-brand maker, consumables trader, non-medical, OEM supply without medtech OEM customers, general IT not mapped to HOSP_IT), primary = OUT. Else primary = first avenue carried by a secondary activity (oem_authorised_service counts as secondary only). No avenue = OUT. IT_GENERAL is a tag, not an avenue."
+}

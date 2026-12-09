@@ -1,0 +1,47 @@
+{
+  "_source": "Sanovello x Repuro/0_Documents/261208_Repuro_Taxonomy.md, sections 1 and 2, version 09.12.2026 11:00. A rename after review is one edit here.",
+  "version": "v2 09.12.2026 11:00",
+  "segments": [
+    {"code": "POC", "label": "Point-of-care systems", "category": "MTI", "key": "1"},
+    {"code": "MIT", "label": "Medical IT", "category": "MTI", "key": "2"},
+    {"code": "FIT", "label": "Clinic infrastructure and fit-out", "category": "MTI", "key": "3"},
+    {"code": "DEV", "label": "Medical devices", "category": "MTI", "key": "4"},
+    {"code": "OTH", "label": "Other", "category": "Other", "key": "5"}
+  ],
+  "roles": [
+    {"code": "OEM", "label": "Manufacturer", "key": "6"},
+    {"code": "ASM", "label": "Assembler", "key": "7"},
+    {"code": "CDM", "label": "Contract manufacturer", "key": "8"},
+    {"code": "DST", "label": "Dealer, distributor", "key": "9"},
+    {"code": "SER", "label": "Service", "key": "0"}
+  ],
+  "customers": ["Hospital", "Practice", "Care home", "Rehab", "OEM", "Dealer", "Lab", "Public sector", "Industry"],
+  "_customers_extra": "Values the M40 CSV carries that section 1 does not list; kept as chips so pre-filled data is not lost. Drop or rename here after review.",
+  "customers_extra": ["Pharma", "Consumer"],
+  "prios": ["1 Platform", "2 Add-on", "3 Review", "4 Out"],
+  "_matrix": "Rows roles, columns segments; value = cell prio (section 2, as set by Roman 09.12).",
+  "matrix": {
+    "OEM": {"POC": 3, "MIT": 2, "FIT": 3, "DEV": 4, "OTH": 4},
+    "ASM": {"POC": 1, "MIT": 1, "FIT": 2, "DEV": 2, "OTH": 4},
+    "CDM": {"POC": 3, "MIT": 3, "FIT": 3, "DEV": 3, "OTH": 4},
+    "DST": {"POC": 1, "MIT": 1, "FIT": 2, "DEV": 2, "OTH": 4},
+    "SER": {"POC": 1, "MIT": 1, "FIT": 2, "DEV": 1, "OTH": 3}
+  },
+  "one_axis_missing_prio": 3,
+  "platform_min_staff": 20,
+  "_soft_flags": "Any cell with a soft flag is capped at 3 Review (section 2). The second list counts only when the row has no segment quote.",
+  "soft_flags": ["software only", "axis from secondary activity", "consumables trade"],
+  "soft_flags_without_segment_evidence": ["OEM vs ASM unconfirmed"],
+  "hard_out_reasons": ["Operator", "Homecare / B2C", "PE-owned", "Subsidiary", "Abroad", "Dental only", "Veterinary"],
+  "_v1_mapping": "v1 code -> [segment, role] for rows without M40 evidence (section 1). OTH keeps the role empty.",
+  "v1_mapping": {
+    "POC": ["POC", "DST"],
+    "ITH": ["MIT", "DST"],
+    "SER": ["DEV", "SER"],
+    "MSP": ["MIT", "SER"],
+    "DST": ["DEV", "DST"],
+    "DEV": ["DEV", "OEM"],
+    "INF": ["FIT", "DST"],
+    "OTH": ["OTH", null]
+  }
+}

@@ -1,0 +1,13 @@
+# Target funnel build (v4, 08.12.2026)
+
+Builds `3_Deals/1_Sourcing/Target funnel/261208_Repuro_Target funnel_v4.xlsx` from the ALLEX universe.
+
+- `funnel_keywords.py`: the classification keyword spec (one keyword, one code, core 2 / support 1), the rules R1 to R6 when codes compete, the non-keyword list. `python funnel_keywords.py` self-tests. Backtest 08.12.2026 on 274 hand-labelled firms with site text: hit 91%, right code 54% of all (59% of hits).
+- `funnel_engine.py`: reads pipeline.db, research.db (M40), Targets v6 (New categories, Categories, Serienbriefe, Hubspot_Export, Städte-Regionen-Matching) and the v3 funnel; classifies every firm with the precedence hand > M40 > Phase I category > MTI screen > Phase I class > keywords; sets Prio, Out reason, funnel stage (letter tracker > HubSpot > ALLEX > deals.md overrides) and the register fields; writes `funnel_v4_rows.json` and the expected KPI matrix.
+- `funnel_build_xlsx.py`: Excel COM patch of a copy of the v3 workbook (Targets to 3,400 rows, Taxonomy lists, Keywords tab, KPI ranges), verifies every KPI cell against the expected matrix, exports a PDF.
+
+Paths inside the scripts point at the session scratchpad (`SCR`); change `SCR`, `SRC` and `OUT` before a rerun. The deal overrides (`DEALS`, `DEAL_FACTS` in the engine) were read from deals.md on 08.12.2026 and must be re-read before a rerun.
+
+Update 08.12.2026 19:40: a letter stage needs evidence: the domain in the Sent sheets of `3_Deals/1_Sourcing/Briefaktion 2/260925_Repuro longlist_v3.xlsx` (Sent_BA1-7, Sent_BA8: 407 domains, copy in `sent_domains_2025.json`), or an ALLEX outreach date or status, or deals.md. The Serienbriefe sheet of Targets v6 lists BA9 and BA10 as "Letter Sent" with date 24/09/26, but those batches were never released (pipeline_AV: Freigabe Nein); they are Long list or Actionable. The builder saves `..._v4.xlsx` and `..._vMaster.xlsx`; vMaster is the single truth, working copies merge back into it.
+
+Update 08.12.2026 20:10: third evidence source for a contact stage: the e-mail outreach "Repuro Gruppe" (Flo, Roman cc) from both mailboxes, `data/input/261208_email_outreach_domains.json` and `261208_emailed_domains_BA9_BA10.json` (164 firm domains after aliases, private mailboxes and advisers removed). First mail date fills Letter sent; replies seen in the mailbox set Contact Made or later (MAIL_REPLIES in the engine); 15 emailed firms not in ALLEX were added as rows (Source "Mail outreach 2026 (not in ALLEX)", Prio 3). The KPI proposal block counts Phase II (dated 28.10.2026 or later) as Actual, the stock stands in the last column; stage 10 "Indicative offer sent" carries Strada's criterion.

@@ -61,3 +61,25 @@ Don't count path variants (10 impressum variants = 1 approach). After 3 methods 
 
 **Handelsregister company name matching requires exact-name validation.**
 LIKE-based lookups return nearest text match regardless of relevance — can return hotels for medtech domains. Always cross-check: extracted company name root should appear in domain name or industry must match. Reject mismatches rather than writing wrong data.
+
+**A second classification profile must never share selection queries with the ambulatory path.**
+M37: extending `get_records_for_enrich` to OEM D1/C silently put them in front of `run-all` / `ensure-enrich` (OpenRegister credits before review). New-profile records enter default selections only behind an explicit opt-in flag (`enrich --include-oem`), and default `filter` / `classify` selections exclude `source='BA11_src'`.
+
+**Nested `claude -p` classifier calls: neutral cwd + `--setting-sources "" --strict-mcp-config --tools "" --no-session-persistence` cut per-call time from 23-40 s to 16-19 s (haiku).**
+`--bare` is not usable (needs ANTHROPIC_API_KEY). Used in OEM mode only; the ambulatory argv is unchanged.
+
+**`claude -p` prints auth failures to stdout with exit 1 and empty stderr** ("OAuth session expired and could not be refreshed"). Before any bulk classify run, probe once: `echo hi | claude -p --model haiku`. The CLI error now carries stdout when stderr is empty (M39).
+
+**Haiku OEM classes vary run to run on borderline sites** (Witeg C in one call, D1 in another). One fixture pass is not proof of stability; Roman's hand review is the gate.
+
+**M40 research crawl: never strip `<header>` / `<nav>` blindly.** wild.at nests `<main>` inside `<header>` (broken markup); `clean_html` returned 784 chars for 15 pages. `src/research/crawl.html_to_text` prefers `<main>` and keeps a chrome element that holds most of the page.
+
+**M40 extraction: product-category activities must apply to own-brand makers too.** With prompt m40-v1 Haiku tagged Dr. Mach (OR lights) only `own_brand_medical_devices` and witeg (lab glassware) `non_medical_business`; m40-v2 says the category activity is tagged at the same level. Changing the prompt means a new `prompt_version` (resume keys on it).
+
+**M40: decode strict UTF-8 first, whatever the Content-Type charset says.** A wrong `charset=iso-8859-1` header otherwise turns valid UTF-8 into mojibake that still passes the ASCII-ratio guard.
+
+**Thesis-fit scoring (`tools/fit_score.py`, table `thesis_fit` in research.db, prompt fit-v3) needs hard rules, not just avenue definitions.** The first prompt scored a Slovenian maker, an OEM test lab, a consumables dealer and an industrial-PC reseller as 3+. Geography, healthcare-provider customers, consumables share and INF-vs-DEV makers are now explicit rules; blind-reviewer agreement rose from 74 to 79 percent overall and 92 percent on the five avenues (08.12.2026). Remaining systematic gap: software-first radiology IT scored MSP 3 (reviewer: software vendor, out).
+
+**Discovery channel (08.12.2026): Startpage via curl blocks the IP after a few hundred queries; Mojeek, Qwant, Marginalia, Gelbe Seiten are unusable via curl; Bing works only through real browser navigation** (in-page fetch() returns one canned result set for every new query). Bing barely localises German trade queries, so vary the phrasing (device class, service type, Bundesland), not the city: 156 queries gave 415 domains, 163 new after the dedupe wall.
+
+**M42: re-derive a generated prio column from the rule doc before ingesting it.** The M40 v2 CSV's `prio_v2` matched the taxonomy matrix on 4,008 rows except one rule: it never applied the "consumables trade" soft flag the doc lists (179 rows). Prio is now computed from `profiles/taxonomy_v2.json` at ingest; the CSV value is only reported against it. Also: the :8080 server holds the template and handler from its start, so a template or PATCH change needs a server restart before any browser check.

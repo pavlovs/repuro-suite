@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 from src.config import settings
-from src.config.profile import load_profile
+from src.config.profile import load_profile, resolve_profile_path
 
 
 def _run_all_stages(profile, args: argparse.Namespace) -> None:
@@ -250,9 +250,9 @@ def main() -> None:
     base_parser = argparse.ArgumentParser(add_help=False)
     base_parser.add_argument(
         "--profile",
-        type=Path,
+        type=resolve_profile_path,
         default=Path("profiles/medtech_germany.json"),
-        help="Path to industry profile JSON (default: profiles/medtech_germany.json)",
+        help="Industry profile JSON path or alias (oem, medtech) (default: profiles/medtech_germany.json)",
     )
     base_parser.add_argument(
         "--dry-run", action="store_true", help="No API calls, no file writes"
@@ -296,13 +296,113 @@ def main() -> None:
         default=None,
         help="Filter by source (e.g. MANUAL) — scrapes records without scraped_text, keeps pipeline_stage unchanged",
     )
-    subparsers.add_parser(
+    scrape_parser.add_argument(
+        "--oem-targets",
+        action="store_true",
+        help="M37: OEM target selection (no usable text, stage ingested/scrape_failed or source BA11_src, minus contacted/batched)",
+    )
+    scrape_parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="M37: parallel HTTP workers for --oem-targets (default 1; DB writes stay on the main thread)",
+    )
+    scrape_parser.add_argument(
+        "--any-stage",
+        action="store_true",
+        help="M39b (with --oem-targets): drop the stage condition, so never-contacted short-text records at any stage are fetched (stage changes only from ingested / scrape_failed)",
+    )
+    classify_parser = subparsers.add_parser(
         "classify",
         help="AI classification via Claude CLI (M6)",
         parents=[base_parser],
     )
+    classify_parser.add_argument(
+        "--model",
+        type=str,
+        default=None,
+        help="M37: Claude CLI model alias (e.g. haiku); omitted = CLI default, no --model in argv",
+    )
+    classify_parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="M37: parallel CLI calls (OEM profile only, default 1)",
+    )
+    classify_parser.add_argument(
+        "--rescan",
+        action="store_true",
+        help="M37 (OEM profile): also classify existing records with klass NULL or D (writes klass_oem only); "
+        "M39 (MTI profile, required): records with text and klass_mti NULL incl. Phase I contacted, minus declined and the live deal (writes klass_mti, mti_sector, klass_mti_reason, mti_keyword_hit only)",
+    )
+    classify_parser.add_argument(
+        "--keyword-gate",
+        action="store_true",
+        help="M39b (MTI profile): only records with a sector keyword hit go to the CLI (default: every selected record, hits passed as a hint)",
+    )
+    # M40 research fact layer (writes research.db only, never pipeline.db)
+    research_sel = argparse.ArgumentParser(add_help=False)
+    research_sel.add_argument(
+        "--domains",
+        nargs="+",
+        default=None,
+        help="M40: domains to process (space or comma separated; need not exist in pipeline.db)",
+    )
+    research_sel.add_argument(
+        "--domains-file",
+        type=Path,
+        default=None,
+        help="M40: file with one domain per line",
+    )
+    research_sel.add_argument(
+        "--workers",
+        type=int,
+        default=settings.RESEARCH_WORKERS,
+        help=f"M40: parallel domains (default {settings.RESEARCH_WORKERS})",
+    )
+    research_sel.add_argument(
+        "--refresh",
+        action="store_true",
+        help="M40: ignore resume (crawl: ok crawl < 30 days; extract: same prompt_version done)",
+    )
     subparsers.add_parser(
+        "crawl",
+        help="M40: deep website crawl into research.db",
+        parents=[base_parser, research_sel],
+    )
+    extract_parser = subparsers.add_parser(
+        "extract",
+        help="M40: Haiku fact extraction per crawled domain into research.db",
+        parents=[base_parser, research_sel],
+    )
+    extract_parser.add_argument(
+        "--model",
+        type=str,
+        default="haiku",
+        choices=list(settings.RESEARCH_EXTRACT_MODELS),
+        help="M40: Claude CLI model alias (default haiku)",
+    )
+    avenues_parser = subparsers.add_parser(
+        "avenues",
+        help="M40: deterministic avenue mapping (no LLM) into research.db",
+        parents=[base_parser],
+    )
+    avenues_parser.add_argument(
+        "--domains", nargs="+", default=None, help="M40: restrict to these domains"
+    )
+    avenues_parser.add_argument(
+        "--mapping",
+        type=Path,
+        default=settings.RESEARCH_AVENUE_MAPPING_PATH,
+        help="M40: avenue mapping JSON (default profiles/mti_avenues_v2.json, mapping m40-map-v2)",
+    )
+    enrich_parser = subparsers.add_parser(
         "enrich", help="Ownership + email enrichment (M7/M9)", parents=[base_parser]
+    )
+    enrich_parser.add_argument(
+        "--include-oem",
+        action="store_true",
+        help="M37: also enrich klass_oem D1/C records (OpenRegister credits; only after Roman's review)",
     )
     export_parser = subparsers.add_parser(
         "export", help="Generate Serienbriefe Excel output (M10)", parents=[base_parser]
@@ -491,6 +591,18 @@ def main() -> None:
         default=1,
         help="0-based column index for source (default: 1 = col B)",
     )
+    ingest_manual_parser.add_argument(
+        "--source-tag",
+        type=str,
+        default=None,
+        help="M37: raw-lead mode: insert new domains only with this source (e.g. BA11_src), klass empty, stage ingested, no briefaktion",
+    )
+    ingest_manual_parser.add_argument(
+        "--col-note",
+        type=int,
+        default=None,
+        help="M37: 0-based column index copied into manual_note (raw-lead mode only)",
+    )
     run_all_parser = subparsers.add_parser(
         "run-all", help="Full pipeline end-to-end", parents=[base_parser]
     )
@@ -540,6 +652,83 @@ def main() -> None:
         help="Destination folder (default: DB_EXPORT_DIR from .env, or data/output/)",
     )
 
+    # M41: taxonomy review sets (DISCOVERY)
+    ing_disc_parser = subparsers.add_parser(
+        "ingest-discovery",
+        help="M41: load a taxonomy review set CSV (domain, name, city, klass_taxo, prio_taxo, ...) into pipeline.db",
+        parents=[base_parser],
+    )
+    ing_disc_parser.add_argument(
+        "--file", type=Path, required=True, help="Review set CSV"
+    )
+    ing_disc_parser.add_argument(
+        "--set",
+        dest="review_set",
+        type=str,
+        default="DISCOVERY",
+        help="review_set tag (default DISCOVERY)",
+    )
+    ing_disc_parser.add_argument(
+        "--move",
+        action="store_true",
+        help="take over firms that already sit in another review set (default: skip and report them)",
+    )
+    # M42: taxonomy v2 (two axes) for the review sets
+    ing_t2_parser = subparsers.add_parser(
+        "ingest-taxo-v2",
+        help="M42: fill Segment / Role / Customer / prio_v2 of review-set rows from the M40 v2 CSV (v1 mapping as fallback)",
+        parents=[base_parser],
+    )
+    ing_t2_parser.add_argument(
+        "--csv",
+        type=Path,
+        required=True,
+        help="taxo v2 CSV (domain, segment, role, ...)",
+    )
+    ing_t2_parser.add_argument(
+        "--set",
+        dest="review_set",
+        type=str,
+        default=None,
+        help="only this review set (default: every review set)",
+    )
+    ing_vm_parser = subparsers.add_parser(
+        "ingest-vmaster",
+        help="M42: tag the Target funnel vMaster rows (CSV) as a review set, create missing firms, take their v2 values",
+        parents=[base_parser],
+    )
+    ing_vm_parser.add_argument("--csv", type=Path, required=True)
+    ing_vm_parser.add_argument(
+        "--set", dest="review_set", type=str, default="vMaster"
+    )
+    exp_rev_parser = subparsers.add_parser(
+        "export-review",
+        help="M41: export reviewed records of a review set as a long-list xlsx (funnel vMaster columns)",
+        parents=[base_parser],
+    )
+    exp_rev_parser.add_argument(
+        "--set", dest="review_set", type=str, default="DISCOVERY"
+    )
+    exp_rev_parser.add_argument(
+        "--out", type=Path, required=True, help="Output .xlsx path"
+    )
+    exp_vm_parser = subparsers.add_parser(
+        "export-vmaster",
+        help="Phase 2: export a review set in the Target funnel vMaster column format (.xlsx or .csv by suffix)",
+        parents=[base_parser],
+    )
+    exp_vm_parser.add_argument(
+        "--set", dest="review_set", type=str, default="vMaster"
+    )
+    exp_vm_parser.add_argument(
+        "--out", type=Path, required=True, help="Output .xlsx or .csv path"
+    )
+    exp_vm_parser.add_argument(
+        "--all",
+        action="store_true",
+        help="every firm of the set, not only the reviewed ones",
+    )
+
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -555,6 +744,44 @@ def main() -> None:
 
     if args.command == "export-db":
         cmd_export_db(args)
+        return
+
+    if args.command in ("crawl", "extract", "avenues"):
+        # M40: research.db only; no profile needed, pipeline.db is read (crawl selection) never written
+        log.info("research DB: %s", settings.RESEARCH_DB_PATH)
+        if args.command == "crawl":
+            from src.research.crawl import crawl_cmd
+
+            stats = crawl_cmd(
+                domains=args.domains,
+                domains_file=args.domains_file,
+                limit=args.limit,
+                workers=args.workers,
+                refresh=args.refresh,
+                dry_run=args.dry_run,
+            )
+        elif args.command == "extract":
+            from src.research.extract import extract_cmd
+
+            stats = extract_cmd(
+                model=args.model,
+                domains=args.domains,
+                domains_file=args.domains_file,
+                limit=args.limit,
+                workers=args.workers,
+                refresh=args.refresh,
+                dry_run=args.dry_run,
+            )
+            if stats.get("auth_error"):
+                sys.exit(1)
+        else:
+            from src.research.avenues import avenues_cmd
+
+            stats = avenues_cmd(
+                mapping_path=args.mapping, domains=args.domains, dry_run=args.dry_run
+            )
+        for k, v in stats.items():
+            log.info("  %-28s %s", k, v)
         return
 
     if args.command == "export-briefmarken":
@@ -631,6 +858,8 @@ def main() -> None:
             col_name=args.col_name,
             col_klass=args.col_klass,
             col_source=args.col_source,
+            source_tag=args.source_tag,
+            col_note=args.col_note,
         )
         dry = "(DRY RUN) " if args.dry_run else ""
         print(f"\nManual ingest {dry}complete")
@@ -640,6 +869,10 @@ def main() -> None:
         print(f"  Inserted (new):       {result['inserted']}")
         print(f"  Updated (existing):   {result['updated']}")
         print(f"  Skipped (no domain):  {result['skipped_no_domain']}")
+        if args.source_tag:
+            print(f"  Skipped (in DB):      {result.get('skipped_existing', 0)}")
+            print(f"  Skipped (dup in sheet): {result.get('skipped_duplicate', 0)}")
+            print(f"  New domains (insert): {result.get('would_insert', 0)}")
         print("-" * 50)
         return
 
@@ -751,6 +984,122 @@ def main() -> None:
         print("-" * 50)
         return
 
+    if args.command == "ingest-discovery":
+        from src.pipeline.review import ingest_review_set, review_counts
+
+        res = ingest_review_set(
+            args.file, review_set=args.review_set, dry_run=args.dry_run, move=args.move
+        )
+        dry = "(DRY RUN) " if args.dry_run else ""
+        print(f"\nReview set {args.review_set} ingest {dry}complete")
+        print("-" * 50)
+        print(f"  CSV rows:                 {res.total_rows}")
+        print(f"  Existing matched:         {res.existing_matched}")
+        print(f"  New created:              {res.new_created}")
+        print(
+            f"  briefaktion set:          {res.briefaktion_set}  (kept existing tag: {res.briefaktion_kept})"
+        )
+        print(f"  Taxo set (auto):          {res.taxo_set_auto}")
+        print(f"  Taxo kept (manual):       {res.taxo_kept_manual}")
+        print(
+            f"  Skipped (bad row):        {len(res.skipped_bad)} {res.skipped_bad[:5] if res.skipped_bad else ''}"
+        )
+        print(
+            f"  Skipped (in other set): {len(res.in_other_set)}  (use --move to take them over)"
+            if res.in_other_set
+            else f"  Moved from other set:     {res.moved}"
+        )
+        if not args.dry_run:
+            c = review_counts(args.review_set)
+            print(
+                f"  In set now: {c['total']}  scraped_text: {c['scraped']}  reviewed: {c['reviewed']}"
+            )
+            if c["total"] > c["scraped"]:
+                print(
+                    f"  Next: python pipeline.py scrape --source {args.review_set} --dry-run, then without --dry-run"
+                )
+        print("-" * 50)
+        return
+
+    if args.command == "ingest-taxo-v2":
+        from src.pipeline.taxonomy_v2 import ingest_taxo_v2
+
+        res = ingest_taxo_v2(args.csv, review_set=args.review_set, dry_run=args.dry_run)
+        dry = "(DRY RUN) " if args.dry_run else ""
+        print(
+            f"\nTaxonomy v2 ingest {dry}complete ({args.review_set or 'all review sets'})"
+        )
+        print("-" * 50)
+        print(f"  Rows in scope:            {res.rows_in_scope}")
+        print(f"  From CSV (m40-v2):        {res.from_csv}")
+        print(f"  From v1 mapping:          {res.from_v1}")
+        print(f"  Kept (set by roman):      {res.kept_roman}")
+        print(
+            f"  No basis (left empty):    {len(res.no_basis)} {res.no_basis[:5] if res.no_basis else ''}"
+        )
+        print(f"  Changed / unchanged:      {res.changed} / {res.unchanged}")
+        print(
+            f"  Prio differs from CSV:    {len(res.prio_differs_from_csv)}  (matrix rules of the taxonomy doc win)"
+        )
+        for line in res.prio_differs_from_csv[:10]:
+            print(f"    {line}")
+        if res.unknown_customer_values:
+            print(f"  Customer values dropped:  {res.unknown_customer_values}")
+        print("-" * 50)
+        return
+
+    if args.command == "ingest-vmaster":
+        from src.pipeline.taxonomy_v2 import ingest_vmaster
+
+        res = ingest_vmaster(args.csv, review_set=args.review_set, dry_run=args.dry_run)
+        print(
+            f"\nReview set {args.review_set} ingest {'(DRY RUN) ' if args.dry_run else ''}complete"
+        )
+        print("-" * 50)
+        print(f"  CSV rows:                 {res.csv_rows}")
+        print(
+            f"  Matched (existing):       {res.matched}  moved from: {res.moved_from}"
+        )
+        print(f"  Created (minimal):        {res.created}")
+        print(f"  Skipped v2 (set by roman):{res.kept_roman:>5}")
+        print(f"  v2 values set / unchanged:{res.v2_set:>5} / {res.unchanged}")
+        print(f"  Review decisions kept:    {res.decisions_kept}")
+        print(f"  Prio empty in CSV (matrix): {res.prio_from_matrix}")
+        print(
+            f"  Bad domains:              {len(res.bad)} {res.bad[:5] if res.bad else ''}"
+        )
+        if res.unknown_values:
+            print(f"  Unknown values (not stored): {res.unknown_values}")
+        print("-" * 50)
+        return
+
+    if args.command == "export-review":
+        from src.pipeline.review import export_review, review_rows
+
+        if args.dry_run:
+            n = len(review_rows(args.review_set))
+            print(
+                f"(DRY RUN) would export {n} reviewed {args.review_set} records to {args.out}"
+            )
+            return
+        n = export_review(args.review_set, args.out)
+        print(f"Exported {n} reviewed {args.review_set} records -> {args.out}")
+        return
+
+    if args.command == "export-vmaster":
+        from src.pipeline.review import export_vmaster, vmaster_rows
+
+        scope = "all" if args.all else "reviewed"
+        if args.dry_run:
+            n = len(vmaster_rows(args.review_set, reviewed_only=not args.all))
+            print(
+                f"(DRY RUN) would export {n} {scope} {args.review_set} records to {args.out}"
+            )
+            return
+        n = export_vmaster(args.review_set, args.out, reviewed_only=not args.all)
+        print(f"Exported {n} {scope} {args.review_set} records -> {args.out}")
+        return
+
     # All other commands require a valid profile
     profile = load_profile(args.profile)
     log.info("Loaded profile: %s (%s)", profile.name, profile.id)
@@ -758,6 +1107,37 @@ def main() -> None:
 
     if args.dry_run:
         log.info("DRY RUN — no API calls or file writes")
+
+    # M37 guard: OEM-only flags must not fall through to the ambulatory path
+    # M39: same guard for the MTI profile (classify only; no MTI scrape)
+    mode = getattr(profile.classification, "mode", None)
+    if mode not in ("oem", "mti") and (
+        getattr(args, "rescan", False)
+        or getattr(args, "oem_targets", False)
+        or (args.command == "classify" and getattr(args, "workers", 1) > 1)
+    ):
+        log.error(
+            "--rescan / --oem-targets / classify --workers need --profile oem or mti"
+        )
+        sys.exit(2)
+    if getattr(args, "any_stage", False) and not getattr(args, "oem_targets", False):
+        log.error("--any-stage needs --oem-targets")  # review L8
+        sys.exit(2)
+    if mode == "mti" and args.command != "classify":
+        # review M4: no MTI scrape, enrich (OpenRegister) or any other stage in M39
+        log.error(
+            "--profile mti supports classify only (M39 classifies existing text, no scrape / enrich)"
+        )
+        sys.exit(2)
+    if (
+        mode == "mti"
+        and args.command == "classify"
+        and not getattr(args, "rescan", False)
+    ):
+        log.error(
+            "classify --profile mti needs --rescan (the MTI selection is the rescan)"
+        )
+        sys.exit(2)
 
     dispatch = {
         "scrape-wlw": lambda: _run_scrape_wlw(profile, args),
@@ -767,13 +1147,25 @@ def main() -> None:
         "filter": lambda: __import__(
             "src.pipeline.filter", fromlist=["apply_hard_filters"]
         ).apply_hard_filters(profile=profile, dry_run=args.dry_run),
-        "scrape": lambda: __import__(
-            "src.pipeline.scrape", fromlist=["scrape_batch_cmd"]
-        ).scrape_batch_cmd(
-            profile,
-            dry_run=args.dry_run,
-            limit=args.limit,
-            source=getattr(args, "source", None),
+        "scrape": lambda: (
+            __import__(
+                "src.pipeline.scrape", fromlist=["scrape_oem_targets_cmd"]
+            ).scrape_oem_targets_cmd(
+                profile,
+                dry_run=args.dry_run,
+                limit=args.limit,
+                workers=getattr(args, "workers", 1),
+                any_stage=getattr(args, "any_stage", False),
+            )
+            if getattr(args, "oem_targets", False)
+            else __import__(
+                "src.pipeline.scrape", fromlist=["scrape_batch_cmd"]
+            ).scrape_batch_cmd(
+                profile,
+                dry_run=args.dry_run,
+                limit=args.limit,
+                source=getattr(args, "source", None),
+            )
         ),
         "classify": lambda: __import__(
             "src.pipeline.classify", fromlist=["classify_cmd"]
@@ -781,10 +1173,18 @@ def main() -> None:
             profile,
             dry_run=args.dry_run,
             limit=args.limit,
+            model=getattr(args, "model", None),
+            workers=getattr(args, "workers", 1),
+            rescan=getattr(args, "rescan", False),
+            keyword_gate=getattr(args, "keyword_gate", False),
         ),
         "enrich": lambda: __import__(
             "src.pipeline.enrich", fromlist=["enrich_cmd"]
-        ).enrich_cmd(profile, dry_run=args.dry_run),
+        ).enrich_cmd(
+            profile,
+            dry_run=args.dry_run,
+            include_oem=getattr(args, "include_oem", False),
+        ),
         "export": lambda: __import__(
             "src.pipeline.export", fromlist=["export_cmd"]
         ).export_cmd(

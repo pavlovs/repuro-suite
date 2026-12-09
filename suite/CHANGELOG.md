@@ -4,7 +4,24 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
-## v2.1.29 — 2026-07-15
+## v2.1.30 — 2026-12-09
+
+### ALLEX — Phase 2 on Fly: M39 to M42 in the image, Phase 2 master round trip
+- **M39 MTI profile** (`profiles/mti_germany.json`, `classify --profile mti`): A / B / C / E / D letters plus sectors on `klass_mti`, `mti_sector`, `klass_mti_reason`, `mti_keyword_hit`; dashboard BA-Prep MTI section and Lead-Liste MTI columns. Spec `lead-pipeline/ai/PLAN-M39.md`.
+- **M40 research fact layer** (`src/research/`, own `data/research.db`): `crawl`, `extract`, `avenues` (`profiles/mti_avenues_v2.json`), thesis fit (`tools/fit_score.py`); joined read-only into the review view. Spec `ai/PLAN-M40.md`.
+- **M41 Taxonomy review view** (Review > Taxonomy, `#taxonomy`): review sets on `company_records` (`review_set`, `klass_taxo`, `prio_taxo`, `review_decision`, `out_reason`, `review_comment`), `ingest-discovery`, one-firm card with the website beside it, keys, undo, server-side outcome rules, site proxy for sites that refuse framing, `export-review`. Was a live code patch on the Fly machine since 09.12 morning; now in the image. Spec `ai/PLAN-M41.md`.
+- **Phase 2 master round trip**: `ingest-vmaster --csv` tags the vMaster rows as set vMaster; `export-vmaster --set --out <xlsx|csv> [--all]` and `GET /api/export-vmaster?set=` ("Export to vMaster" in the Taxonomy queue head) write Roman's decisions in the Phase 2 master's columns (Domain, Name, Segment, Role, Role 2, Customer, Prio, Funnel stage, Review decision, Out reason, Comment, Set by, Set at).
+- **Fly merge**: `scripts/merge_fly_db.py --fly <pulled db> [--apply]` merges Fly's live review DB into the local Phase 1 master (Fly-newer review and v2 edits win, Fly-only activity_log rows copied; report first). Procedure in `lead-pipeline/OPERATOR_RUNBOOK.md` sections 3, 4, 4b.
+
+### ALLEX — M42: taxonomy v2 in the Taxonomy review view
+- Two axes per firm: Segment (POC, MIT, FIT, DEV, OTH) x Role (OEM, ASM, CDM, DST, SER), optional Role 2, Customer chips; prio_v2 from the Role x Segment matrix (20-staff platform rule, soft flags cap at 3 Review), recomputed on every human change unless set by hand. Config `lead-pipeline/profiles/taxonomy_v2.json`.
+- `pipeline.py ingest-taxo-v2 --csv <csv> [--set NAME] [--dry-run]`: M40 v2 CSV, v1 code mapping as fallback, rows set by Roman never overwritten.
+- Review view: keys 1-5 segment, 6-0 role, Shift+6-0 Role 2, Shift+1-4 prio; quotes, flags, cell and prio on the card; queue sorted by prio then fit; filters segment, role, prio, flag.
+- `export-review`: second sheet "Taxonomy v2" (Domain, Name, Segment, Role, Role 2, Customer, Prio, Review, Review comment, Set by).
+
+---
+
+## v2.1.29 — 2026-07-22
 
 ### Cockpit — calendar module goes live + two pre-deploy fixes
 - **Calendar module deployed** — week-grid view, Me/Team scope, connect flow.

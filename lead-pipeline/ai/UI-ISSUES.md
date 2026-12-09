@@ -22,7 +22,7 @@ Features
 - [ ] Website: Preview automatically Impressum (instead of landing page)
 - [ ] Briefvorbereitung: Please move Ansprechpartner (Brief), Anrede and Salutation to "Stammdaten"
 - [ ] For reference: You can find all classifier context in this folder: @C:\Users\flori\OneDrive - Kamu Kapital\Dokumente - Kamu Kapital\CLAUDE_REPURO\classifier.
-- [x] Kategorie: Please categorize every company in the Batch section by default to "Prio 1". Once we change the Priorität to "Prio 2" or "Duplicate" it should automaticelly disappear in the Batch section and be stored in the database → **resolved 2026-05-27**: Prio 2 records hidden from Review queue (already) + Lead-Liste (new toggle "Prio 2 anzeigen", off by default). Prio 2 records remain in DB, visible when filter toggled on.
+- [x] Kategorie: Please categorize every company in the Batch section by default to "Prio 1". Once we change the Priorität to "Prio 2" or "Duplicate" it should automaticelly disappear in the Batch section and be stored in the database → **resolved 2026-05-27**: Prio 2 records hidden from Review queue (already) + Lead-Liste (new toggle "Prio 2 anzeigen", off by default). Prio 2 records remain in DB, visible when filter toggled on. → **2026-09-22**: Lead-Liste toggle replaced by the filter toolbar (Prio/Batch/Klass/Region/MA); Review queue unchanged.
 - [x] Briefvorbereitung Kompliment-Logik + Defaults → **M34 delivered** (incrementally across M16–M32; verified 2026-06-29). Prompt cascade, about-page scraping, category defaults, compliment_guide.md updated with Flo's verbatim cascade.
 
 ---
@@ -67,6 +67,15 @@ Features
 ---
 
 ## Resolved (commit refs for traceability)
+
+### 2026-09-23
+- [x] **Filter-Grund / Ownership editable in the Lead-Liste** (RD, Roman 2026-09-23 "why not editable?!"): both were `readonly` since the 2026-05-04 column set AND missing from the server's `_WRITEBACK_FIELDS`, so no UI could have saved them. Now text areas with blur-save; `filter_reason` + `ownership_reason` added to the whitelist. Caveat: `filter`/`enrich` re-runs overwrite them. Verified 2026-09-23 headless (values match records, blur sends the PATCH with the field, request intercepted so no real record was written); whitelist test added.
+
+### 2026-09-22
+- [x] **Lead-Liste filter toolbar** (RD, Roman 2026-09-22): "Prio 2 anzeigen" toggle replaced by multi-select filters (same button + checkbox popover as the queue filter): Batch / Prio (incl. "Prio 2 (alle)" + "(leer)") / Klass / Region with facet counts (each list counts what the OTHER filters + search + MA leave over, so Batch = BA9 makes the Prio list sum to the BA9 total; zero-count options hidden unless ticked) and a search box for long lists, MA von/bis, "Filter zurücksetzen"; OR within a field, AND across fields; selection persists per browser. Roman's v1 feedback: single-select was "pretty stupid" with that many Prio 2 classes → multi-select same day. Verified 2026-09-22 headless (Playwright, 36 checks, counts tie to pipeline.db at run time); Chrome extension was not connected.
+- [x] **Duplicate in row prio select** (T008): `Duplicate` added to the Lead-Liste prio options. Verified 2026-09-22 headless.
+- [x] **Lead-Liste columns** (RD, Roman 2026-09-22): Rechtsform (empty/junk for all but 66 rows) and Reklassifiz. (duplicates Filter-Grund) removed; Name input sized to its text (column grows with the longest name, min 300px) and the row Prio select 130px min so "Prio 2 (other)" is never cut. Verified 2026-09-22 headless (no clipped name on a 100-row page, no horizontal page scroll).
+- [x] **Lead-Liste website shortcut** (RD, Roman 2026-09-22): "↗" after the name opens https://<domain> in a new tab (Roman: a shortcut, not a column). Verified 2026-09-22 headless (link per row, new tab, no clipping).
 
 ### 2026-05-11
 - [x] **Freigabe validation** — button disabled when Pflichtfelder missing (detail view + Lead-Liste checkbox); confirm-bypass removed; tooltip shows missing fields. 2026-05-11.

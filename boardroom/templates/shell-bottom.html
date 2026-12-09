@@ -21,7 +21,7 @@ function go(id){var el=document.getElementById(id);if(el)el.scrollIntoView({beha
 document.querySelectorAll('[data-go]').forEach(function(b){
   b.addEventListener('click',function(){go(this.getAttribute('data-go'));});
 });
-var acts=['act1','act2','act3','act4'];
+var acts=['act1','act3','act2','act4'];
 function syncAgenda(){
   var pos=window.scrollY+150,cur='act1';
   acts.forEach(function(a){var e=document.getElementById(a);if(e&&e.offsetTop<=pos)cur=a;});

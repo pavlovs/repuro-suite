@@ -1,0 +1,237 @@
+{
+  "description": "M40 calibration labels from desk research (expected primary avenue, and other avenues the company also carries). primary lists every value that counts as a primary hit.",
+  "mapping_version": "m40-map-v2",
+  "labels": [
+    {
+      "domain": "itris.ch",
+      "primary": [
+        "HOSP_IT"
+      ],
+      "also": []
+    },
+    {
+      "domain": "itris-medical.ch",
+      "primary": [
+        "DEV_SALES"
+      ],
+      "also": []
+    },
+    {
+      "domain": "hospitec.ch",
+      "primary": [
+        "DEV_SERVICE"
+      ],
+      "also": []
+    },
+    {
+      "domain": "itris.de",
+      "primary": [
+        "HOSP_IT"
+      ],
+      "also": []
+    },
+    {
+      "domain": "baaske-medical.de",
+      "primary": [
+        "MED_IT_HW"
+      ],
+      "also": [
+        "CDMO"
+      ]
+    },
+    {
+      "domain": "acl.de",
+      "primary": [
+        "MED_IT_HW"
+      ],
+      "also": [
+        "CDMO"
+      ]
+    },
+    {
+      "domain": "hermed.de",
+      "primary": [
+        "DEV_SERVICE"
+      ],
+      "also": []
+    },
+    {
+      "domain": "tec4life.at",
+      "primary": [
+        "DEV_SERVICE"
+      ],
+      "also": [
+        "DEV_SALES"
+      ]
+    },
+    {
+      "domain": "promedia-med.de",
+      "primary": [
+        "DEV_SALES"
+      ],
+      "also": [
+        "DEV_SERVICE"
+      ]
+    },
+    {
+      "domain": "innoserv.net",
+      "primary": [
+        "DEV_SERVICE"
+      ],
+      "also": []
+    },
+    {
+      "domain": "crs-medical.com",
+      "primary": [
+        "DEV_SERVICE"
+      ],
+      "also": [
+        "DEV_SALES"
+      ]
+    },
+    {
+      "domain": "mides.com",
+      "primary": [
+        "DEV_SERVICE"
+      ],
+      "also": []
+    },
+    {
+      "domain": "dehas.de",
+      "primary": [
+        "CDMO"
+      ],
+      "also": []
+    },
+    {
+      "domain": "pfau-med.de",
+      "primary": [
+        "CDMO"
+      ],
+      "also": []
+    },
+    {
+      "domain": "wild.at",
+      "primary": [
+        "CDMO"
+      ],
+      "also": []
+    },
+    {
+      "domain": "provita.de",
+      "primary": [
+        "MED_IT_HW"
+      ],
+      "also": [
+        "CLINIC_INFRA"
+      ]
+    },
+    {
+      "domain": "geister.com",
+      "primary": [
+        "OUT"
+      ],
+      "also": [],
+      "note": "own-brand instrument maker"
+    },
+    {
+      "domain": "stema-medizintechnik.de",
+      "primary": [
+        "OUT"
+      ],
+      "also": []
+    },
+    {
+      "domain": "bispingmed.de",
+      "primary": [
+        "DEV_SALES"
+      ],
+      "also": [],
+      "note": "relabelled 03.12.2026 from OUT: site says it took over sales and customer service for Kimal GmbH in Germany"
+    },
+    {
+      "domain": "witeg.de",
+      "primary": [
+        "LAB"
+      ],
+      "also": []
+    },
+    {
+      "domain": "medizinio.de",
+      "primary": [
+        "DEV_SALES"
+      ],
+      "also": []
+    },
+    {
+      "domain": "ondal.de",
+      "primary": [
+        "CLINIC_INFRA"
+      ],
+      "also": [
+        "CDMO"
+      ]
+    },
+    {
+      "domain": "cim-med.com",
+      "primary": [
+        "MED_IT_HW"
+      ],
+      "also": []
+    },
+    {
+      "domain": "lmt-med.de",
+      "primary": [
+        "OUT",
+        "DEV_SALES"
+      ],
+      "also": [],
+      "note": "consumables trader; OUT or DEV_SALES both count as primary hit"
+    },
+    {
+      "domain": "sunlife-online.de",
+      "primary": [
+        "OUT"
+      ],
+      "also": []
+    },
+    {
+      "domain": "strama-mps.de",
+      "primary": [
+        "OUT"
+      ],
+      "also": []
+    },
+    {
+      "domain": "x-tention.com",
+      "primary": [
+        "HOSP_IT"
+      ],
+      "also": []
+    },
+    {
+      "domain": "cereda-systems.de",
+      "primary": [
+        "CLINIC_INFRA"
+      ],
+      "also": []
+    },
+    {
+      "domain": "meierhofer.com",
+      "primary": [
+        "HOSP_IT"
+      ],
+      "also": [],
+      "note": "replaces meierhofer.de (parked registrar page) 03.12.2026; meierhofer.com impressum: Meierhofer AG, Einsteinring 30, 85609 Aschheim (east of Munich), hospital software"
+    },
+    {
+      "domain": "dr-mach.de",
+      "primary": [
+        "CLINIC_INFRA"
+      ],
+      "also": [
+        "CDMO"
+      ]
+    }
+  ]
+}

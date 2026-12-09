@@ -57,6 +57,33 @@ SOURCE_EXCEL = DATA_INPUT_DIR / "260319_Repuro_Medtech_Targets_v3_claude.xlsx"
 # Override via .env PIPELINE_DB_PATH for shared OneDrive setups (DBs stay local)
 PIPELINE_DB_PATH = Path(_os.getenv("PIPELINE_DB_PATH", str(DATA_DIR / "pipeline.db")))
 
+# M40 research fact layer: deep crawl pages, Haiku profiles, activities, avenues.
+# Separate DB on purpose; M40 never writes pipeline.db. Override via .env RESEARCH_DB_PATH.
+RESEARCH_DB_PATH = Path(_os.getenv("RESEARCH_DB_PATH", str(DATA_DIR / "research.db")))
+RESEARCH_USER_AGENT: str = "Mozilla/5.0 (compatible; RepuroResearchBot/1.0)"
+RESEARCH_TIMEOUT_SEC: float = 15.0
+RESEARCH_DELAY_MIN_SEC: float = 0.5
+RESEARCH_DELAY_MAX_SEC: float = 1.0
+RESEARCH_WORKERS: int = 8
+RESEARCH_MAX_PAGES: int = 15
+RESEARCH_PAGE_MAX_CHARS: int = 20_000
+RESEARCH_DOMAIN_MAX_CHARS: int = 120_000
+RESEARCH_RECRAWL_DAYS: int = 30
+RESEARCH_EXTRACT_MAX_CHARS: int = 24_000
+RESEARCH_EXTRACT_IMPRESSUM_MAX_CHARS: int = 1_500
+RESEARCH_EXTRACT_TIMEOUT_SEC: int = 180
+RESEARCH_EXTRACT_MODELS: tuple[str, ...] = ("haiku", "sonnet")
+# v1 = pilot baseline 03.12.2026; v2 adds the product-category and medtech_oem rules; v3 (review
+# 03.12.2026) restricts contract manufacturing to medical customers and adds it_services_general;
+# v4 restricts oem_authorised_service to medical device manufacturers
+RESEARCH_PROMPT_VERSION: str = "m40-v4"
+
+# M41: CI token source for the dashboard (only the :root token blocks are injected; missing on Fly -> ALLEX tokens)
+REPURO_CI_CSS_PATH = Path(
+    _os.getenv("REPURO_CI_CSS_PATH", str(Path(__file__).resolve().parents[3] / "context" / "repuro-ci.css"))
+)
+RESEARCH_AVENUE_MAPPING_PATH = PROFILES_DIR / "mti_avenues_v2.json"
+
 # Handelsregister (offeneregister.de export) — full local DB for M7 GF lookup
 HANDELSREGISTER_DB_PATH = Path(
     _os.getenv("HANDELSREGISTER_DB_PATH", str(DATA_DIR / "handelsregister.db"))

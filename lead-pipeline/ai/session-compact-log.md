@@ -1,3 +1,782 @@
+## Compact: 2026-12-08 23:48
+Dir: C:\OneDrive\OneDrive - Repuro GmbH\Dokumente - Kamu Kapital\CLAUDE_REPURO\lead-pipeline
+Branch: dev
+Last commits:
+739e558 content(boardroom): 03/12 CARE tile states the multiple effect (4.9x to 5.2x at flat earnings)
+953071a content(boardroom): 03/12 fold Roman's inline edits (team, Strada support, CARE DD timing) into templates
+4f2d314 content(boardroom): investor view 03/12/2026 rework, 4 MTI sections, ITRIS card, no sweep counts
+05cbf49 content(boardroom): 03/12 longlist framing, ITRIS facts, no Ondal/Asker
+2d6c154 content(boardroom): 03/12 CARE price wording, targets reach-out, no negative framing
+Uncommitted:
+M ../.gitignore
+ M ../boardroom/CLAUDE.md
+ M ../boardroom/SPEC-investor-split.md
+ M ../boardroom/src/api.py
+ M ../boardroom/templates/deals/cat.html
+ M ../boardroom/templates/deals/fox.html
+ M ../boardroom/templates/deals/mantis.html
+ M ../cockpit/CLAUDE.md
+ M ../cockpit/REMOTE-API.md
+ M ../dealroom/ISSUES.md
+ M ../dealroom/ai/ROADMAP.md
+ M ../dealroom/tools/negotiate_ops.py
+ M ../dealroom/tools/test_negotiate_ops.py
+ M ../dealroom/v2/migrate_v1.py
+ M ../dealroom/v2/repo.py
+ M ../dealroom/v2/templates/shell-top.html
+ M ../dealroom/v2/tests/test_m2.py
+ M ../dealroom/v2/ui_portfolio.py
+ M ai/ARCHITECTURE.md
+ M ai/DESIGN.md
+ M ai/LEARNINGS.md
+ M ai/ROADMAP.md
+ M ai/session-compact-log.md
+ M pipeline.py
+ M profiles/oem_germany.json
+ M scripts/ba9_fill_employees.py
+ M scripts/push_excel_state_to_fly.sh
+ M src/config/profile.py
+ M src/config/settings.py
+ M src/pipeline/classify.py
+ M src/pipeline/dashboard.py
+ M src/pipeline/db.py
+ M src/pipeline/scrape.py
+ M src/pipeline/templates/dashboard_v2.html
+ M ../suite/Caddyfile
+ M ../suite/Dockerfile
+ M ../suite/MODULES.md
+ M ../suite/static/index.html
+ M ../suite/supervisord.conf
+?? ../boardroom/ai/.review_tmp/t-575-diff.md
+?? ../boardroom/ai/.review_tmp/t-575-evidence.md
+?? ../boardroom/ai/golden-updates.md
+?? ../boardroom/ai/inline-edits-backup-2026-07-02.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-15.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-22.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-29.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-26.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-27.json
+?? ../boardroom/ai/inline-edits-backup-2026-11-18.json
+?? ../boardroom/ai/inline-edits-backup-2026-12-03.json
+?? ../boardroom/ai/inline-edits-backup-2026-12-03b.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-19.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-20_prestrip.json
+?? ../boardroom/ai/tmp-assembled-review.html
+?? ../boardroom/ai/tmp-comment-update.diff
+?? ../boardroom/ai/update-2026-11-18_ANSWERKEY.md
+?? ../boardroom/ai/update-2026-12-03_ANSWERKEY.md
+?? ../boardroom/ai/update-investor-v2-lessons.md
+?? ../boardroom/ai/update-notes-2026-11-18.md
+?? ../boardroom/ai/update-notes-2026-11-25.md
+?? ../boardroom/ai/update-notes-2026-12-03.md
+?? ../boardroom/review/backup-2026-07-02-index.html
+?? ../boardroom/src/sanitize.py
+?? ../boardroom/static/index.html.pre-v15.bak
+?? ../boardroom/tests/test_sanitize.py
+?? ../boardroom/tools/assemble_local.py
+?? ../boardroom/tools/avenue_funnel.py
+?? ../boardroom/tools/box_clear_rows.py
+?? ../boardroom/tools/box_clear_verify.py
+?? ../boardroom/tools/number_ledger_check.py
+?? ../boardroom/tools/update_checks.py
+?? ../boardroom/tools/view_text.py
+?? ../cockpit/ai/DEAL-STREAM-TEMPLATE.md
+?? ../cockpit/ai/t-420-agentic-workflow-ranking.md
+?? ../cockpit/ai/tmp-review-repro/
+?? ../dealroom/ai/SPEC-READINESS-FLAGS.md
+?? ../dealroom/data/archive/
+?? ../dealroom/state/
+?? ../dealroom/tools/contamination_check.py
+?? ../dealroom/tools/dd_item.py
+?? ../dealroom/tools/deal_state_pack.py
+?? ../dealroom/tools/insert_docx_answers.py
+?? ../dealroom/tools/mantis/CDD_TEST_PROTOCOL.md
+?? ../dealroom/tools/spa_anlagen_mantis/
+?? ../dealroom/v2/tests/test_v21_ic.py
+?? ../dealroom/v2/tests/test_v21_technical.py
+?? ../dealroom/v21/
+?? ../demand/SPEC-v3.md
+?? OPERATOR_RUNBOOK.md
+?? ai/CHARGE-9-SCOPE.md
+?? ai/OPENREGISTER-SCREEN-2026-09.md
+?? ai/PLAN-M39.md
+?? ai/PLAN-M40.md
+?? ai/PLAN-M41.md
+?? ai/t-152-evidence.md
+?? profiles/mti_avenues_v1.json
+?? profiles/mti_avenues_v2.json
+?? profiles/mti_germany.json
+?? scripts/build_ba10_payload.py
+?? scripts/build_ba9_out_excluded.py
+?? scripts/clear_yesspharma_gf.py
+?? scripts/fill_batch_owners.py
+?? scripts/ingest_batch_payload.py
+?? scripts/m39_fixture_check.py
+?? scripts/m39_tag_review.py
+?? scripts/m40_calibration_check.py
+?? scripts/push_batch_payload_to_fly.py
+?? scripts/push_batch_payload_to_fly.sh
+?? src/pipeline/review.py
+?? src/research/
+?? tests/fixtures/m40_calibration.json
+?? tests/fixtures/m40_pilot_domains.txt
+?? tests/fixtures/mti_fixture.json
+?? tests/test_m39_mti.py
+?? tests/test_m40_research.py
+?? tests/test_m40_review.py
+?? tests/test_m41_review.py
+?? tools/
+?? ../suite/ISSUES-M1tron-2.md
+?? ../suite/ISSUES-M1tron.md
+
+---
+
+## Compact: 2026-12-08 22:45
+Dir: C:\OneDrive\OneDrive - Repuro GmbH\Dokumente - Kamu Kapital\CLAUDE_REPURO\lead-pipeline
+Branch: dev
+Last commits:
+739e558 content(boardroom): 03/12 CARE tile states the multiple effect (4.9x to 5.2x at flat earnings)
+953071a content(boardroom): 03/12 fold Roman's inline edits (team, Strada support, CARE DD timing) into templates
+4f2d314 content(boardroom): investor view 03/12/2026 rework, 4 MTI sections, ITRIS card, no sweep counts
+05cbf49 content(boardroom): 03/12 longlist framing, ITRIS facts, no Ondal/Asker
+2d6c154 content(boardroom): 03/12 CARE price wording, targets reach-out, no negative framing
+Uncommitted:
+M ../.gitignore
+ M ../boardroom/CLAUDE.md
+ M ../boardroom/SPEC-investor-split.md
+ M ../boardroom/src/api.py
+ M ../boardroom/templates/deals/cat.html
+ M ../boardroom/templates/deals/fox.html
+ M ../boardroom/templates/deals/mantis.html
+ M ../cockpit/CLAUDE.md
+ M ../cockpit/REMOTE-API.md
+ M ../dealroom/ISSUES.md
+ M ../dealroom/ai/ROADMAP.md
+ M ../dealroom/tools/negotiate_ops.py
+ M ../dealroom/tools/test_negotiate_ops.py
+ M ../dealroom/v2/migrate_v1.py
+ M ../dealroom/v2/repo.py
+ M ../dealroom/v2/templates/shell-top.html
+ M ../dealroom/v2/tests/test_m2.py
+ M ../dealroom/v2/ui_portfolio.py
+ M ai/ARCHITECTURE.md
+ M ai/DESIGN.md
+ M ai/LEARNINGS.md
+ M ai/ROADMAP.md
+ M ai/session-compact-log.md
+ M pipeline.py
+ M profiles/oem_germany.json
+ M scripts/ba9_fill_employees.py
+ M scripts/push_excel_state_to_fly.sh
+ M src/config/profile.py
+ M src/config/settings.py
+ M src/pipeline/classify.py
+ M src/pipeline/dashboard.py
+ M src/pipeline/db.py
+ M src/pipeline/scrape.py
+ M src/pipeline/templates/dashboard_v2.html
+ M ../suite/Caddyfile
+ M ../suite/Dockerfile
+ M ../suite/MODULES.md
+ M ../suite/static/index.html
+ M ../suite/supervisord.conf
+?? ../boardroom/ai/.review_tmp/t-575-diff.md
+?? ../boardroom/ai/.review_tmp/t-575-evidence.md
+?? ../boardroom/ai/golden-updates.md
+?? ../boardroom/ai/inline-edits-backup-2026-07-02.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-15.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-22.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-29.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-26.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-27.json
+?? ../boardroom/ai/inline-edits-backup-2026-11-18.json
+?? ../boardroom/ai/inline-edits-backup-2026-12-03.json
+?? ../boardroom/ai/inline-edits-backup-2026-12-03b.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-19.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-20_prestrip.json
+?? ../boardroom/ai/tmp-assembled-review.html
+?? ../boardroom/ai/tmp-comment-update.diff
+?? ../boardroom/ai/update-2026-11-18_ANSWERKEY.md
+?? ../boardroom/ai/update-2026-12-03_ANSWERKEY.md
+?? ../boardroom/ai/update-investor-v2-lessons.md
+?? ../boardroom/ai/update-notes-2026-11-18.md
+?? ../boardroom/ai/update-notes-2026-11-25.md
+?? ../boardroom/ai/update-notes-2026-12-03.md
+?? ../boardroom/review/backup-2026-07-02-index.html
+?? ../boardroom/src/sanitize.py
+?? ../boardroom/static/index.html.pre-v15.bak
+?? ../boardroom/tests/test_sanitize.py
+?? ../boardroom/tools/assemble_local.py
+?? ../boardroom/tools/avenue_funnel.py
+?? ../boardroom/tools/box_clear_rows.py
+?? ../boardroom/tools/box_clear_verify.py
+?? ../boardroom/tools/number_ledger_check.py
+?? ../boardroom/tools/update_checks.py
+?? ../boardroom/tools/view_text.py
+?? ../cockpit/ai/DEAL-STREAM-TEMPLATE.md
+?? ../cockpit/ai/t-420-agentic-workflow-ranking.md
+?? ../cockpit/ai/tmp-review-repro/
+?? ../dealroom/ai/SPEC-READINESS-FLAGS.md
+?? ../dealroom/data/archive/
+?? ../dealroom/state/
+?? ../dealroom/tools/contamination_check.py
+?? ../dealroom/tools/dd_item.py
+?? ../dealroom/tools/deal_state_pack.py
+?? ../dealroom/tools/insert_docx_answers.py
+?? ../dealroom/tools/mantis/CDD_TEST_PROTOCOL.md
+?? ../dealroom/tools/spa_anlagen_mantis/
+?? ../dealroom/v2/tests/test_v21_ic.py
+?? ../dealroom/v2/tests/test_v21_technical.py
+?? ../dealroom/v21/
+?? ../demand/SPEC-v3.md
+?? OPERATOR_RUNBOOK.md
+?? ai/CHARGE-9-SCOPE.md
+?? ai/OPENREGISTER-SCREEN-2026-09.md
+?? ai/PLAN-M39.md
+?? ai/PLAN-M40.md
+?? ai/t-152-evidence.md
+?? profiles/mti_avenues_v1.json
+?? profiles/mti_avenues_v2.json
+?? profiles/mti_germany.json
+?? scripts/build_ba10_payload.py
+?? scripts/build_ba9_out_excluded.py
+?? scripts/clear_yesspharma_gf.py
+?? scripts/fill_batch_owners.py
+?? scripts/ingest_batch_payload.py
+?? scripts/m39_fixture_check.py
+?? scripts/m39_tag_review.py
+?? scripts/m40_calibration_check.py
+?? scripts/push_batch_payload_to_fly.py
+?? scripts/push_batch_payload_to_fly.sh
+?? src/pipeline/review.py
+?? src/research/
+?? tests/fixtures/m40_calibration.json
+?? tests/fixtures/m40_pilot_domains.txt
+?? tests/fixtures/mti_fixture.json
+?? tests/test_m39_mti.py
+?? tests/test_m40_research.py
+?? tests/test_m40_review.py
+?? tests/test_m41_review.py
+?? tools/
+?? ../suite/ISSUES-M1tron-2.md
+?? ../suite/ISSUES-M1tron.md
+
+---
+
+## Compact: 2026-12-08 21:02
+Dir: C:\OneDrive\OneDrive - Repuro GmbH\Dokumente - Kamu Kapital\CLAUDE_REPURO\lead-pipeline
+Branch: dev
+Last commits:
+739e558 content(boardroom): 03/12 CARE tile states the multiple effect (4.9x to 5.2x at flat earnings)
+953071a content(boardroom): 03/12 fold Roman's inline edits (team, Strada support, CARE DD timing) into templates
+4f2d314 content(boardroom): investor view 03/12/2026 rework, 4 MTI sections, ITRIS card, no sweep counts
+05cbf49 content(boardroom): 03/12 longlist framing, ITRIS facts, no Ondal/Asker
+2d6c154 content(boardroom): 03/12 CARE price wording, targets reach-out, no negative framing
+Uncommitted:
+M ../.gitignore
+ M ../boardroom/CLAUDE.md
+ M ../boardroom/SPEC-investor-split.md
+ M ../boardroom/src/api.py
+ M ../boardroom/templates/deals/cat.html
+ M ../boardroom/templates/deals/fox.html
+ M ../boardroom/templates/deals/mantis.html
+ M ../cockpit/CLAUDE.md
+ M ../cockpit/REMOTE-API.md
+ M ../dealroom/ISSUES.md
+ M ../dealroom/ai/ROADMAP.md
+ M ../dealroom/tools/negotiate_ops.py
+ M ../dealroom/tools/test_negotiate_ops.py
+ M ../dealroom/v2/migrate_v1.py
+ M ../dealroom/v2/repo.py
+ M ../dealroom/v2/templates/shell-top.html
+ M ../dealroom/v2/tests/test_m2.py
+ M ../dealroom/v2/ui_portfolio.py
+ M ai/ARCHITECTURE.md
+ M ai/DESIGN.md
+ M ai/LEARNINGS.md
+ M ai/ROADMAP.md
+ M ai/session-compact-log.md
+ M pipeline.py
+ M profiles/oem_germany.json
+ M scripts/ba9_fill_employees.py
+ M scripts/push_excel_state_to_fly.sh
+ M src/config/profile.py
+ M src/config/settings.py
+ M src/pipeline/classify.py
+ M src/pipeline/dashboard.py
+ M src/pipeline/db.py
+ M src/pipeline/scrape.py
+ M src/pipeline/templates/dashboard_v2.html
+ M ../suite/Caddyfile
+ M ../suite/Dockerfile
+ M ../suite/MODULES.md
+ M ../suite/static/index.html
+ M ../suite/supervisord.conf
+?? ../boardroom/ai/.review_tmp/t-575-diff.md
+?? ../boardroom/ai/.review_tmp/t-575-evidence.md
+?? ../boardroom/ai/golden-updates.md
+?? ../boardroom/ai/inline-edits-backup-2026-07-02.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-15.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-22.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-29.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-26.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-27.json
+?? ../boardroom/ai/inline-edits-backup-2026-11-18.json
+?? ../boardroom/ai/inline-edits-backup-2026-12-03.json
+?? ../boardroom/ai/inline-edits-backup-2026-12-03b.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-19.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-20_prestrip.json
+?? ../boardroom/ai/tmp-assembled-review.html
+?? ../boardroom/ai/tmp-comment-update.diff
+?? ../boardroom/ai/update-2026-11-18_ANSWERKEY.md
+?? ../boardroom/ai/update-2026-12-03_ANSWERKEY.md
+?? ../boardroom/ai/update-investor-v2-lessons.md
+?? ../boardroom/ai/update-notes-2026-11-18.md
+?? ../boardroom/ai/update-notes-2026-11-25.md
+?? ../boardroom/ai/update-notes-2026-12-03.md
+?? ../boardroom/review/backup-2026-07-02-index.html
+?? ../boardroom/src/sanitize.py
+?? ../boardroom/static/index.html.pre-v15.bak
+?? ../boardroom/tests/test_sanitize.py
+?? ../boardroom/tools/assemble_local.py
+?? ../boardroom/tools/avenue_funnel.py
+?? ../boardroom/tools/box_clear_rows.py
+?? ../boardroom/tools/box_clear_verify.py
+?? ../boardroom/tools/number_ledger_check.py
+?? ../boardroom/tools/update_checks.py
+?? ../boardroom/tools/view_text.py
+?? ../cockpit/ai/DEAL-STREAM-TEMPLATE.md
+?? ../cockpit/ai/t-420-agentic-workflow-ranking.md
+?? ../cockpit/ai/tmp-review-repro/
+?? ../dealroom/ai/SPEC-READINESS-FLAGS.md
+?? ../dealroom/data/archive/
+?? ../dealroom/state/
+?? ../dealroom/tools/contamination_check.py
+?? ../dealroom/tools/dd_item.py
+?? ../dealroom/tools/deal_state_pack.py
+?? ../dealroom/tools/insert_docx_answers.py
+?? ../dealroom/tools/mantis/CDD_TEST_PROTOCOL.md
+?? ../dealroom/tools/spa_anlagen_mantis/
+?? ../dealroom/v2/tests/test_v21_ic.py
+?? ../dealroom/v2/tests/test_v21_technical.py
+?? ../dealroom/v21/
+?? ../demand/SPEC-v3.md
+?? OPERATOR_RUNBOOK.md
+?? ai/CHARGE-9-SCOPE.md
+?? ai/OPENREGISTER-SCREEN-2026-09.md
+?? ai/PLAN-M39.md
+?? ai/PLAN-M40.md
+?? ai/t-152-evidence.md
+?? profiles/mti_avenues_v1.json
+?? profiles/mti_avenues_v2.json
+?? profiles/mti_germany.json
+?? scripts/build_ba10_payload.py
+?? scripts/build_ba9_out_excluded.py
+?? scripts/clear_yesspharma_gf.py
+?? scripts/fill_batch_owners.py
+?? scripts/ingest_batch_payload.py
+?? scripts/m39_fixture_check.py
+?? scripts/m39_tag_review.py
+?? scripts/m40_calibration_check.py
+?? scripts/push_batch_payload_to_fly.py
+?? scripts/push_batch_payload_to_fly.sh
+?? src/pipeline/review.py
+?? src/research/
+?? tests/fixtures/m40_calibration.json
+?? tests/fixtures/m40_pilot_domains.txt
+?? tests/fixtures/mti_fixture.json
+?? tests/test_m39_mti.py
+?? tests/test_m40_research.py
+?? tests/test_m40_review.py
+?? tools/
+?? ../suite/ISSUES-M1tron-2.md
+?? ../suite/ISSUES-M1tron.md
+
+---
+
+## Compact: 2026-11-17 18:31
+Dir: C:\Users\X1\Documents\OneDrive - Kamu Kapital\Dokumente - Kamu Kapital\CLAUDE_REPURO\lead-pipeline
+Branch: dev
+Last commits:
+1d4b8ab feat(M37): OEM profile D1/D2, rescan, BA11
+c0af9d0 feat(allex): Filter-Grund and Ownership editable in the Lead-Liste
+abfb649 fix(allex): hotfix restart matches only the ALLEX dashboard process (the --serve match also killed DEALROOM twice on 2026-09-22)
+c246eb8 perf(allex): dashboard payload without raw website text and null fields (9,1 -> 2,8 MB, -70%)
+35af0bb fix(allex): hotfix script restart matches only the --serve process, not its own command line; tracker entries for the website shortcut
+Uncommitted:
+M ../boardroom/src/api.py
+ M ../boardroom/templates/deals/_overview.html
+ M ../boardroom/templates/deals/mouse.html
+ M ../boardroom/templates/sections/act1-thisweek.html
+ M ../boardroom/templates/sections/act2-shell.html
+ M ../boardroom/templates/sections/act3-pipeline.html
+ M ../boardroom/templates/sections/act4-timeline.html
+ M ../boardroom/templates/shell-bottom.html
+ M ../boardroom/templates/shell-top.html
+ M ../boardroom/tests/test_slot_visibility.py
+ M ../cockpit/CLAUDE.md
+ M ../cockpit/REMOTE-API.md
+ M ../dealroom/ISSUES.md
+ M ../dealroom/ai/ROADMAP.md
+ M ../dealroom/tools/negotiate_ops.py
+ M ../dealroom/tools/test_negotiate_ops.py
+ M ../dealroom/v2/migrate_v1.py
+ M ../dealroom/v2/repo.py
+ M ../dealroom/v2/templates/shell-top.html
+ M ../dealroom/v2/tests/test_m2.py
+ M ../dealroom/v2/ui_portfolio.py
+ M ai/session-compact-log.md
+ M scripts/ba9_fill_employees.py
+ M scripts/push_excel_state_to_fly.sh
+ M ../suite/static/index.html
+?? ../boardroom/ai/.review_tmp/t-575-diff.md
+?? ../boardroom/ai/.review_tmp/t-575-evidence.md
+?? ../boardroom/ai/inline-edits-backup-2026-07-02.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-15.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-22.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-29.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-26.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-27.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-19.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-20_prestrip.json
+?? ../boardroom/ai/tmp-assembled-review.html
+?? ../boardroom/ai/tmp-comment-update.diff
+?? ../boardroom/ai/update-2026-11-18_ANSWERKEY.md
+?? ../boardroom/ai/update-notes-2026-11-18.md
+?? ../boardroom/review/backup-2026-07-02-index.html
+?? ../boardroom/src/sanitize.py
+?? ../boardroom/static/index.html.pre-v15.bak
+?? ../boardroom/templates/deals/care.html
+?? ../boardroom/templates/sections/act-team.html
+?? ../boardroom/templates/sections/act-thesis.html
+?? ../boardroom/tests/test_sanitize.py
+?? ../cockpit/ai/DEAL-STREAM-TEMPLATE.md
+?? ../cockpit/ai/t-420-agentic-workflow-ranking.md
+?? ../cockpit/ai/tmp-review-repro/
+?? ../dealroom/ai/SPEC-READINESS-FLAGS.md
+?? ../dealroom/data/archive/
+?? ../dealroom/state/
+?? ../dealroom/tools/contamination_check.py
+?? ../dealroom/tools/dd_item.py
+?? ../dealroom/tools/deal_state_pack.py
+?? ../dealroom/tools/insert_docx_answers.py
+?? ../dealroom/tools/mantis/CDD_TEST_PROTOCOL.md
+?? ../dealroom/tools/spa_anlagen_mantis/
+?? ../dealroom/v2/tests/test_v21_ic.py
+?? ../dealroom/v2/tests/test_v21_technical.py
+?? ../dealroom/v21/
+?? OPERATOR_RUNBOOK.md
+?? ai/CHARGE-9-SCOPE.md
+?? ai/OPENREGISTER-SCREEN-2026-09.md
+?? ai/t-152-evidence.md
+?? scripts/build_ba10_payload.py
+?? scripts/build_ba9_out_excluded.py
+?? scripts/clear_yesspharma_gf.py
+?? scripts/fill_batch_owners.py
+?? scripts/ingest_batch_payload.py
+?? scripts/push_batch_payload_to_fly.py
+?? scripts/push_batch_payload_to_fly.sh
+?? tools/
+?? ../suite/ISSUES-M1tron-2.md
+?? ../suite/ISSUES-M1tron.md
+
+---
+
+## Compact: 2026-11-17 13:17
+Dir: C:\Users\X1\Documents\OneDrive - Kamu Kapital\Dokumente - Kamu Kapital\CLAUDE_REPURO\lead-pipeline
+Branch: dev
+Last commits:
+1d4b8ab feat(M37): OEM profile D1/D2, rescan, BA11
+c0af9d0 feat(allex): Filter-Grund and Ownership editable in the Lead-Liste
+abfb649 fix(allex): hotfix restart matches only the ALLEX dashboard process (the --serve match also killed DEALROOM twice on 2026-09-22)
+c246eb8 perf(allex): dashboard payload without raw website text and null fields (9,1 -> 2,8 MB, -70%)
+35af0bb fix(allex): hotfix script restart matches only the --serve process, not its own command line; tracker entries for the website shortcut
+Uncommitted:
+M ../boardroom/src/api.py
+ M ../cockpit/CLAUDE.md
+ M ../cockpit/REMOTE-API.md
+ M ../dealroom/ISSUES.md
+ M ../dealroom/ai/ROADMAP.md
+ M ../dealroom/tools/negotiate_ops.py
+ M ../dealroom/tools/test_negotiate_ops.py
+ M ../dealroom/v2/migrate_v1.py
+ M ../dealroom/v2/repo.py
+ M ../dealroom/v2/templates/shell-top.html
+ M ../dealroom/v2/tests/test_m2.py
+ M ../dealroom/v2/ui_portfolio.py
+ M ai/session-compact-log.md
+ M scripts/ba9_fill_employees.py
+ M scripts/push_excel_state_to_fly.sh
+ M ../suite/static/index.html
+?? ../boardroom/ai/.review_tmp/t-575-diff.md
+?? ../boardroom/ai/.review_tmp/t-575-evidence.md
+?? ../boardroom/ai/inline-edits-backup-2026-07-02.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-15.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-22.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-29.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-26.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-27.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-19.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-20_prestrip.json
+?? ../boardroom/ai/tmp-assembled-review.html
+?? ../boardroom/ai/tmp-comment-update.diff
+?? ../boardroom/review/backup-2026-07-02-index.html
+?? ../boardroom/src/sanitize.py
+?? ../boardroom/static/index.html.pre-v15.bak
+?? ../boardroom/tests/test_sanitize.py
+?? ../cockpit/ai/DEAL-STREAM-TEMPLATE.md
+?? ../cockpit/ai/t-420-agentic-workflow-ranking.md
+?? ../cockpit/ai/tmp-review-repro/
+?? ../dealroom/ai/SPEC-READINESS-FLAGS.md
+?? ../dealroom/data/archive/
+?? ../dealroom/state/
+?? ../dealroom/tools/contamination_check.py
+?? ../dealroom/tools/dd_item.py
+?? ../dealroom/tools/deal_state_pack.py
+?? ../dealroom/tools/insert_docx_answers.py
+?? ../dealroom/tools/mantis/CDD_TEST_PROTOCOL.md
+?? ../dealroom/tools/spa_anlagen_mantis/
+?? ../dealroom/v2/tests/test_v21_ic.py
+?? ../dealroom/v2/tests/test_v21_technical.py
+?? ../dealroom/v21/
+?? OPERATOR_RUNBOOK.md
+?? ai/CHARGE-9-SCOPE.md
+?? ai/OPENREGISTER-SCREEN-2026-09.md
+?? ai/t-152-evidence.md
+?? scripts/build_ba10_payload.py
+?? scripts/build_ba9_out_excluded.py
+?? scripts/clear_yesspharma_gf.py
+?? scripts/fill_batch_owners.py
+?? scripts/ingest_batch_payload.py
+?? scripts/push_batch_payload_to_fly.py
+?? scripts/push_batch_payload_to_fly.sh
+?? tools/
+?? ../suite/ISSUES-M1tron-2.md
+?? ../suite/ISSUES-M1tron.md
+
+---
+
+## Compact: 2026-11-17 10:50
+Dir: C:\Users\X1\Documents\OneDrive - Kamu Kapital\Dokumente - Kamu Kapital\CLAUDE_REPURO\lead-pipeline
+Branch: dev
+Last commits:
+1d4b8ab feat(M37): OEM profile D1/D2, rescan, BA11
+c0af9d0 feat(allex): Filter-Grund and Ownership editable in the Lead-Liste
+abfb649 fix(allex): hotfix restart matches only the ALLEX dashboard process (the --serve match also killed DEALROOM twice on 2026-09-22)
+c246eb8 perf(allex): dashboard payload without raw website text and null fields (9,1 -> 2,8 MB, -70%)
+35af0bb fix(allex): hotfix script restart matches only the --serve process, not its own command line; tracker entries for the website shortcut
+Uncommitted:
+M ../boardroom/src/api.py
+ M ../cockpit/CLAUDE.md
+ M ../cockpit/REMOTE-API.md
+ M ../dealroom/ISSUES.md
+ M ../dealroom/ai/ROADMAP.md
+ M ../dealroom/tools/negotiate_ops.py
+ M ../dealroom/tools/test_negotiate_ops.py
+ M ../dealroom/v2/migrate_v1.py
+ M ../dealroom/v2/repo.py
+ M ../dealroom/v2/templates/shell-top.html
+ M ../dealroom/v2/tests/test_m2.py
+ M ../dealroom/v2/ui_portfolio.py
+ M ai/session-compact-log.md
+ M scripts/ba9_fill_employees.py
+ M scripts/push_excel_state_to_fly.sh
+ M ../suite/static/index.html
+?? ../boardroom/ai/.review_tmp/t-575-diff.md
+?? ../boardroom/ai/.review_tmp/t-575-evidence.md
+?? ../boardroom/ai/inline-edits-backup-2026-07-02.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-15.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-22.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-29.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-26.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-27.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-19.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-20_prestrip.json
+?? ../boardroom/ai/tmp-assembled-review.html
+?? ../boardroom/ai/tmp-comment-update.diff
+?? ../boardroom/review/backup-2026-07-02-index.html
+?? ../boardroom/src/sanitize.py
+?? ../boardroom/static/index.html.pre-v15.bak
+?? ../boardroom/tests/test_sanitize.py
+?? ../cockpit/ai/DEAL-STREAM-TEMPLATE.md
+?? ../cockpit/ai/t-420-agentic-workflow-ranking.md
+?? ../cockpit/ai/tmp-review-repro/
+?? ../dealroom/ai/SPEC-READINESS-FLAGS.md
+?? ../dealroom/data/archive/
+?? ../dealroom/state/
+?? ../dealroom/tools/contamination_check.py
+?? ../dealroom/tools/dd_item.py
+?? ../dealroom/tools/deal_state_pack.py
+?? ../dealroom/tools/insert_docx_answers.py
+?? ../dealroom/tools/mantis/CDD_TEST_PROTOCOL.md
+?? ../dealroom/tools/spa_anlagen_mantis/
+?? ../dealroom/v2/tests/test_v21_ic.py
+?? ../dealroom/v2/tests/test_v21_technical.py
+?? ../dealroom/v21/
+?? OPERATOR_RUNBOOK.md
+?? ai/CHARGE-9-SCOPE.md
+?? ai/OPENREGISTER-SCREEN-2026-09.md
+?? ai/t-152-evidence.md
+?? scripts/build_ba10_payload.py
+?? scripts/build_ba9_out_excluded.py
+?? scripts/clear_yesspharma_gf.py
+?? scripts/fill_batch_owners.py
+?? scripts/ingest_batch_payload.py
+?? scripts/push_batch_payload_to_fly.py
+?? scripts/push_batch_payload_to_fly.sh
+?? tools/
+?? ../suite/ISSUES-M1tron-2.md
+?? ../suite/ISSUES-M1tron.md
+
+---
+
+## Compact: 2026-11-16 11:07
+Dir: C:\Users\X1\Documents\OneDrive - Kamu Kapital\Dokumente - Kamu Kapital\CLAUDE_REPURO\lead-pipeline
+Branch: dev
+Last commits:
+1d4b8ab feat(M37): OEM profile D1/D2, rescan, BA11
+c0af9d0 feat(allex): Filter-Grund and Ownership editable in the Lead-Liste
+abfb649 fix(allex): hotfix restart matches only the ALLEX dashboard process (the --serve match also killed DEALROOM twice on 2026-09-22)
+c246eb8 perf(allex): dashboard payload without raw website text and null fields (9,1 -> 2,8 MB, -70%)
+35af0bb fix(allex): hotfix script restart matches only the --serve process, not its own command line; tracker entries for the website shortcut
+Uncommitted:
+M ../boardroom/src/api.py
+ M ../cockpit/CLAUDE.md
+ M ../cockpit/REMOTE-API.md
+ M ../dealroom/ISSUES.md
+ M ../dealroom/ai/ROADMAP.md
+ M ../dealroom/tools/negotiate_ops.py
+ M ../dealroom/tools/test_negotiate_ops.py
+ M ../dealroom/v2/migrate_v1.py
+ M ../dealroom/v2/repo.py
+ M ../dealroom/v2/templates/shell-top.html
+ M ../dealroom/v2/tests/test_m2.py
+ M ../dealroom/v2/ui_portfolio.py
+ M ai/session-compact-log.md
+ M scripts/ba9_fill_employees.py
+ M scripts/push_excel_state_to_fly.sh
+ M ../suite/static/index.html
+?? ../boardroom/ai/.review_tmp/t-575-diff.md
+?? ../boardroom/ai/.review_tmp/t-575-evidence.md
+?? ../boardroom/ai/inline-edits-backup-2026-07-02.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-15.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-22.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-29.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-26.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-27.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-19.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-20_prestrip.json
+?? ../boardroom/ai/tmp-assembled-review.html
+?? ../boardroom/ai/tmp-comment-update.diff
+?? ../boardroom/review/backup-2026-07-02-index.html
+?? ../boardroom/src/sanitize.py
+?? ../boardroom/static/index.html.pre-v15.bak
+?? ../boardroom/tests/test_sanitize.py
+?? ../cockpit/ai/DEAL-STREAM-TEMPLATE.md
+?? ../cockpit/ai/t-420-agentic-workflow-ranking.md
+?? ../cockpit/ai/tmp-review-repro/
+?? ../dealroom/ai/SPEC-READINESS-FLAGS.md
+?? ../dealroom/data/archive/
+?? ../dealroom/state/
+?? ../dealroom/tools/contamination_check.py
+?? ../dealroom/tools/dd_item.py
+?? ../dealroom/tools/deal_state_pack.py
+?? ../dealroom/tools/insert_docx_answers.py
+?? ../dealroom/tools/mantis/CDD_TEST_PROTOCOL.md
+?? ../dealroom/tools/spa_anlagen_mantis/
+?? ../dealroom/v2/tests/test_v21_ic.py
+?? ../dealroom/v2/tests/test_v21_technical.py
+?? ../dealroom/v21/
+?? OPERATOR_RUNBOOK.md
+?? ai/CHARGE-9-SCOPE.md
+?? ai/OPENREGISTER-SCREEN-2026-09.md
+?? ai/t-152-evidence.md
+?? scripts/build_ba10_payload.py
+?? scripts/build_ba9_out_excluded.py
+?? scripts/clear_yesspharma_gf.py
+?? scripts/fill_batch_owners.py
+?? scripts/ingest_batch_payload.py
+?? scripts/push_batch_payload_to_fly.py
+?? scripts/push_batch_payload_to_fly.sh
+?? tools/
+?? ../suite/ISSUES-M1tron-2.md
+?? ../suite/ISSUES-M1tron.md
+
+---
+
+## Compact: 2026-11-10 15:00
+Dir: C:\Users\X1\Documents\OneDrive - Kamu Kapital\Dokumente - Kamu Kapital\CLAUDE_REPURO\lead-pipeline
+Branch: dev
+Last commits:
+1d4b8ab feat(M37): OEM profile D1/D2, rescan, BA11
+c0af9d0 feat(allex): Filter-Grund and Ownership editable in the Lead-Liste
+abfb649 fix(allex): hotfix restart matches only the ALLEX dashboard process (the --serve match also killed DEALROOM twice on 2026-09-22)
+c246eb8 perf(allex): dashboard payload without raw website text and null fields (9,1 -> 2,8 MB, -70%)
+35af0bb fix(allex): hotfix script restart matches only the --serve process, not its own command line; tracker entries for the website shortcut
+Uncommitted:
+M ../boardroom/src/api.py
+ M ../cockpit/CLAUDE.md
+ M ../cockpit/REMOTE-API.md
+ M ../dealroom/ISSUES.md
+ M ../dealroom/ai/ROADMAP.md
+ M ../dealroom/tools/negotiate_ops.py
+ M ../dealroom/tools/test_negotiate_ops.py
+ M ../dealroom/v2/migrate_v1.py
+ M ../dealroom/v2/repo.py
+ M ../dealroom/v2/templates/shell-top.html
+ M ../dealroom/v2/tests/test_m2.py
+ M ../dealroom/v2/ui_portfolio.py
+ M scripts/ba9_fill_employees.py
+ M scripts/push_excel_state_to_fly.sh
+ M ../suite/static/index.html
+?? ../boardroom/ai/.review_tmp/t-575-diff.md
+?? ../boardroom/ai/.review_tmp/t-575-evidence.md
+?? ../boardroom/ai/inline-edits-backup-2026-07-02.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-15.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-22.json
+?? ../boardroom/ai/inline-edits-backup-2026-07-29.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-26.json
+?? ../boardroom/ai/inline-edits-backup-2026-08-27.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-19.json
+?? ../boardroom/ai/inline_edits_backup_2026-08-20_prestrip.json
+?? ../boardroom/ai/tmp-assembled-review.html
+?? ../boardroom/ai/tmp-comment-update.diff
+?? ../boardroom/review/backup-2026-07-02-index.html
+?? ../boardroom/src/sanitize.py
+?? ../boardroom/static/index.html.pre-v15.bak
+?? ../boardroom/tests/test_sanitize.py
+?? ../cockpit/ai/DEAL-STREAM-TEMPLATE.md
+?? ../cockpit/ai/t-420-agentic-workflow-ranking.md
+?? ../cockpit/ai/tmp-review-repro/
+?? ../dealroom/ai/SPEC-READINESS-FLAGS.md
+?? ../dealroom/data/archive/
+?? ../dealroom/state/
+?? ../dealroom/tools/contamination_check.py
+?? ../dealroom/tools/dd_item.py
+?? ../dealroom/tools/deal_state_pack.py
+?? ../dealroom/tools/insert_docx_answers.py
+?? ../dealroom/tools/mantis/CDD_TEST_PROTOCOL.md
+?? ../dealroom/tools/spa_anlagen_mantis/
+?? ../dealroom/v2/tests/test_v21_ic.py
+?? ../dealroom/v2/tests/test_v21_technical.py
+?? ../dealroom/v21/
+?? OPERATOR_RUNBOOK.md
+?? ai/CHARGE-9-SCOPE.md
+?? ai/OPENREGISTER-SCREEN-2026-09.md
+?? ai/t-152-evidence.md
+?? scripts/build_ba10_payload.py
+?? scripts/build_ba9_out_excluded.py
+?? scripts/clear_yesspharma_gf.py
+?? scripts/fill_batch_owners.py
+?? scripts/ingest_batch_payload.py
+?? scripts/push_batch_payload_to_fly.py
+?? scripts/push_batch_payload_to_fly.sh
+?? tools/
+?? ../suite/ISSUES-M1tron-2.md
+?? ../suite/ISSUES-M1tron.md
+
+---
+
 ## Compact: 2026-04-23 18:15
 Dir: C:\Users\X1\Documents\OneDrive - Kamu Kapital\Dokumente - Kamu Kapital\CLAUDE_REPURO\lead-pipeline
 Branch: master

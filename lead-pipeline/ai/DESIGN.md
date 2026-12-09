@@ -263,6 +263,52 @@ Bias rule in the prompt: D2 only when the text states own production or a plant.
 
 ---
 
+## MTI Profile (M39, `profiles/mti_germany.json`)
+
+Thesis since 10.11.2026: MTI (medical technical infrastructure). One supplier bundles certified devices, point-of-care IT hardware and carts, clinic infrastructure, and service / installation / safety checks into one documented system for hospitals, MVZ, practices and care (MDR Art. 22 system statement). M37 classified makers only and put every service, integration and fit-out company into D (`Kein_Hersteller`); M39 re-screens the never-contacted universe.
+
+Rework 23.11.2026 after Roman's review (M39b): letters A / B / C / D / E, B is a target, E is kept for review, D only by core business, the keyword set is a hint (not a gate), Phase I contacted records are classified too, and short-text never-contacted records are scraped first.
+
+The MTI path writes only `klass_mti`, `mti_sector`, `klass_mti_reason`, `mti_keyword_hit`, and only where `klass_mti IS NULL` (no overwrite of hand edits). `klass`, `prio`, `leistung_*`, `mehrwerte`, `services_score`, flags, `classified_at`, `klass_oem`, `klass_oem_reason`, `briefaktion`, `pipeline_stage`, `outreach_*` are never written by classify.
+
+### One code path for second profiles
+OEM and MTI share `classify_profile_cmd` / `classify_profile_one` / `_build_profile_prompt` / `_parse_profile_result` in `classify.py`. Mode-specific values come from the profile's `classification` block: `task`, `class_definitions` (allowed classes = its keys), `sectors`, `rule`, `reason_codes`, `examples_per_class`, `examples`, `prefilter`, and `output` (`class_column`, `reason_column`, `sector_column`, `keyword_column`, `fallback_class`, `fallback_reason`, `reasoning_hint`, `sector_hint`). The OEM prompt is byte-identical to M37 (pre-refactor snapshot, re-checked 23.11); M37 function names stay as thin wrappers. The writer `update_profile_classify_result` accepts only the column set of its class column (`PROFILE_COLUMN_SETS`).
+
+### Classes (`klass_mti`)
+- **A MTI fit, light (target):** own brand or systems from bought-in parts, assembly, configuration, integration, installation, technical service.
+- **B MTI fit, heavy (target):** own plant; the text names production equipment or a plant (CNC, moulding, clean-room production, Werk, machine park). Assembly, kitting, testing, set packing are A.
+- **C:** MTI sector, model unclear.
+- **E plain trader in an MTI sector:** resale only, no brand, integration, installation or service. Kept for Roman's review, not out.
+- **D out, only by CORE business:** per-patient consumables, hygiene and disinfection products; implants; pharma, blood, reagents; homecare and Sanitätshaus; dental-only; big imaging; operators of hospitals, MVZ, practices or care homes; software only; non-medical; outside DE, AT, PL, CZ; stated group subsidiary.
+
+Rule (verbatim in the prompt): judge the core business, never a single mention; a company that also serves dentists, pharmacies or homecare, or sells some consumables next to devices, systems or service, is A, B, C or E, not D; "eigene Fertigung" alone is no plant evidence, B only when the text names equipment or a plant; in doubt A or C; DE, AT, PL, CZ in scope. No heavy cue list contains "eigene Fertigung"; no OUT list contains mention-level terms (dental, Zahnarzt, Apotheke, infusion).
+
+### Sectors (`mti_sector`)
+Comma list, first = primary, empty for D (E examples carry none): DEV light devices (no X-ray, CT, MRI, angiography), POC point-of-care systems and medical IT hardware, INFRA clinic infrastructure and fit-out (OP and examination lights are INFRA only), SERV service / integration / safety checks, LAB adjacent (also when the labs served are research, university or industrial labs: added 23.11 after Witeg came back D as non-medical). Unknown codes from the model are dropped.
+
+### Reason codes
+A: `System_Integration`, `Eigenmarke_Montage`, `Technischer_Service`, `Einrichtung_Installation`; B: `Produktionsanlage`, `Werk_Reinraum`; C: `Modell_unklar`; E: `Reiner_Handel`; D: `Verbrauch_Hygiene`, `Implantat`, `Pharma_Reagenz`, `Homecare`, `Nur_Dental`, `Bildgebung`, `Betreiber`, `Software`, `Unpassende_Branche`, `Ausland`, `Tochtergesellschaft`. Unknown class -> C, unknown reason -> `Modell_unklar`.
+
+### Keyword hint
+`classification.prefilter` holds the widened case-insensitive regex set per sector (DEV, POC, INFRA, SERV, LAB; coordinator backtest on 46 labelled names: in-scope recall 43 of 43). It is a hint, not a gate: the matched sectors (or "none") go into the prompt as "Keyword hints ... a hint, never a verdict", and into `mti_keyword_hit`, so the run report can count A / B / C among no-hit records (the real-data backtest of the keyword set). `classify --keyword-gate` (opt-in) restores the gate: no-hit records then get no CLI call and no write.
+
+### Few-shot
+11 examples, verbatim excerpts of each site's `scraped_text`, max 400 chars: A Baaske/CARE (POC), STEMA (DEV), Bisping (DEV, SERV), Innoserv (SERV); B Dr. Mach, provita (INFRA), ACL (POC, "im eigenen Werk"), Geister (DEV, 30 milling machines); E PRAXY; C RZ-Medizintechnik; D KREWI (`Verbrauch_Hygiene`). SCHMITZ u. Söhne and Bissinger are no longer B few-shots: their text names no equipment or plant, which the new rule needs. Per prompt 2 A, 2 B, 1 C, 1 D, 1 E; leave-one-out as M37.
+
+### Selection
+`classify --profile mti --rescan` (required): `klass_mti IS NULL`, `length(scraped_text) >= 200`, minus `outreach_status = 'declined'` and the live deal (Baaske Medical, `baaske-medical.de`). Phase I contacted records are included (Roman reviews Phase I fits such as Innoserv for re-contact). Dry run prints N per rule, the never-contacted / Phase I split, BA11, keyword hit / no hit and sector hits. `--profile mti` with any command except classify exits 2.
+
+### Scrape before classify
+`scrape --profile oem --oem-targets --any-stage --workers 8`: the M37 OEM scrape path (writes `scraped_text`, `scraped_at`, stage only from ingested / scrape_failed) with the stage condition dropped, so never-contacted short-text records at stage scraped / classified are fetched too (380 on 23.11; 295 without `--any-stage`).
+
+### Review in the dashboard
+BA-Prep record panel: MTI section at the top (class select A / B / C / E / D, sector input, reason), next to the website frame. Lead-Liste: MTI, MTI-Sektor, MTI-Grund columns and the MTI filter; the OEM columns are hidden from the default view (`hidden: true`; data and the OEM filter stay). PATCH accepts `klass_mti` A, B, C, D, E or empty and `mti_sector` codes only. `scripts/m39_tag_review.py` (dry run default) sets `briefaktion='BA12'` on Roman's review list and skips records already in BA1..BA10 / testbatch.
+
+### Acceptance fixture
+`tests/fixtures/mti_fixture.json` (labels A / B / E / watch), checked live by `scripts/m39_fixture_check.py` (DB text, read-only, haiku, leave-one-out, keyword hint as in the rescan). Hard: A or B scored D or E; E scored A or B; no text; CLI error. Soft: A scored B, B scored A, anything scored C. Watch list reported only.
+
+---
+
 ## Serienbriefe Column Mapping
 
 Output: 36-column Excel schema derived from the actual Word mail merge template

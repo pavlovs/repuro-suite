@@ -17,7 +17,7 @@ ship() {  # ship <local file> <remote path>
   local src="$1" dst="$2" b64
   b64=$(base64 -w0 "$src")
   fssh "sh -c 'rm -f $dst.b64'"
-  local i=0 len=${#b64} chunk=20000
+  local i=0 len=${#b64} chunk=1000  # >~1 KB per flyctl -C call hangs since 24.09
   while [ $i -lt $len ]; do
     fssh "sh -c 'printf %s ${b64:$i:$chunk} >> $dst.b64'" >/dev/null
     i=$((i + chunk))

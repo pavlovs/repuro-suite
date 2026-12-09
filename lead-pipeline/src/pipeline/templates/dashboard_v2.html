@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=1440" />
 <title>ALLEX — Lead Pipeline</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD1UlEQVR4nO1WXWhcVRD+Zs65e5MaGxKDUmhSFfWhgjW0Qq2FFnwTUai0akGUJu4mwUQRpdYi6VYtVsQXH7ZrbYX6h63io76ZPhYi7UuCVamYSltDm8Rks9nde88ZOZu9kjbJ/qRCfMgH9+/MnPnmzpmZc4AVrGCZQdUqShW6VFRbRkg/uNY5uiqjl6FGMmgIA1gTgzQDGAPQHL2UHpTEpNOnJGy1DlAlcmdsYjea6lfTEAO3WQETgQhQ7uaCbgVWeWAbygfeEbwuO6FwCraaJaFFyUuybJd6z/ftFqWxdXqK3hDQBUVChuiqi4hWUCEAT8PzxX7EwDcqJfuKTjhUcITKOeAmBj18gVlyYQE//DHddOC+L8YmnXzqRX6ZY9QS5miCCL4ViGK7qaFFdkxf1R0NR4Pjlf6+KgcK3fybBxyllD0s/dAYhgwBqrWRn/E8eqj+DvtSeAUXQ4uLmnFeNP3MkL1i8KsxOD8yIvF7v0fBMVVdJVLK5umEOmFe43whwfsc+WAcXuRcpFvoo3Sul09nE5Taidmwy5tYIz24J+yi4WyX+rBkU9dcBTElm02Bvr0SmnTr/ZCNSZhS2KS4xushlJSEG/t7Dz/xVZ/s/Twvt4bjCEJDlzXLaYK0luPQ5YRWECCwf7Udw5ishb4uhOshSM5+5+LU79fZA/ABBBiFwGhInj26kwL6dMkOQBBjRt2NXdD9PSVhfn8edblVdMz3ZbfTCCdxyEvL/kgv30XPBdY+UPwYXnj9ddkIANeswZTnQn59bzDXnkZr4y30tfLxsBsvzOB9Py37RUBRwvlH7GcnS+VIp2aXryYMxpsaB+NYNS85O7E56KER6SORV0jyPXSoJNdzo7WU1rwonDFnfMZldzdlpXeWPOimtxcirxa6nDAyWEy+4WJfsGLQDA/1bmYuh3fqU/JWscSSMEvZDbmc0Bm80WjAMC7bczN88GbJa0LU2wtxbA0SdPBmwl47OUARkUTdsJQTC+r/p8mH+ST/7nRz5K5N/9IL312R7Mdtlc8buprzwFQHvQuiS1+ebf/42fazr9In9nAmgQ0M3kBpeyLTqR4XHzuyGR4wFkOZDvOYaGRGxR6XAUwWzw2L5AhXIi90YqPy6FFWeGrXg+ceiSlpd6VYCFUbQ7Zle7AuxnIXQ9pAkDU6+JMVXtAi6+4eRwa7ihyLJqiuFKLA81wpdBHEh1BgRb6LMW0ZJf6pXswZttgksAM+eIJ1cClrvbWWgye1qBa0mNWUwni0teP/CKqkMC+jh0tzTsIObIfafjukuDO6cfeca7yGw+kKsFz4B6fHu/AQn/K9AAAAAElFTkSuQmCC">
+__CI_TOKENS__
 <link rel="stylesheet" href="/shared.css">
 <style>
 /* ALLEX v2 — Command center, assembly-line feel */
@@ -699,6 +700,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .leads-table select.lt-edit-prio { min-width: 130px; width: auto; font-size: 11px; }
 .leads-table select.lt-edit-klass { min-width: 170px; }
 .leads-table select.lt-edit-klass_oem { min-width: 64px; width: auto; }  /* M37 OEM class D1/D2/C/D */
+.leads-table select.lt-edit-klass_mti { min-width: 64px; width: auto; }  /* M39 MTI class A/B/C/D/E */
 .leads-table td.lt-oem-reason { min-width: 220px; max-width: 340px; font-size: 11px; line-height: 1.35; color: var(--ink-2); white-space: normal; }
 .leads-table input.lt-edit-region { min-width: 190px; }  /* longest region: "Mecklenburgische Ostseeküste" */
 .leads-table .lt-domain { color: var(--ink-3); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1371,6 +1373,144 @@ input, select, textarea { font: inherit; color: inherit; }
 .map-dot-sent       { background:#6366f1; }
 .map-loading        { padding:32px;color:var(--ink-2); }
 
+
+/* ===== M41 PHASE 2 — taxonomy review inside Review (CI tokens from repuro-ci.css, ALLEX tokens as fallback) ===== */
+.review.phase2 { grid-template-columns: 300px 1fr; }
+.p2-main { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--ci-canvas, var(--surface-2)); }
+.p2-stage { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+.p2-stage #record-preview { flex: 1; min-width: 0; border-right: none; }
+.p2-funnel { background: var(--ci-surface, var(--surface)); border-bottom: 1px solid var(--ci-line, var(--line)); flex-shrink: 0; }
+.p2-funnel-head { display: flex; align-items: baseline; gap: var(--sp-3, 12px); padding: var(--sp-2, 8px) var(--sp-4, 16px); font-size: var(--fs-sm, 12px); color: var(--ci-text, var(--ink-2)); }
+.p2-funnel-head strong { color: var(--ci-ink, var(--ink)); font-weight: 700; }
+.p2-funnel-head .p2-toggle { margin-left: auto; color: var(--ci-brand, var(--spar)); font-weight: 600; }
+.p2-ftable { width: 100%; border-collapse: collapse; font-size: var(--fs-label, 11px); font-variant-numeric: tabular-nums; }
+.p2-ftable th, .p2-ftable td { padding: 2px 8px; text-align: right; border-top: 1px solid var(--ci-line, var(--line)); white-space: nowrap; }
+.p2-ftable th { font-weight: 700; color: var(--ci-ink, var(--ink)); background: var(--ci-canvas, var(--surface-2)); }
+.p2-ftable td.st, .p2-ftable th.st { text-align: left; color: var(--ci-text, var(--ink-2)); }
+.p2-ftable td.no { color: var(--ci-muted, var(--ink-3)); text-align: left; width: 18px; padding-right: 0; }
+.p2-ftable td.z { color: var(--ci-line, var(--line-2)); }
+.p2-ftable td.conv { color: var(--ci-muted, var(--ink-3)); }
+.p2-ftable td.tot { font-weight: 700; color: var(--ci-ink, var(--ink)); }
+.p2-ftable tr.sep td { border-top: 2px solid var(--ci-line, var(--line)); }
+.p2-counter { display: flex; align-items: baseline; justify-content: space-between; font-size: var(--fs-sm, 12px); color: var(--ci-text, var(--ink-2)); }
+.p2-counter strong { color: var(--ci-ink, var(--ink)); font-variant-numeric: tabular-nums; }
+.p2-set, .p2-setname { width: 100%; margin-bottom: var(--sp-1, 4px); font-size: var(--fs-sm, 12px); font-weight: 700; color: var(--ci-ink, var(--ink)); }
+.p2-export { display: flex; align-items: center; gap: var(--sp-2, 8px); margin: var(--sp-1, 4px) 0; }
+.p2-export-btn { text-decoration: none; }
+.p2-export-btn.off { opacity: .45; cursor: default; }
+.p2-export-all { font-size: var(--fs-sm, 12px); color: var(--ci-muted, var(--ink-3)); }
+.p2-set { padding: 3px 4px; border: 1px solid var(--ci-line, var(--line)); border-radius: var(--radius-sm, 6px); background: var(--ci-surface, var(--surface)); }
+.p2-progress { height: 3px; background: var(--ci-line, var(--line)); border-radius: var(--radius-pill, 999px); overflow: hidden; }
+.p2-progress span { display: block; height: 100%; background: var(--ci-brand, var(--spar)); }
+.p2-filters { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-1, 4px); padding: var(--sp-2, 8px) var(--sp-4, 16px); border-bottom: 1px solid var(--ci-line, var(--line)); }
+.p2-filters select {
+  width: 100%; font-size: var(--fs-label, 11px); padding: 3px 4px; border: 1px solid var(--ci-line, var(--line));
+  border-radius: var(--radius-sm, 6px); background: var(--ci-surface, var(--surface)); color: var(--ci-text, var(--ink-2));
+}
+.p2-filters select.on { border-color: var(--ci-brand, var(--spar)); color: var(--ci-ink, var(--ink)); }
+.p2-filters label { grid-column: 1 / 3; display: flex; align-items: center; gap: var(--sp-1, 4px); font-size: var(--fs-label, 11px); color: var(--ci-muted, var(--ink-3)); cursor: pointer; }
+.qitem .p2-qmeta { display: flex; gap: var(--sp-1, 4px); align-items: center; flex-shrink: 0; }
+.p2-code-tag { font-size: var(--fs-label, 11px); font-weight: 700; color: var(--ci-muted, var(--ink-3)); }
+.p2-dec { font-size: var(--fs-label, 11px); font-weight: 600; padding: 1px 7px; border-radius: var(--radius-pill, 999px); line-height: 1.4; color: var(--ci-ink, var(--ink)); }
+.p2-dec.longlist { background: color-mix(in srgb, var(--ci-brand, var(--spar)) 16%, transparent); color: var(--ci-brand, var(--spar)); }
+.p2-dec.drop { background: color-mix(in srgb, var(--ci-alert, var(--block)) 14%, transparent); color: var(--ci-alert, var(--block)); }
+
+.p2-record:focus { outline: none; }
+.p2-record { display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--ci-surface, var(--surface)); }
+.p2-stage:not(.with-site) .p2-record {
+  width: min(620px, calc(100% - 48px)); margin: var(--sp-6, 32px) auto; align-self: flex-start; max-height: calc(100% - 64px);
+  border: 1px solid var(--ci-line, var(--line)); border-radius: var(--radius, 12px);
+}
+.p2-stage.with-site .p2-record { width: 420px; flex-shrink: 0; border-left: 1px solid var(--ci-line, var(--line)); }
+.p2-meta { font-size: var(--fs-sm, 12px); color: var(--ci-text, var(--ink-2)); margin-top: var(--sp-2, 8px); }
+.p2-fit { display: flex; align-items: baseline; gap: var(--sp-2, 8px); margin-top: var(--sp-3, 12px); font-size: var(--fs-sm, 12px); color: var(--ci-text, var(--ink-2)); }
+.p2-fitscore { font-weight: 700; padding: 1px 8px; border-radius: var(--radius-pill, 999px); color: var(--ci-ink, var(--ink)); background: var(--ci-line, var(--line)); white-space: nowrap; }
+.p2-fitscore.f4 { background: var(--ci-brand, var(--spar)); color: var(--ci-white, var(--surface)); }
+.p2-fitscore.f3 { background: var(--ci-accent2, var(--spar-soft)); }
+.p2-fitscore.f1 { background: color-mix(in srgb, var(--ci-alert, var(--block)) 14%, transparent); color: var(--ci-alert, var(--block)); }
+.p2-fitreason { margin-top: var(--sp-1, 4px); font-size: var(--fs-sm, 12px); line-height: 1.45; color: var(--ci-text, var(--ink-2)); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.p2-fitdetail { display: flex; flex-direction: column; gap: var(--sp-2, 8px); }
+.p2-flags { margin: 0; padding-left: var(--sp-4, 16px); font-size: var(--fs-sm, 12px); color: var(--ci-alert, var(--block)); line-height: 1.45; }
+.p2-sitehost { color: var(--ci-ink, var(--ink)); font-weight: 500; }
+.p2-sitenote { margin-left: var(--sp-2, 8px); color: var(--ci-muted, var(--ink-3)); }
+.p2-toggles { display: flex; gap: var(--sp-2, 8px); }
+.p2-tog { white-space: nowrap; padding: 4px 10px; border: 1px solid var(--ci-line, var(--line)); border-radius: var(--radius-pill, 999px); font-size: var(--fs-sm, 12px); color: var(--ci-text, var(--ink-2)); background: var(--ci-surface, var(--surface)); }
+.p2-tog .p2-key { color: var(--ci-muted, var(--ink-3)); font-size: var(--fs-label, 11px); margin-left: 2px; }
+.p2-tog.on { border-color: var(--ci-brand, var(--spar)); color: var(--ci-brand, var(--spar)); font-weight: 600; }
+.p2-research { display: flex; flex-direction: column; gap: var(--sp-3, 12px); padding-top: var(--sp-3, 12px); border-top: 1px solid var(--ci-line, var(--line)); }
+.p2-head { padding: var(--sp-4, 16px) var(--sp-5, 24px) var(--sp-3, 12px); background: var(--ci-surface, var(--surface)); border-bottom: 1px solid var(--ci-line, var(--line)); }
+.p2-topline { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2, 8px); }
+.p2-name { font-size: var(--fs-h3, 17px); font-weight: 700; line-height: 1.25; color: var(--ci-ink, var(--ink)); }
+.p2-pos { font-size: var(--fs-label, 11px); color: var(--ci-muted, var(--ink-3)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.p2-sub { font-size: var(--fs-sm, 12px); color: var(--ci-muted, var(--ink-3)); margin-top: 2px; }
+.p2-sub a { color: var(--ci-brand, var(--spar)); font-weight: 600; }
+.p2-facts { display: grid; grid-template-columns: auto 1fr; gap: 3px var(--sp-3, 12px); font-size: var(--fs-sm, 12px); margin-top: var(--sp-3, 12px); }
+.p2-facts dt { color: var(--ci-muted, var(--ink-3)); }
+.p2-facts dd { color: var(--ci-ink, var(--ink)); }
+.p2-body { flex: 1; overflow-y: auto; padding: var(--sp-4, 16px) var(--sp-5, 24px); display: flex; flex-direction: column; gap: var(--sp-4, 16px); }
+.p2-label { font-size: var(--fs-sm, 12px); font-weight: 700; color: var(--ci-ink, var(--ink)); margin-bottom: var(--sp-1, 4px); display: flex; justify-content: space-between; }
+.p2-label .p2-setby { font-weight: 400; color: var(--ci-muted, var(--ink-3)); }
+.p2-grid { display: grid; gap: var(--sp-1, 4px); }
+.p2-grid.cols4 { grid-template-columns: repeat(4, 1fr); }
+.p2-grid.cols3 { grid-template-columns: repeat(3, 1fr); }
+/* M42: taxonomy v2 (Segment x Role) */
+.p2-grid.cols5 { grid-template-columns: repeat(5, 1fr); }
+.p2-v2line { display: flex; flex-wrap: wrap; gap: var(--sp-1, 4px); align-items: center; margin-top: var(--sp-1, 4px); font-size: var(--fs-sm, 12px); color: var(--ci-text, var(--ink-2)); }
+.p2-v2prio { font-weight: 700; padding: 1px 6px; border-radius: var(--radius-sm, 4px); background: var(--ci-canvas, var(--surface-2)); border: 1px solid var(--ci-line, var(--line)); color: var(--ci-ink, var(--ink)); }
+.p2-v2prio.p1 { background: var(--ci-brand, var(--spar)); border-color: var(--ci-brand, var(--spar)); color: var(--ci-white, var(--surface)); }
+.p2-v2prio.p4 { color: var(--ci-alert, var(--block)); border-color: var(--ci-alert, var(--block)); }
+.p2-v2flag { padding: 1px 6px; border-radius: var(--radius-sm, 4px); background: var(--ci-canvas, var(--surface-2)); color: var(--ci-muted, var(--ink-3)); font-size: var(--fs-label, 11px); }
+.p2-v2quotes .p2-quote { font-size: var(--fs-sm, 12px); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: var(--sp-1, 4px); }
+.p2-v2quotes .p2-quote b { font-style: normal; color: var(--ci-muted, var(--ink-3)); font-weight: 600; margin-right: 4px; }
+.p2-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1, 4px); }
+.p2-chip { font: inherit; font-size: var(--fs-sm, 12px); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ci-line, var(--line)); background: var(--ci-white, var(--surface)); color: var(--ci-text, var(--ink-2)); cursor: pointer; }
+.p2-chip.on { background: var(--ci-brand, var(--spar)); border-color: var(--ci-brand, var(--spar)); color: var(--ci-white, var(--surface)); }
+.p2-grid.cols6 { grid-template-columns: repeat(6, 1fr); }
+.p2-opt.unclear { color: var(--ci-muted, var(--ink-3)); border-style: dashed; }
+.p2-opt.unclear.active { background: var(--ci-muted, var(--ink-3)); border-color: var(--ci-muted, var(--ink-3)); border-style: solid; color: var(--ci-white, var(--surface)); }
+.p2-role2row .p2-label { font-weight: 500; color: var(--ci-muted, var(--ink-3)); }
+.p2-role2row .p2-opt { background: transparent; border-color: transparent; color: var(--ci-muted, var(--ink-3)); font-weight: 500; }
+.p2-role2row .p2-opt:hover { border-color: var(--ci-line, var(--line)); }
+.p2-role2row .p2-opt.active { background: transparent; border-color: var(--ci-brand, var(--spar)); color: var(--ci-brand, var(--spar)); }
+.p2-chip.unclear { border-style: dashed; color: var(--ci-muted, var(--ink-3)); }
+.p2-chip.unclear.on { background: var(--ci-muted, var(--ink-3)); border-color: var(--ci-muted, var(--ink-3)); border-style: solid; color: var(--ci-white, var(--surface)); }
+.p2-prioauto { font-size: var(--fs-label, 11px); color: var(--ci-brand, var(--spar)); cursor: pointer; background: none; border: none; padding: 0; text-decoration: underline; }
+.p2-opt {
+  border: 1px solid var(--ci-line, var(--line)); border-radius: var(--radius-sm, 6px); background: var(--ci-surface, var(--surface));
+  padding: 6px 4px; font-size: var(--fs-sm, 12px); font-weight: 600; color: var(--ci-text, var(--ink-2)); text-align: center; line-height: 1.2;
+}
+.p2-opt:hover { border-color: var(--ci-brand, var(--spar)); }
+.p2-opt .p2-key { display: block; font-size: 10px; font-weight: 500; color: var(--ci-muted, var(--ink-3)); margin-top: 1px; }
+.p2-opt.active { background: var(--ci-brand, var(--spar)); border-color: var(--ci-brand, var(--spar)); color: var(--ci-white, var(--surface)); }
+.p2-opt.active .p2-key { color: inherit; opacity: .75; }
+.p2-opt.out.active { background: var(--ci-alert, var(--block)); border-color: var(--ci-alert, var(--block)); }
+.p2-comment {
+  width: 100%; min-height: 64px; resize: vertical; padding: var(--sp-2, 8px); font-size: var(--fs-sm, 12px); line-height: 1.45;
+  border: 1px solid var(--ci-line, var(--line)); border-radius: var(--radius-sm, 6px); background: var(--ci-surface, var(--surface)); color: var(--ci-ink, var(--ink));
+}
+.p2-comment:focus { outline: none; border-color: var(--ci-brand, var(--spar)); }
+.p2-summary { font-size: var(--fs-sm, 12px); line-height: 1.5; color: var(--ci-text, var(--ink-2)); }
+.p2-avenues { display: flex; flex-wrap: wrap; gap: var(--sp-1, 4px); margin-top: var(--sp-2, 8px); }
+.p2-av { font-size: var(--fs-label, 11px); font-weight: 600; padding: 2px 8px; border-radius: var(--radius-pill, 999px); background: var(--ci-surface, var(--surface)); border: 1px solid var(--ci-line, var(--line)); color: var(--ci-text, var(--ink-2)); }
+.p2-av.primary { background: var(--ci-brand, var(--spar)); border-color: var(--ci-brand, var(--spar)); color: var(--ci-white, var(--surface)); }
+.p2-acts { display: flex; flex-direction: column; gap: var(--sp-2, 8px); }
+.p2-act { font-size: var(--fs-sm, 12px); }
+.p2-act-name { font-weight: 600; color: var(--ci-ink, var(--ink)); }
+.p2-act-lvl { font-size: var(--fs-label, 11px); color: var(--ci-muted, var(--ink-3)); margin-left: var(--sp-1, 4px); }
+.p2-quote { margin-top: 2px; padding-left: var(--sp-2, 8px); border-left: 2px solid var(--ci-accent2, var(--spar-soft)); color: var(--ci-text, var(--ink-2)); font-style: italic; }
+.p2-quote a { color: var(--ci-brand, var(--spar)); font-style: normal; font-size: var(--fs-label, 11px); margin-left: var(--sp-1, 4px); }
+.p2-keys { padding: var(--sp-2, 8px) var(--sp-5, 24px); border-top: 1px solid var(--ci-line, var(--line)); background: var(--ci-surface, var(--surface)); font-size: var(--fs-label, 11px); color: var(--ci-muted, var(--ink-3)); line-height: 1.6; }
+.p2-keys b { color: var(--ci-ink, var(--ink)); font-weight: 600; }
+.p2-help { font-size: var(--fs-label, 11px); color: var(--ci-muted, var(--ink-3)); line-height: 1.45; margin-bottom: var(--sp-2, 8px); }
+.p2-suggest { font-size: var(--fs-sm, 12px); color: var(--ci-text, var(--ink-2)); margin-top: var(--sp-1, 4px); }
+.p2-suggest b { color: var(--ci-ink, var(--ink)); }
+.p2-suggest.diff b { color: var(--ci-alert, var(--block)); }
+.p2-opt.suggested { box-shadow: inset 0 -3px 0 var(--ci-accent1, var(--spar)); }
+.p2-reason.on { border-color: var(--ci-alert, var(--block)); }
+.p2-reason { width: 100%; margin-top: var(--sp-2, 8px); padding: 6px 8px; font-size: var(--fs-sm, 12px); border: 1px solid var(--ci-alert, var(--block)); border-radius: var(--radius-sm, 6px); background: var(--ci-surface, var(--surface)); color: var(--ci-ink, var(--ink)); }
+.p2-note { font-size: var(--fs-label, 11px); color: var(--ci-muted, var(--ink-3)); margin-top: var(--sp-1, 4px); }
+.p2-dec.enrich { background: color-mix(in srgb, var(--ci-warning, var(--warn)) 28%, transparent); }
+.p2-empty { padding: var(--sp-6, 32px); color: var(--ci-muted, var(--ink-3)); text-align: center; }
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -1593,6 +1733,7 @@ var LEADS_FILTER_DEFS = [
   { id: 'prio',        label: 'Prio', group: 'Prio 2' },
   { id: 'klass',       label: 'Klass' },
   { id: 'klass_oem',   label: 'OEM' },
+  { id: 'klass_mti',   label: 'MTI' },
   { id: 'region',      label: 'Region' },
 ];
 var leadsFilters = (function() {
@@ -1768,6 +1909,7 @@ var TITLES = {
 // F21 — per-subnav top title
 var SUBNAV_TITLES = {
   baprep:     ['Review',        'Briefe vorbereiten · ein Record nach dem anderen'],
+  taxo:       ['Taxonomy',      'Phase 2 · Klassifizierung, Prio, Outcome'],
   leads:      ['Lead-Liste',   'Alle Records · Tabelle · direkt editierbar'],
   dropoff:    ['Drop-Off',     'Wo Records aus der Pipeline herausfallen'],
   activity:   ['Änderungslog', 'Wer hat was geändert'],
@@ -1785,6 +1927,7 @@ var SUBNAV = {
     { id: 'leads',    label: 'Lead-Liste',   hint: 'Alle Records · Tabellenansicht' },
     { id: 'batchoverview', label: 'Batch-Übersicht', hint: 'Status aller Records im Batch' },
     { id: 'baprep',   label: 'Review',       hint: 'Queue & Editor' },
+    { id: 'taxo',     label: 'Taxonomy',     hint: 'Phase 2 · Code, Prio, Outcome' },
     { id: 'export',   label: 'Export',       hint: 'PDF · Excel · Briefmarken' },
     { id: 'followup', label: 'Follow-Up',   hint: 'Nachfassen · Status · Termine' },
     { id: 'dropoff',  label: 'Drop-Off',    hint: 'Wo Records herausfallen' },
@@ -1865,6 +2008,7 @@ function renderSubnav() {
 function renderCurrent() {
   if (mode === 'review') {
     if (sub.review === 'baprep')   renderReviewList();
+    if (sub.review === 'taxo')     renderP2List();
     if (sub.review === 'leads')    renderReviewLeads();
     if (sub.review === 'batchoverview') renderBatchOverview();
     if (sub.review === 'dropoff')  renderReviewDropoff();
@@ -1966,6 +2110,645 @@ function batchSend() {
 }
 
 // ===== REVIEW › LIST =====
+// ===== M41 PHASE 2: taxonomy review of a review set (DISCOVERY) =====
+// Side nav "Taxonomy" under Review. Same split as Phase I: queue | website | narrow record panel.
+var P2_CODES = ['POC','ITH','SER','MSP','DST','DEV','INF','OTH'];
+var P2_CODE_LABELS = { POC: 'Point-of-care systems', ITH: 'Medical IT hardware', SER: 'Service and safety checks', MSP: 'Managed IT for hospitals', DST: 'MedTech distribution', DEV: 'Medical devices', INF: 'Clinic infrastructure and fit-out', OTH: 'Other' };
+var P2_PRIOS = ['1 Platform','2 Add-on','3 Review','4 Out'];
+var P2_DECISIONS = ['long list','enrich','out'];
+var P2_DEC_META = {
+  'long list': { label: 'Long list', key: 'l', cls: 'longlist', help: 'Stays on the long list (stage 1); next' },
+  'enrich':    { label: 'Enrich',    key: 'e', cls: 'enrich',   help: 'Next step: owner and size, towards Actionable; next' },
+  'out':       { label: 'Out',       key: 'o', cls: 'out',      help: 'Prio 4 Out; next. A reason can be picked below' }
+};
+var P2_OUT_REASONS = __OUT_REASONS_JSON__;
+// M42: taxonomy v2 (profiles/taxonomy_v2.json): Segment keys 1-5, Role keys 6-0, Role 2 Shift+6-0
+var T2 = __TAXO2_JSON__;
+var T2_SEGS = T2.segments.map(function(x) { return x.code; });
+var T2_ROLES = T2.roles.map(function(x) { return x.code; });
+var T2_LABEL = {}; T2.segments.concat(T2.roles).forEach(function(x) { T2_LABEL[x.code] = x.label; });
+var T2_KEY_SEG = {}, T2_KEY_ROLE = {};
+T2.segments.forEach(function(x) { T2_KEY_SEG[x.key] = x.code; });
+T2.roles.forEach(function(x) { T2_KEY_ROLE[x.key] = x.code; });
+var T2_PRIO_RANK = { '1 Platform': 1, '2 Add-on': 2, '3 Review': 3, '4 Out': 4 };
+function t2Flags(r) { return String(r.taxo_flags || '').split(/[;|]/).map(function(f) { return f.trim(); }).filter(Boolean); }
+// Roman's Unclear (09.12): axis NULL + flag 'unclear segment' / 'unclear role'; customer 'Unclear' alone
+var T2_UNCLEAR_FLAG = { klass_segment: 'unclear segment', klass_role: 'unclear role' };
+var T2_UNCLEAR_KEY = { klass_segment: '?', klass_role: '#' };
+function t2Unclear(r, f) { return r[f] === 'UNCLEAR' || (!r[f] && t2Flags(r).indexOf(T2_UNCLEAR_FLAG[f]) >= 0); }
+function t2Customers(r) { return String(r.customer || '').split(',').map(function(c) { return c.trim(); }).filter(Boolean); }
+// Funnel workbook (taxonomy section 3): cumulative stages; Hold / Lost / Out (Prio) outside
+var P2_STAGES = ['Long list','Actionable','Letter Sent','Follow-Up Sent','Follow-Up 2 Sent','Follow-Up Call done','Contact Made','Initial meeting done','Financials Received','LOI','Converted to deal'];
+var P2_STATUS_STAGE = { followup1: 4, followup2: 5, contact: 7, meeting: 8, financials: 9 };
+var P2_SENT_BATCHES = ['BA1','BA2','BA3','BA4','BA5','BA6','BA7','BA8','BA9','BA10','testbatch'];
+// M40 research avenue -> taxonomy code (MED_IT_HW splits on a main carts / mounting activity)
+var P2_AVENUE_CODE = { DEV_SERVICE: 'SER', DEV_SALES: 'DST', HOSP_IT: 'MSP', CLINIC_INFRA: 'INF', CDMO: 'OTH', LAB: 'OTH', MED_IT_HW: 'ITH' };
+
+var p2 = (function() { try { return JSON.parse(localStorage.getItem('allex_p2v2') || '{}') || {}; } catch(e) { return {}; } })();
+var p2Search = '';
+function p2Persist() { try { localStorage.setItem('allex_p2v2', JSON.stringify(p2)); } catch(e) {} }
+function p2Sets() {
+  var s = {};
+  (DATA.records || []).forEach(function(r) { if (r.review_set) s[r.review_set] = 1; });
+  return Object.keys(s).sort();
+}
+function phase2On() { return mode === 'review' && sub.review === 'taxo'; }
+function p2Set() { var sets = p2Sets(); if (sets.indexOf(p2.set) >= 0) return p2.set; var pref = sets.filter(function(x) { return /^vMaster/i.test(x); }); if (!pref.length) pref = sets.filter(function(x) { return /^DISCOVERY/.test(x); }); return pref.length ? pref[pref.length - 1] : sets[sets.length - 1]; }  // M42: the shared vMaster first
+function p2Fit(r) { var x = ((DATA.review_research || {})[r.domain] || {}).fit; return x || null; }
+function p2FitNo(r) { var f = p2Fit(r); return f && f.fit ? +f.fit : 0; }
+function p2SetRows() { var set = p2Set(); return (DATA.records || []).filter(function(r) { return r.review_set === set; }); }
+function p2IsWeb(r) { return r.source === r.review_set; }
+function p2FilterOn() { return !!(p2.seg || p2.role || p2.prio2 || p2.flag || p2.decision || p2.source || p2.fit || p2.open || p2Search); }
+function p2Rows() {
+  return p2SetRows().filter(function(r) {
+    if (p2.seg && (r.klass_segment || '') !== p2.seg) return false;
+    if (p2.role && (r.klass_role || '') !== p2.role && (r.klass_role2 || '') !== p2.role) return false;
+    if (p2.prio2 && (r.prio_v2 || '') !== p2.prio2) return false;
+    if (p2.flag && t2Flags(r).indexOf(p2.flag) < 0) return false;
+    if (p2.decision && (r.review_decision || '') !== p2.decision) return false;
+    if (p2.source === 'web' && !p2IsWeb(r)) return false;
+    if (p2.source === 'allex' && p2IsWeb(r)) return false;
+    if (p2.open && r.review_decision) return false;
+    if (p2.fit) { var fn = p2FitNo(r); if (p2.fit === '34' ? fn < 3 : (p2.fit === '12' ? (fn < 1 || fn > 2) : String(fn) !== p2.fit)) return false; }
+    return true;
+  }).sort(function(a, b) {
+    var srt = p2.sort || 'prio';
+    if (srt === 'prio') { var dp = (T2_PRIO_RANK[a.prio_v2] || 5) - (T2_PRIO_RANK[b.prio_v2] || 5); if (dp) return dp; }  // M42 default: prio_v2, then fit
+    if (srt === 'prio' || srt === 'fit') { var d = p2FitNo(b) - p2FitNo(a); if (d) return d; }  // fit, high first
+    return (a.full_name || a.domain || '').localeCompare(b.full_name || b.domain || '', 'de');
+  });
+}
+function p2VisibleRows() {
+  var term = (p2Search || '').toLowerCase();
+  var rows = p2Rows();
+  return term ? rows.filter(function(r) { return (r.full_name || '').toLowerCase().indexOf(term) >= 0 || (r.domain || '').toLowerCase().indexOf(term) >= 0; }) : rows;
+}
+
+// --- funnel stage (mirror of src/pipeline/review.py funnel_stage) ---
+function p2LetterSent(r) { return P2_SENT_BATCHES.indexOf(r.briefaktion || '') >= 0 || !!r.outreach_sent_at; }
+function p2Stage(r) {
+  var st = r.outreach_status || '';
+  if (st === 'declined') return { no: null, name: 'Lost' };
+  if (st === 'hold') return { no: null, name: 'Hold' };
+  var sent = p2LetterSent(r);
+  if (r.prio_taxo === '4 Out' && !sent) return { no: null, name: '' };
+  var n = 1;
+  var owner = r.gesellschafter_name || r.owner_name;
+  if ((r.prio_taxo === '1 Platform' || r.prio_taxo === '2 Add-on') && owner && (r.ma_count || 0) >= 5) n = 2;
+  if (sent) n = 3;
+  if (r.followup1_at) n = Math.max(n, 4);
+  if (r.followup2_at) n = Math.max(n, 5);
+  n = Math.max(n, P2_STATUS_STAGE[st] || 0);
+  return { no: n, name: P2_STAGES[n - 1] };
+}
+function p2Matrix() {
+  var rows = P2_STAGES.concat(['Hold', 'Lost', 'Out (Prio)']);
+  var m = {};
+  rows.forEach(function(k) { m[k] = { Total: 0 }; P2_CODES.forEach(function(c) { m[k][c] = 0; }); });
+  p2SetRows().forEach(function(r) {
+    var s = p2Stage(r), hits = [];
+    if (r.prio_taxo === '4 Out' && s.no === null && s.name === '') hits = ['Out (Prio)'];
+    else if (s.name === 'Hold' || s.name === 'Lost') hits = [s.name];
+    else if (s.no) hits = P2_STAGES.slice(0, s.no);
+    hits.forEach(function(h) { if (r.klass_taxo && m[h][r.klass_taxo] !== undefined) m[h][r.klass_taxo]++; m[h].Total++; });
+  });
+  return { rows: rows, m: m };
+}
+
+function renderP2List() {
+  var root = document.getElementById('view-review');
+  if (!p2Sets().length) {
+    root.innerHTML = '<div class="p2-empty">No review set loaded. Run python pipeline.py ingest-discovery --file &lt;csv&gt;.</div>';
+    return;
+  }
+  root.innerHTML =
+    '<div class="review phase2">' +
+      '<div class="queue">' +
+        '<div class="queue-head">' +
+          '<div id="p2-counter"></div>' +
+          '<div class="queue-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input type="text" placeholder="Suchen…" id="qsearch"/></div>' +
+        '</div>' +
+        '<div class="p2-filters" id="p2-filters"></div>' +
+        '<div class="queue-list" id="qlist"></div>' +
+      '</div>' +
+      '<div class="p2-main"><div class="p2-funnel" id="p2-funnel"></div>' +
+        '<div class="p2-stage' + (p2SiteOn() ? ' with-site' : '') + '" id="p2-stage">' +
+        (p2SiteOn() ? '<div id="record-preview" class="record-right"></div>' : '') + '<div class="p2-record" id="record"></div></div></div>' +
+    '</div>';
+  var qs = document.getElementById('qsearch');
+  qs.value = p2Search;
+  qs.addEventListener('input', function() { p2Search = qs.value; renderP2Queue(); });
+  var rows = p2VisibleRows();
+  if (rows.length && rows.indexOf((DATA.records || [])[activeIdx]) < 0) activeIdx = DATA.records.indexOf(rows[0]);
+  renderP2Filters();
+  renderP2Queue();
+  renderP2Record();
+}
+
+function renderP2Counter() {
+  var el = document.getElementById('p2-counter');
+  if (!el) return;
+  var all = p2SetRows();
+  var done = all.filter(function(r) { return !!r.review_decision; }).length;
+  var pct = all.length ? Math.round(100 * done / all.length) : 0;
+  el.innerHTML =
+    '<div class="p2-counter"><span>Reviewed <strong>' + done + '</strong> of <strong>' + all.length + '</strong></span>' +
+    (p2FilterOn() ? '<span>' + p2VisibleRows().length + ' match</span>' : '') + '</div>' +
+    '<div class="p2-progress"><span style="width:' + pct + '%"></span></div>' +
+    (p2Set() ? '<div class="p2-export">' +
+      (done ? '<a class="p2-tog p2-export-btn" id="p2-export" download href="api/export-vmaster?set=' + encodeURIComponent(p2Set()) + '" title="Reviewed firms of this set in the Target funnel vMaster columns (.xlsx)">Export to vMaster</a>' :
+              '<span class="p2-tog p2-export-btn off" id="p2-export" title="Nothing reviewed in this set yet">Export to vMaster</span>') +
+      '<a class="p2-export-all" id="p2-export-all" download href="api/export-vmaster?set=' + encodeURIComponent(p2Set()) + '&all=1" title="Every firm of the set">all</a></div>' : '');
+  var sets = p2Sets();
+  if (sets.length > 1) {
+    el.insertAdjacentHTML('afterbegin', '<select class="p2-set" id="p2-set">' + sets.map(function(x) {
+      return '<option' + (x === p2Set() ? ' selected' : '') + '>' + escapeHtml(x) + '</option>'; }).join('') + '</select>');
+    document.getElementById('p2-set').addEventListener('change', function(e) { p2.set = e.target.value; p2Persist(); renderP2List(); });
+  } else {
+    el.insertAdjacentHTML('afterbegin', '<div class="p2-setname">' + escapeHtml(p2Set()) + '</div>');
+  }
+}
+
+function renderP2Funnel() {
+  var el = document.getElementById('p2-funnel');
+  if (!el) return;
+  if (!p2.funnelOpen) { el.innerHTML = ''; el.style.display = 'none'; return; }
+  el.style.display = '';
+  var f = p2Matrix(), m = f.m;
+  el.innerHTML = '<div class="p2-funnel-head"><strong>Funnel · ' + escapeHtml(p2Set()) + '</strong><span class="p2-setby">cumulative, as in the funnel workbook</span>' +
+    '<button class="p2-toggle" id="p2-funnel-close">Close · f</button></div>' +
+    '<table class="p2-ftable"><thead><tr><th class="st" colspan="2">Funnel stage</th>' +
+    P2_CODES.map(function(c) { return '<th title="' + escapeHtml(P2_CODE_LABELS[c]) + '">' + c + '</th>'; }).join('') +
+    '<th>Total</th><th>Conversion</th></tr></thead><tbody>' +
+    f.rows.map(function(k, i) {
+      var no = i < P2_STAGES.length ? (i + 1) : '';
+      var prev = i > 0 && i < P2_STAGES.length ? m[P2_STAGES[i - 1]].Total : 0;
+      var conv = (i > 0 && i < P2_STAGES.length && prev) ? Math.round(100 * m[k].Total / prev) + '%' : '';
+      return '<tr class="' + (k === 'Hold' ? 'sep' : '') + '"><td class="no">' + no + '</td><td class="st">' + escapeHtml(k) + '</td>' +
+        P2_CODES.map(function(c) { var v = m[k][c]; return '<td class="' + (v ? '' : 'z') + '">' + v + '</td>'; }).join('') +
+        '<td class="tot' + (m[k].Total ? '' : ' z') + '">' + m[k].Total + '</td><td class="conv">' + conv + '</td></tr>';
+    }).join('') + '</tbody></table>';
+  document.getElementById('p2-funnel-close').addEventListener('click', p2ToggleFunnel);
+}
+function p2ToggleFunnel() { p2.funnelOpen = !p2.funnelOpen; p2Persist(); renderP2Funnel(); }
+function p2SiteOn() { return p2.site !== false; }  // website is the main source: on unless switched off with w
+function p2ToggleSite() { p2.site = !p2SiteOn(); p2Persist(); renderP2List(); }
+function p2ToggleResearch() { p2.research = !p2.research; p2Persist(); renderP2Record(); }
+
+function renderP2Filters() {
+  var el = document.getElementById('p2-filters');
+  if (!el) return;
+  var all = p2SetRows();
+  function cnt(fn) { return all.filter(fn).length; }
+  function sel(id, label, opts) {
+    var cur = p2[id] || '';
+    return '<select data-p2f="' + id + '" class="' + (cur ? 'on' : '') + '"><option value="">' + label + '</option>' +
+      opts.map(function(o) { return '<option value="' + escapeHtml(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + escapeHtml(o[1]) + '</option>'; }).join('') +
+      '</select>';
+  }
+  var sets = p2Sets();
+  el.innerHTML =
+    sel('seg', 'All segments', T2_SEGS.map(function(c) { return [c, c + ' ' + T2_LABEL[c] + ' (' + cnt(function(r) { return r.klass_segment === c; }) + ')']; })) +
+    sel('role', 'All roles', T2_ROLES.map(function(c) { return [c, c + ' ' + T2_LABEL[c] + ' (' + cnt(function(r) { return r.klass_role === c || r.klass_role2 === c; }) + ')']; })) +
+    sel('prio2', 'All prios', P2_PRIOS.map(function(p) { return [p, p + ' (' + cnt(function(r) { return r.prio_v2 === p; }) + ')']; })) +
+    sel('flag', 'All flags', (function() { var f = {}; all.forEach(function(r) { t2Flags(r).forEach(function(x) { f[x] = (f[x] || 0) + 1; }); });
+      return Object.keys(f).sort().map(function(x) { return [x, x + ' (' + f[x] + ')']; }); })()) +
+    sel('decision', 'All outcomes', P2_DECISIONS.map(function(d) { return [d, P2_DEC_META[d].label + ' (' + cnt(function(r) { return r.review_decision === d; }) + ')']; })) +
+    sel('source', 'All sources', [['allex', 'ALLEX (' + cnt(function(r) { return !p2IsWeb(r); }) + ')'], ['web', 'Web discovery (' + cnt(p2IsWeb) + ')']]) +
+    sel('fit', 'All fits', [['34', 'Fit 3–4 (' + cnt(function(r) { return p2FitNo(r) >= 3; }) + ')'], ['4', 'Fit 4 (' + cnt(function(r) { return p2FitNo(r) === 4; }) + ')'], ['3', 'Fit 3 (' + cnt(function(r) { return p2FitNo(r) === 3; }) + ')'], ['12', 'Fit 1–2 (' + cnt(function(r) { var n = p2FitNo(r); return n >= 1 && n <= 2; }) + ')']]) +
+    '<select data-p2f="sort"><option value="prio">Sort: prio, then fit</option><option value="fit"' + (p2.sort === 'fit' ? ' selected' : '') + '>Sort: fit, high first</option><option value="name"' + (p2.sort === 'name' ? ' selected' : '') + '>Sort: name</option></select>' +
+    '<label><input type="checkbox" id="p2-open"' + (p2.open ? ' checked' : '') + '> Not yet reviewed (' + cnt(function(r) { return !r.review_decision; }) + ')</label>';
+  el.querySelectorAll('select').forEach(function(s) {
+    s.addEventListener('change', function() { p2[s.dataset.p2f] = s.value; p2Persist(); renderP2List(); });
+  });
+  document.getElementById('p2-open').addEventListener('change', function(e) { p2.open = e.target.checked; p2Persist(); renderP2List(); });
+}
+
+function renderP2Queue() {
+  var list = document.getElementById('qlist');
+  if (!list) return;
+  var rows = p2VisibleRows();
+  var active = (DATA.records || [])[activeIdx];
+  var pos = rows.indexOf(active);
+  if (pos >= 0) p2.lastPos = pos;
+  list.innerHTML = rows.length ? rows.map(function(r) {
+    var idx = DATA.records.indexOf(r);
+    var dec = r.review_decision || '';
+    var meta = P2_DEC_META[dec];
+    return '<div class="qitem' + (r === active ? ' active' : '') + '" data-idx="' + idx + '" title="' + escapeHtml((r.full_name || '') + ' · ' + (r.domain || '')) + '">' +
+      '<div class="qitem-name">' + escapeHtml(r.full_name || r.domain || '—') + '</div>' +
+      '<div class="p2-qmeta"><span class="p2-code-tag">' + escapeHtml((r.klass_segment || '—') + ' · ' + (r.klass_role || '—') + (r.klass_role2 ? '+' + r.klass_role2 : '')) + '</span>' +
+      (meta ? '<span class="p2-dec ' + meta.cls + '">' + escapeHtml(meta.label) + '</span>' : '') + '</div>' +
+      '</div>';
+  }).join('') : '<div class="p2-empty">No records for this filter</div>';
+  list.querySelectorAll('.qitem').forEach(function(el) {
+    el.addEventListener('click', function() {
+      activeIdx = parseInt(el.dataset.idx, 10);
+      persistViewState();
+      renderP2Queue();
+      renderP2Record();
+    });
+  });
+  renderP2Counter();
+  renderP2Funnel();
+}
+
+function p2SiteRender(r) {
+  if (!p2SiteOn()) return;
+  var panel = document.getElementById('record-preview');
+  if (!panel || panel.getAttribute('data-domain') === r.domain) return;
+  panel.setAttribute('data-domain', r.domain);
+  var direct = 'https://' + r.domain + '/';
+  panel.innerHTML = '<div class="site"><div class="site-bar"><span class="muted">https://</span><span class="p2-sitehost">' + escapeHtml(r.domain) + '</span>' +
+    '<span class="p2-sitenote" id="p2-sitenote">loading …</span><div style="flex:1"></div>' +
+    '<a class="btn sm ghost" href="' + escapeHtml(direct) + '" target="_blank" rel="noopener">Neu öffnen ↗</a></div>' +
+    '<iframe id="site-iframe" style="flex:1;border:none;width:100%;height:100%;"></iframe></div>';
+  var dom = r.domain;
+  var ifr = panel.querySelector('iframe'), note = panel.querySelector('.p2-sitenote');
+  p2SiteMode(dom).then(function(m) {
+    // only this firm's own frame, and only while it is still on screen (fast j-presses, re-renders)
+    if (!ifr.isConnected || panel.getAttribute('data-domain') !== dom) return;
+    if (m.mode === 'proxy') {
+      ifr.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');  // static copy: no scripts
+      ifr.src = 'api/site-proxy?domain=' + encodeURIComponent(dom);
+      note.textContent = 'static copy, site blocks embedding';
+    } else {
+      // live site: sandbox keeps the site from navigating the dashboard away (no allow-top-navigation);
+      // the full permission set matters, a narrower one left some sites blank (09.12)
+      ifr.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-presentation allow-pointer-lock');
+      ifr.src = m.url || direct;
+      note.textContent = m.mode === 'error' ? 'server could not reach the site (' + (m.reason || '') + '), trying directly' : '';
+    }
+  });
+  var rows = p2VisibleRows(), i = rows.indexOf(r);
+  for (var k = 1; k <= 3; k++) if (i >= 0 && rows[i + k]) p2SiteMode(rows[i + k].domain, true);  // warm the next three, behind the firm on screen
+}
+var _p2SiteModes = {};
+// a click into the website gives the frame the keyboard; hand it straight back so the review keys work
+// (the click itself, links and wheel scrolling in the site are unaffected)
+window.addEventListener('blur', function() {
+  if (!phase2On()) return;
+  setTimeout(function() {
+    var a = document.activeElement;
+    if (a && a.tagName === 'IFRAME') {
+      a.blur();
+      var card = document.getElementById('record');  // a focusable element in this document takes the keyboard back
+      if (card) { card.setAttribute('tabindex', '-1'); card.focus({ preventScroll: true }); } else { window.focus(); }
+    }
+  }, 0);
+});
+var _p2LastRefresh = Date.now();
+function p2RefreshData() {
+  if (!SERVE_MODE || !phase2On()) return;
+  if (Date.now() - _p2LastRefresh < 60000) return;  // at most once a minute
+  _p2LastRefresh = Date.now();
+  fetch('api/data').then(function(x) { return x.json(); }).then(function(d) {
+    if (!d || !d.records) return;
+    var t = document.activeElement && document.activeElement.tagName;
+    if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;  // never under the user's typing
+    var curDom = ((DATA.records || [])[activeIdx] || {}).domain;  // the firm on screen when the data arrives
+    DATA = d; assignRefIds(DATA.records);
+    var i = DATA.records.findIndex(function(x) { return x.domain === curDom; });
+    if (i >= 0) activeIdx = i;
+    renderP2Filters(); renderP2Queue(); renderP2Record();
+  }).catch(function() {});
+}
+// back on the tab after a while: pull what other sessions changed (no refresh on in-page focus moves)
+document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') p2RefreshData(); });
+function p2SiteMode(domain, warm) {
+  var c = _p2SiteModes[domain];
+  if (c && (c.done || warm || !c.warm)) return c.p;
+  // first ask, or the firm is now on screen while only a background warm-up is pending: ask at full priority
+  var entry = { warm: !!warm, done: false };
+  entry.p = fetch('api/site-mode?domain=' + encodeURIComponent(domain) + (warm ? '&warm=1' : ''))
+    .then(function(r) { return r.ok ? r.json() : { mode: 'error', reason: 'HTTP ' + r.status }; })
+    .catch(function() { return { mode: 'error', reason: 'offline' }; })
+    .then(function(m) { entry.done = true; return m; });
+  _p2SiteModes[domain] = entry;
+  return entry.p;
+}
+
+function p2Suggested(res) {
+  if (!res || !res.primary) return '';
+  if (res.primary === 'MED_IT_HW') {
+    var poc = (res.activities || []).some(function(a) { return a.activity === 'poc_carts_mounting' && a.level === 'main'; });
+    return poc ? 'POC' : 'ITH';
+  }
+  return P2_AVENUE_CODE[res.primary] || '';
+}
+var P2_OWNERSHIP = { independent: 'Independent', group: 'Group', subsidiary: 'Subsidiary', listed: 'Listed', unknown: 'Ownership unknown' };
+function p2FitHtml(f) {
+  if (!f) return '';
+  var bits = [P2_OWNERSHIP[f.ownership] || f.ownership, f.staff ? '~' + f.staff + ' staff (est.)' : '', f.itris_like ? 'ITRIS-like' : '',
+    (f.red_flags || []).length ? (f.red_flags.length + ' red flag' + (f.red_flags.length > 1 ? 's' : '')) : ''].filter(Boolean);
+  return '<div class="p2-fit"><span class="p2-fitscore f' + f.fit + '">Fit ' + f.fit + '</span><span class="p2-fitbits">' + escapeHtml(bits.join(' · ')) + '</span></div>' +
+    (f.reason ? '<div class="p2-fitreason" title="' + escapeHtml(f.reason) + '">' + escapeHtml(f.reason) + '</div>' : '');
+}
+function p2FitDetailHtml(f) {
+  if (!f) return '';
+  return '<div class="p2-fitdetail"><div class="p2-label"><span>Thesis fit ' + f.fit + ' of 4</span><span class="p2-setby">' + escapeHtml(f.version || '') + (f.code ? ' · code ' + escapeHtml(f.code) : '') + '</span></div>' +
+    ((f.red_flags || []).length ? '<ul class="p2-flags">' + f.red_flags.map(function(x) { return '<li>' + escapeHtml(x) + '</li>'; }).join('') + '</ul>' : '') +
+    '<div class="p2-summary">Staff: ' + (f.staff ? '~' + f.staff : 'no estimate') + (f.staff_basis && f.staff_basis !== 'none' ? ' (' + escapeHtml(f.staff_basis) + ')' : '') +
+    ' · ' + escapeHtml(P2_OWNERSHIP[f.ownership] || f.ownership || '—') + ' · ITRIS-like: ' + (f.itris_like ? 'yes' : 'no') + '</div>' +
+    (f.evidence ? '<div class="p2-quote">“' + escapeHtml(f.evidence) + '”</div>' : '') + '</div>';
+}
+function p2Human(s) { s = String(s || '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); }
+
+function t2InfoHtml(r) {
+  var bits = [];
+  if (r.prio_v2) bits.push('<span class="p2-v2prio p' + (T2_PRIO_RANK[r.prio_v2] || '') + '" title="prio_v2' + (r.prio_v2_hand ? ', set by hand' : ', from the matrix') + '">' + escapeHtml(r.prio_v2) + '</span>');
+  if (r.taxo_cell) bits.push('<span title="Matrix cell ' + escapeHtml((r.klass_role || '—') + ' x ' + (r.klass_segment || '—')) + ' before staff and flag rules">cell ' + escapeHtml(r.taxo_cell) + '</span>');
+  t2Flags(r).forEach(function(f) { bits.push('<span class="p2-v2flag">' + escapeHtml(f) + '</span>'); });
+  if (r.taxo2_set_by) bits.push('<span class="p2-setby">' + escapeHtml(r.taxo2_set_by) + '</span>');
+  var q = '';
+  if (r.segment_quote) q += '<div class="p2-quote" title="' + escapeHtml(r.segment_quote) + '"><b>Segment</b>' + escapeHtml(r.segment_quote) + '</div>';
+  if (r.role_quote && r.role_quote !== r.segment_quote) q += '<div class="p2-quote" title="' + escapeHtml(r.role_quote) + '"><b>Role</b>' + escapeHtml(r.role_quote) + '</div>';
+  return (bits.length ? '<div class="p2-v2line">' + bits.join('') + '</div>' : '') + (q ? '<div class="p2-v2quotes">' + q + '</div>' : '');
+}
+
+function renderP2Record() {
+  var root = document.getElementById('record');
+  if (!root) return;
+  var r = (DATA.records || [])[activeIdx];
+  if (!r || r.review_set !== p2Set()) {
+    root.innerHTML = '<div class="p2-empty">No record selected</div>';
+    var pv = document.getElementById('record-preview');
+    if (pv) { pv.innerHTML = ''; pv.removeAttribute('data-domain'); }
+    return;
+  }
+  var res = (DATA.review_research || {})[r.domain] || {};
+  var fit = res.fit || null;
+  var sugg = p2Suggested(res);
+  var owner = r.gesellschafter_name || r.owner_name || '';
+  var phase1 = [r.klass ? 'Klass ' + r.klass : '', r.klass_mti ? 'MTI ' + r.klass_mti + (r.mti_sector ? ' (' + r.mti_sector + ')' : '') : '', r.klass_oem ? 'OEM ' + r.klass_oem : ''].filter(Boolean).join(' · ');
+  var sent = p2LetterSent(r);
+  var stage = p2Stage(r);
+  function fact(k, v) { return '<dt>' + k + '</dt><dd>' + (v ? escapeHtml(String(v)) : '<span class="muted">—</span>') + '</dd>'; }
+  function unclearOpt(field) {
+    return '<button class="p2-opt unclear' + (t2Unclear(r, field) ? ' active' : '') + '" data-f="' + field + '" data-v="UNCLEAR" title="Not clear from the site: code stays empty, flag unclear, Prio 3 Review">Unclear<span class="p2-key">' + T2_UNCLEAR_KEY[field] + '</span></button>';
+  }
+  function opt(field, value, label, key, extra, title) {
+    var on = (r[field] || '') === value;
+    return '<button class="p2-opt' + (on ? ' active' : '') + (extra ? ' ' + extra : '') + '" data-f="' + field + '" data-v="' + escapeHtml(value) + '"' +
+      (title ? ' title="' + escapeHtml(title) + '"' : '') + '>' +
+      escapeHtml(label) + (key ? '<span class="p2-key">' + key + '</span>' : '') + '</button>';
+  }
+  var research = '';
+  if (p2.research) {
+    var acts = (res.activities || []).filter(function(a) { return a.level !== 'minor'; });
+    research = '<div class="p2-research">' + p2FitDetailHtml(fit) +
+      ((res.summary || acts.length)
+        ? (res.summary ? '<div class="p2-summary">' + escapeHtml(res.summary) + '</div>' : '') +
+          (sugg ? '<div class="p2-suggest' + (sugg !== r.klass_taxo ? ' diff' : '') + '">Research points to <b>' + sugg + '</b>' + (sugg !== r.klass_taxo ? ' (current: ' + escapeHtml(r.klass_taxo || '—') + ')' : '') + '</div>' : '') +
+          (acts.length ? '<div class="p2-acts">' + acts.map(function(a) {
+            return '<div class="p2-act"><span class="p2-act-name">' + escapeHtml(p2Human(a.activity)) + '</span><span class="p2-act-lvl">' + escapeHtml(a.level) + '</span>' +
+              (a.quote ? '<div class="p2-quote">“' + escapeHtml(a.quote) + '”' + (a.url ? '<a href="' + escapeHtml(a.url) + '" target="_blank" rel="noopener">source ↗</a>' : '') + '</div>' : '') + '</div>';
+          }).join('') + '</div>' : '')
+        : '<div class="p2-summary muted">No website research for this domain.</div>') +
+      '</div>';
+  }
+  var isOut = r.review_decision === 'out';
+  // one step: picking a reason = Out with that reason, then the next firm
+  var outHtml = '<select class="p2-reason' + (isOut ? ' on' : '') + '" id="p2-reason"><option value="">' + (isOut ? 'Out reason (optional) …' : 'Out with reason …') + '</option>' +
+        P2_OUT_REASONS.map(function(o) { return '<option' + (isOut && o === r.out_reason ? ' selected' : '') + '>' + escapeHtml(o) + '</option>'; }).join('') + '</select>' +
+        (isOut && sent ? '<div class="p2-note">Letter sent in 2025: stays in the funnel; the reason goes to Notes.</div>' : '');
+  var meta = [
+    r.ma_count ? r.ma_count + ' staff' : '',
+    owner ? 'Owner ' + owner : '',
+    (r.klass || r.klass_mti) ? 'Phase I ' + [r.klass, r.klass_mti ? 'MTI ' + r.klass_mti + (r.mti_sector ? ' (' + r.mti_sector.split(',').join(', ') + ')' : '') : ''].filter(Boolean).join(' · ') : '',
+    sent ? 'Letter sent' + (P2_SENT_BATCHES.indexOf(r.briefaktion) >= 0 ? ' (' + r.briefaktion + ')' : '') : '',
+    p2IsWeb(r) ? 'Web discovery' : ''
+  ].filter(Boolean);
+  function tog(id, label, key, on, title) { return '<button class="p2-tog' + (on ? ' on' : '') + '" id="' + id + '" title="' + escapeHtml(title || '') + '">' + label + ' <span class="p2-key">' + key + '</span></button>'; }
+
+  root.innerHTML =
+    '<div class="p2-head">' +
+      '<div class="p2-name">' + escapeHtml(r.full_name || r.domain) + '</div>' +
+      '<div class="p2-sub"><a href="https://' + escapeHtml(r.domain) + '" target="_blank" rel="noopener">' + escapeHtml(r.domain) + ' ↗</a>' + (r.city ? ' · ' + escapeHtml(r.city) : '') + '</div>' +
+      (meta.length ? '<div class="p2-meta">' + meta.map(escapeHtml).join(' · ') + '</div>' : '') +
+      p2FitHtml(fit) + t2InfoHtml(r) +
+    '</div>' +
+    '<div class="p2-body">' +
+      '<div><div class="p2-label"><span>Segment</span>' + (r.klass_taxo ? '<span class="p2-setby">v1 ' + escapeHtml(r.klass_taxo) + '</span>' : '') + '</div><div class="p2-grid cols6">' +
+        T2.segments.map(function(x) { return opt('klass_segment', x.code, x.code, x.key, '', x.label); }).join('') + unclearOpt('klass_segment') + '</div></div>' +
+      '<div><div class="p2-label"><span>Role</span></div><div class="p2-grid cols6">' +
+        T2.roles.map(function(x) { return opt('klass_role', x.code, x.code, x.key, '', x.label); }).join('') + unclearOpt('klass_role') + '</div></div>' +
+      '<div class="p2-role2row"><div class="p2-label"><span>Role 2, optional</span></div><div class="p2-grid cols6">' +
+        '<button class="p2-opt' + (r.klass_role2 ? '' : ' active') + '" data-f="klass_role2" data-v="" title="No second line of business">none</button>' +
+        T2.roles.map(function(x) { return opt('klass_role2', x.code, x.code, '⇧' + x.key, '', 'Second line: ' + x.label + ' (Shift+' + x.key + ' again clears)'); }).join('') + '</div></div>' +
+      '<div><div class="p2-label"><span>Customer</span></div><div class="p2-chips">' +
+        T2.customers.map(function(c) { var on = t2Customers(r).indexOf(c) >= 0; return '<button class="p2-chip' + (c === 'Unclear' ? ' unclear' : '') + (on ? ' on' : '') + '" data-c="' + escapeHtml(c) + '">' + escapeHtml(c) + '</button>'; }).join('') + '</div></div>' +
+      '<div><div class="p2-label"><span>Prio</span><span class="p2-setby">' + (r.prio_v2_hand ? 'set by hand · <button class="p2-prioauto" id="p2-prioauto">back to matrix</button>' : 'from the matrix') + '</span></div><div class="p2-grid cols4">' +
+        P2_PRIOS.map(function(p, i) { return opt('prio_v2', p, p.replace(/^\d /, ''), '⇧' + (i + 1)); }).join('') + '</div></div>' +
+      '<div><div class="p2-label"><span>Outcome</span></div><div class="p2-grid cols3">' +
+        P2_DECISIONS.map(function(d) { var mt = P2_DEC_META[d]; return opt('review_decision', d, mt.label, mt.key, mt.cls, mt.help); }).join('') + '</div>' + outHtml + '</div>' +
+      '<textarea class="p2-comment" id="p2-comment" rows="2" placeholder="Comment (goes to Notes) · c">' + escapeHtml(r.review_comment || '') + '</textarea>' +
+      '<div class="p2-toggles">' +
+        tog('p2-t-undo', 'Undo', 'u', false, 'Undo the last change (also Ctrl+Z)') +
+        tog('p2-t-site', p2SiteOn() ? 'Hide site' : 'Show site', 'w', false, 'Website of the firm in the middle') +
+        tog('p2-t-res', p2.research ? 'Hide evidence' : 'Evidence', 'r', p2.research, 'Fit reason, red flags and quotes from the December crawl of the site') +
+        tog('p2-t-fun', p2.funnelOpen ? 'Hide funnel' : 'Funnel', 'f', p2.funnelOpen, 'Funnel table of this set: stage by code, as in the funnel workbook') + '</div>' +
+      research +
+    '</div>' +
+    '<div class="p2-keys">j / ↓ next · ↑ back · 1–5 segment · ? segment unclear · 6–0 role · # role unclear · ⇧6–0 role 2 (same key clears) · ⇧1–4 prio · l long list · e enrich · o out (each moves on) · ⇧O out with reason, Enter · u undo</div>';
+  document.getElementById('p2-t-site').addEventListener('click', p2ToggleSite);
+  document.getElementById('p2-t-undo').addEventListener('click', p2Undo);
+  document.getElementById('p2-t-res').addEventListener('click', p2ToggleResearch);
+  document.getElementById('p2-t-fun').addEventListener('click', function() { p2ToggleFunnel(); renderP2Record(); });
+
+  root.querySelectorAll('.p2-opt').forEach(function(b) {
+    b.addEventListener('click', function() {
+      var f = b.dataset.f, v = b.dataset.v;
+      if (f === 'review_decision') p2Decide(v);
+      else if (f === 'prio_v2') p2SetPrio(v);
+      else { var u = {}; u[f] = v; p2SetFields(u); }
+    });
+  });
+  root.querySelectorAll('.p2-chip').forEach(function(b) {
+    b.addEventListener('click', function() {
+      var cs = t2Customers(r), c = b.dataset.c, i = cs.indexOf(c);
+      if (i >= 0) cs.splice(i, 1);
+      else if (c === 'Unclear') cs = ['Unclear'];  // exclusive both ways
+      else { cs = cs.filter(function(x) { return x !== 'Unclear'; }); cs.push(c); }
+      p2SetFields({ customer: T2.customers.filter(function(x) { return cs.indexOf(x) >= 0; }).join(', ') });
+    });
+  });
+  var pa = document.getElementById('p2-prioauto');
+  if (pa) pa.addEventListener('click', function() { p2SetFields({ prio_v2: '' }); });
+  var ta = document.getElementById('p2-comment');
+  ta.addEventListener('change', function() { p2SetFields({ review_comment: ta.value.trim() }, true); });
+  ta.addEventListener('keydown', function(e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ta.blur(); } });
+  var rs = document.getElementById('p2-reason');
+  if (rs) {
+    // mouse: choosing a reason commits Out + reason and moves on. Keyboard (Shift+O focuses it): letters or
+    // arrows pick without committing, Enter commits, Esc leaves.
+    rs.addEventListener('change', function() { if (rs.value) p2Decide('out', rs.value); });
+    rs.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') { e.preventDefault(); var v = rs.value; rs.blur(); if (v) p2Decide('out', v); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        rs.selectedIndex = Math.max(0, Math.min(rs.options.length - 1, rs.selectedIndex + (e.key === 'ArrowDown' ? 1 : -1)));
+        return;
+      }
+      if (e.key.length !== 1 || e.ctrlKey || e.altKey || e.metaKey) return;
+      // own type-ahead (prefix of the typed letters within 1 s), so "cons" picks Consumables, not Contract
+      e.preventDefault();
+      var now = Date.now();
+      p2.typeBuf = (now - (p2.typeAt || 0) < 1000 ? (p2.typeBuf || '') : '') + e.key.toLowerCase();
+      p2.typeAt = now;
+      var hit = P2_OUT_REASONS.filter(function(o) { return o.toLowerCase().indexOf(p2.typeBuf) === 0; })[0];
+      if (hit) rs.value = hit;  // pick only; Enter commits
+    });
+  }
+  p2SiteRender(r);
+}
+
+var P2_UNDO_FIELDS = ['klass_taxo', 'prio_taxo', 'review_decision', 'out_reason', 'review_comment', 'klass_segment', 'klass_role', 'klass_role2', 'customer', 'prio_v2'];
+function t2UndoValue(prev, f) { return (T2_UNCLEAR_FLAG[f] && !prev[f] && String(prev.taxo_flags || '').indexOf(T2_UNCLEAR_FLAG[f]) >= 0) ? 'UNCLEAR' : prev[f]; }
+var p2UndoStack = [];
+function p2Undo() {
+  var u = p2UndoStack.pop();
+  if (!u) { showToast('Nothing to undo', 'info', 1200); return; }
+  var i = DATA.records.findIndex(function(x) { return x.domain === u.domain; });
+  if (i < 0) return;
+  activeIdx = i;
+  var r = DATA.records[i], upd = {};
+  P2_UNDO_FIELDS.forEach(function(f) { var v = t2UndoValue(u.prev, f); upd[f] = v == null ? '' : v; });
+  upd.restore_taxo_set_by = u.prev.taxo_set_by === 'manual' ? 'manual' : 'auto';
+  if (u.prev.taxo2_set_by) upd.restore_taxo2_set_by = u.prev.taxo2_set_by;
+  upd.restore_prio_v2_hand = u.prev.prio_v2_hand ? 1 : 0;
+  P2_UNDO_FIELDS.forEach(function(f) { r[f] = upd[f] || null; });
+  renderP2Queue(); renderP2Record(); p2ScrollActive();
+  patchCompany(r.domain, upd).then(function(resp) {
+    if (resp && resp.record) { Object.keys(resp.record).forEach(function(f) { r[f] = resp.record[f]; }); renderP2Queue(); renderP2Record(); }
+    showToast('Undone: ' + (r.full_name || r.domain), 'ok', 1500);
+  }).catch(function(e) { showToast('Undo failed: ' + (e.message || e), 'err'); });
+}
+
+// Save several fields at once; the server sets taxo_set_by = 'manual' and taxo_updated_at.
+function p2SetFields(upd, quiet) {
+  var r = (DATA.records || [])[activeIdx];
+  if (!r) return Promise.resolve();
+  var changed = {}, old = {};
+  Object.keys(upd).forEach(function(f) {
+    var nv = upd[f] || '';
+    var ov = r[f] == null ? '' : String(r[f]);
+    if (ov !== nv) { changed[f] = nv; old[f] = r[f]; }
+  });
+  if (!Object.keys(changed).length) return Promise.resolve();
+  var prev = { taxo_set_by: r.taxo_set_by, taxo2_set_by: r.taxo2_set_by, prio_v2_hand: r.prio_v2_hand, taxo_flags: r.taxo_flags }; P2_UNDO_FIELDS.forEach(function(f) { prev[f] = r[f]; });
+  p2UndoStack.push({ domain: r.domain, prev: prev });
+  if (p2UndoStack.length > 50) p2UndoStack.shift();
+  var oldSetBy = r.taxo_set_by;
+  Object.keys(changed).forEach(function(f) { r[f] = changed[f] || null; });
+  r.taxo_set_by = 'manual';
+  if (!quiet) { renderP2Queue(); renderP2Record(); } else { renderP2Counter(); }
+  return patchCompany(r.domain, changed).then(function(resp) {
+    if (resp && resp.record) {  // stored state wins (rules applied server-side, other sessions)
+      Object.keys(resp.record).forEach(function(f) { r[f] = resp.record[f]; });
+      renderP2Queue();
+      if ((DATA.records || [])[activeIdx] === r) renderP2Record();
+    }
+    if (!quiet) showToast(Object.keys(changed).map(function(f) { return f.replace(/_/g, ' ') + ' → ' + (changed[f] || '(leer)'); }).join(' · '), 'ok', 1200);
+  }).catch(function(e) {
+    Object.keys(old).forEach(function(f) { r[f] = old[f]; });
+    r.taxo_set_by = oldSetBy;
+    showToast('Speichern fehlgeschlagen: ' + (e.message || e), 'err');
+    renderP2Queue(); renderP2Record();
+  });
+}
+
+// Prio and outcome stay consistent: 4 Out <-> outcome Out (except firms with a 2025 letter, never Prio 4).
+function p2SetPrio(p) {
+  var r = (DATA.records || [])[activeIdx];
+  if (!r) return;
+  if (p === '4 Out') {
+    if (p2LetterSent(r)) { showToast('Letter sent in 2025: never Prio 4. Use Out; the reason goes to Notes.', 'err', 3000); return; }
+    p2SetFields({ prio_v2: p, review_decision: 'out' });
+    return;
+  }
+  var upd = { prio_v2: p };
+  if (r.review_decision === 'out') { upd.review_decision = 'long list'; upd.out_reason = ''; }
+  p2SetFields(upd);
+}
+
+function p2Decide(decision, reason) {
+  var r = (DATA.records || [])[activeIdx];
+  if (!r) return;
+  var rows = p2VisibleRows();
+  var cur = rows.indexOf(r);
+  var upd = { review_decision: decision };
+  if (decision === 'out') {
+    if (reason) upd.out_reason = reason;
+    if (!p2LetterSent(r)) upd.prio_taxo = '4 Out';
+  } else {
+    upd.out_reason = '';
+    if (r.prio_taxo === '4 Out') upd.prio_taxo = '3 Review';
+  }
+  // the server re-applies these rules against the stored row and sends the result back
+  var next = (cur >= 0 && cur < rows.length - 1) ? rows[cur + 1] : null;
+  p2SetFields(upd, true);
+  if (next) {
+    activeIdx = DATA.records.indexOf(next);
+    persistViewState();
+  } else if (cur < 0) {
+    p2.lastPos = p2.lastPos || 0;
+  }
+  renderP2Queue();
+  renderP2Record();
+  p2ScrollActive();
+}
+
+function p2Move(delta) {
+  var rows = p2VisibleRows();
+  if (!rows.length) return;
+  var cur = rows.indexOf((DATA.records || [])[activeIdx]);
+  var ni;
+  if (cur < 0) ni = (p2.lastPos || 0) + (delta < 0 ? -1 : 0);  // active record left the filter: the next one sits at its old slot
+  else ni = cur + delta;
+  ni = Math.max(0, Math.min(rows.length - 1, ni));
+  activeIdx = DATA.records.indexOf(rows[ni]);
+  persistViewState();
+  renderP2Queue();
+  renderP2Record();
+  p2ScrollActive();
+}
+function p2ScrollActive() { var a = document.querySelector('#qlist .qitem.active'); if (a) a.scrollIntoView({ block: 'nearest' }); }
+
+document.addEventListener('keydown', function(e) {
+  if (!phase2On()) return;
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); p2Undo(); return; }
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  var tag = e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+    if (e.key === 'Escape') e.target.blur();
+    return;
+  }
+  var k = e.key;
+  if (k === 'u' || k === 'z') { e.preventDefault(); p2Undo(); return; }
+  var dm = /^Digit([0-9])$/.exec(e.code || '');
+  if (e.shiftKey && dm && +dm[1] >= 1 && +dm[1] <= 4) { e.preventDefault(); p2SetPrio(P2_PRIOS[+dm[1] - 1]); return; }
+  if (e.shiftKey && dm && T2_KEY_ROLE[dm[1]]) {  // Role 2: same key again clears it
+    e.preventDefault(); var cr = (DATA.records || [])[activeIdx];
+    if (cr) p2SetFields({ klass_role2: cr.klass_role2 === T2_KEY_ROLE[dm[1]] ? '' : T2_KEY_ROLE[dm[1]] });
+    return;
+  }
+  if (k === '?' || k === '#') { e.preventDefault(); p2SetFields(k === '?' ? { klass_segment: 'UNCLEAR' } : { klass_role: 'UNCLEAR' }); return; }
+  if (e.shiftKey && (k === 'O' || k === 'o')) { e.preventDefault(); var rsel = document.getElementById('p2-reason'); if (rsel) rsel.focus(); return; }
+  if (e.shiftKey) return;
+  if (k === 'j' || k === 'ArrowDown' || k === 'ArrowRight') { e.preventDefault(); p2Move(1); }
+  else if (k === 'ArrowUp' || k === 'ArrowLeft') { e.preventDefault(); p2Move(-1); }
+  else if (dm && T2_KEY_SEG[dm[1]]) { e.preventDefault(); p2SetFields({ klass_segment: T2_KEY_SEG[dm[1]] }); }
+  else if (dm && T2_KEY_ROLE[dm[1]]) { e.preventDefault(); p2SetFields({ klass_role: T2_KEY_ROLE[dm[1]] }); }
+  else if (k === 'l') { e.preventDefault(); p2Decide('long list'); }
+  else if (k === 'e') { e.preventDefault(); p2Decide('enrich'); }
+  else if (k === 'o') { e.preventDefault(); p2Decide('out'); }
+  else if (k === 'f') { e.preventDefault(); p2ToggleFunnel(); renderP2Record(); }
+  else if (k === 'w') { e.preventDefault(); p2ToggleSite(); }
+  else if (k === 'r') { e.preventDefault(); p2ToggleResearch(); }
+  else if (k === 'c') { e.preventDefault(); var ta = document.getElementById('p2-comment'); if (ta) ta.focus(); }
+});
+
 function renderReviewList() {
   var root = document.getElementById('view-review');
   var rows = getFilteredRows();
@@ -2084,6 +2867,7 @@ function matchesQueueFilter(r) {
 }
 
 function renderQueueChips() {
+  if (phase2On()) { renderP2Filters(); return; }
   var container = document.getElementById('queue-chips');
   if (!container) return;
   var rs = sortedRows();
@@ -2160,6 +2944,7 @@ function renderQueueChips() {
 }
 
 function renderQueue(searchTerm) {
+  if (phase2On()) { renderP2Queue(); return; }
   var list = document.getElementById('qlist');
   if (!list) return;
   var rs = sortedRows();
@@ -2238,6 +3023,7 @@ function renderHerkunft(r) {
 }
 
 function renderRecord() {
+  if (phase2On()) { renderP2Record(); return; }
   var root = document.getElementById('record');
   if (!root) return;
   var records = DATA.records || [];
@@ -2497,8 +3283,23 @@ function renderRecord() {
     '<div class="section-title collapse-toggle"><span>Kategorie</span><span class="sec-title-right"><span class="collapse-arrow">▾</span></span></div>' +
     '<div class="section-body">' + kategorieSectionBody + '</div></div>';
 
+  // M39b: MTI class / sector (editable) and reason, always open so they sit next to the website frame
+  var mtiOptions = [['', '—'], ['A', 'A · MTI light'], ['B', 'B · MTI heavy'], ['C', 'C · unklar'], ['E', 'E · Händler'], ['D', 'D · raus']];
+  var mtiSectionHtml = '<div class="fields-section" id="sec-mti">' +
+    '<div class="section-title"><span>MTI</span></div>' +
+    '<div class="section-body">' +
+      '<div class="field-row">' +
+        '<div class="field"><div class="field-label">MTI-Klasse</div><select id="field-klass-mti">' +
+          mtiOptions.map(function(o) { return '<option value="' + o[0] + '"' + ((r.klass_mti || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="field"><div class="field-label">MTI-Sektor</div><input type="text" id="field-mti-sector" value="' + escapeHtml(r.mti_sector || '') + '" placeholder="DEV, POC, INFRA, SERV, LAB" title="Komma-Liste, erster = primär"/></div>' +
+      '</div>' +
+      '<div class="field"><div class="field-label">MTI-Grund</div><div class="record-desc" id="field-mti-reason">' + escapeHtml(r.klass_mti_reason || '—') + '</div></div>' +
+    '</div></div>';
+
   root.innerHTML =
     '<div class="record-body">' +
+        mtiSectionHtml +
         kategorieSectionHtml +
         gesellschafterHtml +
         // Stammdaten: company data (region, GF, address)
@@ -2701,6 +3502,10 @@ function renderRecord() {
   // headerKlass binding is now in banner setup above
   wb('field-region', 'region');
   wb('field-region-prep', 'region_prep');
+  wb('field-klass-mti', 'klass_mti');  // M39b
+  var mtiSectorEl = document.getElementById('field-mti-sector');
+  if (mtiSectorEl) mtiSectorEl.addEventListener('blur', function() { mtiSectorEl.value = mtiSectorEl.value.toUpperCase().replace(/\s+/g, ''); }, true);
+  wb('field-mti-sector', 'mti_sector');
   wb('field-anrede', 'anrede');
   var anredeEl = document.getElementById('field-anrede');
   if (anredeEl) {
@@ -3189,7 +3994,7 @@ document.addEventListener('keydown', function(e) {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
 
   // F34 — Arrow key navigation: Left/Up = previous, Right/Down = next record in queue
-  if (mode === 'review' && sub.review === 'baprep') {
+  if (mode === 'review' && sub.review === 'baprep' && !phase2On()) {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
       var qrows = sortedRows().filter(matchesQueueFilter);
@@ -3776,15 +4581,19 @@ function renderLeadsTable() {
     { id: 'full_name',             label: 'Name',         sort: 'full_name',            edit: 'text' },
     { id: 'prio',                  label: 'Prio',         sort: 'prio',                 edit: 'select-prio' },
     { id: 'klass',                 label: 'Klass',        sort: 'klass',                edit: 'select-klass' },
-    { id: 'klass_oem',             label: 'OEM',          sort: 'klass_oem',            edit: 'select-oem' },
-    { id: 'klass_oem_reason',      label: 'OEM-Grund',    sort: 'klass_oem_reason',     edit: 'oem-reason' },
+    // M39b: OEM columns hidden from the default view (data and the OEM filter stay; set hidden:false to show)
+    { id: 'klass_oem',             label: 'OEM',          sort: 'klass_oem',            edit: 'select-oem', hidden: true },
+    { id: 'klass_oem_reason',      label: 'OEM-Grund',    sort: 'klass_oem_reason',     edit: 'oem-reason', hidden: true },
+    { id: 'klass_mti',             label: 'MTI',          sort: 'klass_mti',            edit: 'select-mti' },
+    { id: 'mti_sector',            label: 'MTI-Sektor',   sort: 'mti_sector',           edit: 'mti-sector' },
+    { id: 'klass_mti_reason',      label: 'MTI-Grund',    sort: 'klass_mti_reason',     edit: 'oem-reason' },
     { id: 'ma_count',              label: 'MA',           sort: 'ma_count',             edit: 'readonly' },
     { id: 'region',                label: 'Region',       sort: 'region',               edit: 'text' },
     { id: 'filter_reason',         label: 'Filter-Grund', sort: 'filter_reason',        edit: 'textarea' },
     { id: 'ownership_reason',      label: 'Ownership',    sort: 'ownership_reason',     edit: 'textarea' },
     { id: 'approved_for_sendout',  label: 'Druckfreigabe',sort: 'approved_for_sendout', edit: 'checkbox' },
     { id: '_missing',              label: 'Fehlt',        sort: '_missing',             edit: 'readonly' },
-  ];
+  ].filter(function(c) { return !c.hidden; });
 
   // F25 — leftmost open-button column (in addition to the data cols)
   var headHtml = '<th style="width:24px"></th>' + cols.map(function(c) {
@@ -3814,6 +4623,17 @@ function renderLeadsTable() {
         return '<option value="' + opt + '"' + ((r.klass_oem || '') === opt ? ' selected' : '') + '>' + (opt || '—') + '</option>';
       }).join('');
       return '<td><select class="lt-edit lt-edit-klass_oem">' + oemOptions + '</select></td>';
+    }
+    if (c.edit === 'select-mti') {
+      // M39b: MTI class (A light fit, B heavy fit, C unclear, E plain trader, D out)
+      var mtiOptions = ['', 'A', 'B', 'C', 'E', 'D'].map(function(opt) {
+        return '<option value="' + opt + '"' + ((r.klass_mti || '') === opt ? ' selected' : '') + '>' + (opt || '—') + '</option>';
+      }).join('');
+      return '<td><select class="lt-edit lt-edit-klass_mti">' + mtiOptions + '</select></td>';
+    }
+    if (c.edit === 'mti-sector') {
+      // M39: comma list of DEV, POC, INFRA, SERV, LAB (first = primary); server validates
+      return '<td><input class="lt-edit lt-edit-mti_sector" type="text" size="12" value="' + escapeHtml(v || '') + '" title="DEV, POC, INFRA, SERV, LAB (Komma-Liste, erster = primär)"/></td>';
     }
     if (c.edit === 'oem-reason') {
       return '<td class="lt-oem-reason" title="' + escapeHtml(v == null ? '' : String(v)) + '">' + escapeHtml(v == null ? '' : String(v)) + '</td>';
@@ -3963,6 +4783,14 @@ function renderLeadsTable() {
   });
   wrap.querySelectorAll('.lt-edit-klass_oem').forEach(function(el) {
     el.addEventListener('change', function(e){ e.stopPropagation(); inlineSave(el, 'klass_oem'); });
+    el.addEventListener('click', function(e){ e.stopPropagation(); });
+  });
+  wrap.querySelectorAll('.lt-edit-klass_mti').forEach(function(el) {
+    el.addEventListener('change', function(e){ e.stopPropagation(); inlineSave(el, 'klass_mti'); });
+    el.addEventListener('click', function(e){ e.stopPropagation(); });
+  });
+  wrap.querySelectorAll('.lt-edit-mti_sector').forEach(function(el) {
+    el.addEventListener('blur', function(){ el.value = el.value.toUpperCase().replace(/\s+/g, ''); inlineSave(el, 'mti_sector'); });
     el.addEventListener('click', function(e){ e.stopPropagation(); });
   });
   wrap.querySelectorAll('.lt-edit-anrede').forEach(function(el) {
@@ -4952,8 +5780,10 @@ if (liveBadgeEl && !SERVE_MODE) liveBadgeEl.classList.add('static');
 setActor(getActor());
 populateBaSelect();
 applyTopTitle();
+// M41: http://localhost:8080/#taxonomy opens Review > Taxonomy directly
+if ((location.hash || '').toLowerCase() === '#taxonomy') sub.review = 'taxo';
 renderSubnav();
-renderReviewList();
+renderCurrent();
 updateBatchSendBtn();
 var _batchSendBtn = document.getElementById('btn-batch-send');
 if (_batchSendBtn) _batchSendBtn.addEventListener('click', batchSend);
@@ -4962,8 +5792,8 @@ if (_batchSendBtn) _batchSendBtn.addEventListener('click', batchSend);
 var brandImg = document.querySelector('.side-brand img');
 if (brandImg && !brandImg.alt) brandImg.alt = 'Repuro';
 
-// Panel open by default on load
-appEl.classList.add('panel-open');
+// Panel open by default on load (M41: closed on the Taxonomy view, Roman 09.12)
+if (sub.review !== 'taxo') appEl.classList.add('panel-open');
 
 // ===== WHAT'S NEW POPUP =====
 (function() {

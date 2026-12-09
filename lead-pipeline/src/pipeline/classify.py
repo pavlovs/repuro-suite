@@ -12,10 +12,15 @@ import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from dataclasses import dataclass
+from typing import Callable, Optional
 
 from src.config import settings
-from src.config.profile import ClassificationExample, IndustryProfile
+from src.config.profile import (
+    ClassificationConfig,
+    ClassificationExample,
+    IndustryProfile,
+)
 from src.pipeline import db as pipeline_db
 
 logger = logging.getLogger(__name__)
@@ -241,7 +246,9 @@ Return JSON only:
 # ---------------------------------------------------------------------------
 
 
-def _cli_argv(model: Optional[str] = None, extra_args: Optional[list[str]] = None) -> list[str]:
+def _cli_argv(
+    model: Optional[str] = None, extra_args: Optional[list[str]] = None
+) -> list[str]:
     """Claude CLI argv. No model and no extra args = the pre-M37 argv, byte for byte."""
     argv = [settings.CLAUDE_CMD, "-p", "--output-format", "text"]
     if model:
@@ -279,7 +286,8 @@ def _call_claude_cli(
             )
             if result.returncode != 0:
                 raise RuntimeError(
-                    f"claude CLI exited {result.returncode}: {result.stderr[:200]}"
+                    # M39: the CLI prints auth failures to stdout, so fall back to it
+                    f"claude CLI exited {result.returncode}: {(result.stderr or result.stdout or '')[:200]}"
                 )
             raw = result.stdout.strip()
             if raw.startswith("```"):
@@ -352,6 +360,7 @@ def classify_cmd(
     model: Optional[str] = None,
     workers: int = 1,
     rescan: bool = False,
+    keyword_gate: bool = False,
 ) -> int:
     """Classify all scraped records. Returns count of successfully classified records.
 
@@ -361,8 +370,8 @@ def classify_cmd(
     M37: a profile with classification.mode == "oem" runs classify_oem_cmd instead (writes
     klass_oem only). model is passed to the CLI only when given; workers / rescan apply to OEM.
     """
-    if profile.classification.mode == "oem":
-        return classify_oem_cmd(
+    if profile.classification.mode in PROFILE_MODES:  # M37 oem, M39 mti
+        return classify_profile_cmd(
             profile,
             dry_run=dry_run,
             limit=limit,
@@ -370,6 +379,7 @@ def classify_cmd(
             model=model,
             workers=workers,
             rescan=rescan,
+            keyword_gate=keyword_gate,
         )
     if db_path is None:
         db_path = settings.PIPELINE_DB_PATH
@@ -533,7 +543,9 @@ def classify_cmd(
 
 
 # ---------------------------------------------------------------------------
-# M37: OEM profile (D1 light / D2 heavy / C / D) - writes klass_oem only
+# M37 / M39: second classification profiles (OEM: klass_oem; MTI: klass_mti + mti_sector).
+# One code path; the mode-specific values (classes, output columns, reason codes, sectors,
+# keyword stage, examples) come from the profile's classification block.
 # ---------------------------------------------------------------------------
 
 _OEM_DEFAULT_REASON_CODES = [
@@ -558,9 +570,9 @@ _OEM_FALLBACK_KLASS = "C"  # bias rule: unknown or missing class -> C, never D2
 _OEM_FALLBACK_REASON = "Produktionsmodell_unklar"
 _OEM_EXAMPLE_EXCERPT_CHARS = 400
 
-# CLI overhead flags for OEM mode only (measured 10.11.2026 with --model haiku, see DESIGN.md):
-# no MCP servers, no tools, no session file, no user/project settings, neutral cwd (no CLAUDE.md
-# auto-discovery). 16.5-18.7 s per call vs 23.4-40.4 s without. Never --bare (needs an API key).
+# CLI overhead flags for second-profile mode only (measured 10.11.2026 with --model haiku, see
+# DESIGN.md): no MCP servers, no tools, no session file, no user/project settings, neutral cwd (no
+# CLAUDE.md auto-discovery). 16.5-18.7 s per call vs 23.4-40.4 s without. Never --bare (needs an API key).
 _OEM_CLI_EXTRA_ARGS: list[str] = [
     "--strict-mcp-config",
     "--tools",
@@ -570,6 +582,57 @@ _OEM_CLI_EXTRA_ARGS: list[str] = [
     "",
 ]
 _OEM_CLI_CWD: str = tempfile.gettempdir()
+
+PROFILE_MODES = ("oem", "mti")
+
+
+@dataclass(frozen=True)
+class OutputSpec:
+    """M39: what a second-profile classifier returns and where it writes."""
+
+    classes: tuple[str, ...]
+    class_column: str
+    reason_column: str
+    reason_codes: tuple[str, ...]
+    fallback_class: str
+    fallback_reason: str
+    reasoning_hint: str
+    sector_column: str = ""
+    sectors: tuple[str, ...] = ()
+    sector_hint: str = ""
+    keyword_column: str = ""  # M39b: where the keyword-hint result is stored (MTI: mti_keyword_hit)
+    reason_groups: tuple[tuple[str, tuple[str, ...]], ...] = ()  # M39b: class -> allowed codes
+
+
+# Legacy default for _parse_oem_result(raw) without a profile; equals oem_germany.json.
+_OEM_SPEC = OutputSpec(
+    classes=("D1", "D2", "C", "D"),
+    class_column="klass_oem",
+    reason_column="klass_oem_reason",
+    reason_codes=tuple(_OEM_DEFAULT_REASON_CODES),
+    fallback_class=_OEM_FALLBACK_KLASS,
+    fallback_reason=_OEM_FALLBACK_REASON,
+    reasoning_hint="one sentence citing the production evidence from the text",
+)
+
+
+def output_spec(cls: ClassificationConfig) -> OutputSpec:
+    """Build the OutputSpec from a profile's classification block."""
+    out = cls.output or {}
+    return OutputSpec(
+        classes=tuple(cls.class_definitions),
+        class_column=out.get("class_column", "klass_oem"),
+        reason_column=out.get("reason_column", "klass_oem_reason"),
+        reason_codes=tuple(cls.reason_codes or _OEM_DEFAULT_REASON_CODES),
+        fallback_class=out.get("fallback_class", _OEM_FALLBACK_KLASS),
+        fallback_reason=out.get("fallback_reason", _OEM_FALLBACK_REASON),
+        reasoning_hint=out.get("reasoning_hint", _OEM_SPEC.reasoning_hint),
+        sector_column=out.get("sector_column", ""),
+        sectors=tuple(cls.sectors),
+        sector_hint=out.get("sector_hint", ""),
+        keyword_column=out.get("keyword_column", ""),
+        reason_groups=tuple((k, tuple(v)) for k, v in cls.reason_groups.items()),
+    )
 
 
 def _norm_domain(domain: Optional[str]) -> str:
@@ -588,61 +651,98 @@ def _select_oem_examples(
     per_class: Optional[dict[str, int]] = None,
     seed: Optional[str] = None,
 ) -> list[ClassificationExample]:
-    """Few-shot set per OEM class with leave-one-out: never the record's own example.
+    """Few-shot set per class with leave-one-out: never the record's own example.
 
     Deterministic per seed (the record's domain), so a re-run shows the same examples.
+    Used by every second profile (OEM, MTI).
     """
     per_class = per_class or _OEM_DEFAULT_PER_CLASS
     own = _norm_domain(exclude_domain)
     rng = random.Random(seed or own or "oem")
     selected: list[ClassificationExample] = []
     for klass, n in per_class.items():
-        pool = [e for e in examples if e.klass == klass and _norm_domain(e.domain) != own]
+        pool = [
+            e for e in examples if e.klass == klass and _norm_domain(e.domain) != own
+        ]
         if pool:
             selected.extend(rng.sample(pool, min(n, len(pool))))
     return selected
 
 
-def _format_oem_example(ex: ClassificationExample) -> str:
+def _format_profile_example(ex: ClassificationExample, spec: OutputSpec) -> str:
     excerpt = (ex.scraped_text_excerpt or "")[:_OEM_EXAMPLE_EXCERPT_CHARS]
     text_part = f"\nWebsite: {excerpt}" if excerpt else ""
-    out = {
-        "klass_oem": ex.klass,
-        "reason_code": ex.reason_code or _OEM_FALLBACK_REASON,
-        "reasoning": ex.reasoning[:160],
-    }
+    out: dict[str, str] = {spec.class_column: ex.klass}
+    if spec.sector_column:
+        out[spec.sector_column] = ex.sector
+    out["reason_code"] = ex.reason_code or spec.fallback_reason
+    out["reasoning"] = ex.reasoning[:160]
     return (
         f"Company: {ex.full_name} ({ex.domain}){text_part}\n"
         f"Output: {json.dumps(out, ensure_ascii=False)}"
     )
 
 
-def _build_oem_prompt(
+def _format_oem_example(ex: ClassificationExample) -> str:
+    return _format_profile_example(ex, _OEM_SPEC)
+
+
+def _build_profile_prompt(
     profile: IndustryProfile,
     full_name: str,
     domain: str,
     city: Optional[str],
     scraped_text: Optional[str],
+    keyword_hits: Optional[list[str]] = None,
 ) -> str:
-    """OEM prompt: class definitions, D2 rule, reason codes, leave-one-out few-shot, text cap."""
+    """Second-profile prompt: task line, class (and sector) definitions, rule, reason codes,
+    leave-one-out few-shot, text cap. The OEM prompt is byte-identical to M37.
+
+    M39b: a profile with a prefilter gets a keyword-hint line (sectors whose terms appear in the
+    text, or 'none'); computed from the text when keyword_hits is None. A hint, never a verdict.
+    """
     cls = profile.classification
+    spec = output_spec(cls)
     class_defs = "\n".join(f"{k} = {v}" for k, v in cls.class_definitions.items())
-    reason_codes = " | ".join(cls.reason_codes or _OEM_DEFAULT_REASON_CODES)
+    sector_block = ""
+    if cls.sectors:
+        sector_defs = "\n".join(f"{k} = {v}" for k, v in cls.sectors.items())
+        sector_block = f"\n\nSectors ({spec.sector_hint}):\n{sector_defs}"
+    reason_codes = " | ".join(spec.reason_codes)
+    if spec.reason_groups:  # M39b: codes per class, so the model sees which code fits which letter
+        reason_codes = "; ".join(f"{k}: {' | '.join(v)}" for k, v in spec.reason_groups)
     examples = _select_oem_examples(
         cls.examples,
         exclude_domain=domain,
         per_class=cls.examples_per_class or None,
         seed=domain,
     )
-    examples_text = "\n\n".join(_format_oem_example(e) for e in examples)
+    examples_text = "\n\n".join(_format_profile_example(e, spec) for e in examples)
     text_block = (scraped_text or "")[: cls.max_text_chars]
     location = city or "unbekannt"
-    return f"""Classify this German company by its production model (OEM-light vs OEM-heavy).
+    hint_line = ""
+    if cls.prefilter:
+        if keyword_hits is None:
+            keyword_hits = prefilter_sectors(scraped_text, _compiled_prefilter(cls))
+        hint_line = (
+            "\nKeyword hints (sectors whose terms appear in the text; a hint, never a verdict): "
+            + (", ".join(keyword_hits) or "none")
+        )
+    task = (
+        cls.task
+        or "Classify this German company by its production model (OEM-light vs OEM-heavy)."
+    )
+    fields = [f'"{spec.class_column}": "{"|".join(spec.classes)}"']
+    if spec.sector_column:
+        fields.append(f'"{spec.sector_column}": "{spec.sector_hint}"')
+    fields.append('"reason_code": "one of the reason codes above"')
+    fields.append(f'"reasoning": "{spec.reasoning_hint}"')
+    return f"""{task}
 
 Target: {cls.target_description}
 
 Classes:
-{class_defs}
+{class_defs}{sector_block}
 
 Rule: {cls.rule}
 
@@ -653,29 +753,91 @@ Examples:
 
 ---
 Company: {full_name} ({domain})
-Location: {location}
+Location: {location}{hint_line}
 Website:
 {text_block}
 ---
 
 Return JSON only, no prose:
-{{"klass_oem": "D1|D2|C|D", "reason_code": "one of the reason codes above", "reasoning": "one sentence citing the production evidence from the text"}}"""
+{{{", ".join(fields)}}}"""
+
+
+_build_oem_prompt = _build_profile_prompt  # M37 name, kept for callers and tests
+
+
+def _parse_sectors(value: object, allowed: tuple[str, ...]) -> str:
+    """Comma list of known sector codes, order kept, duplicates and unknown codes dropped."""
+    items = (
+        value
+        if isinstance(value, (list, tuple))
+        else re.split(r"[,;/\s]+", str(value or ""))
+    )
+    seen: list[str] = []
+    for item in items:
+        code = str(item).strip().upper()
+        if code in allowed and code not in seen:
+            seen.append(code)
+    return ",".join(seen)
+
+
+def _parse_profile_result(raw: dict, spec: OutputSpec) -> dict[str, str]:
+    """Normalize second-profile output. Unknown or missing class -> fallback (C, bias rule);
+    unknown reason -> fallback reason; unknown sector codes dropped; D has no sector."""
+    klass = str(raw.get(spec.class_column) or raw.get("klass") or "").strip().upper()
+    if klass not in spec.classes:
+        klass = spec.fallback_class
+    reason_code = str(raw.get("reason_code") or "").strip()
+    if reason_code not in spec.reason_codes:
+        reason_code = spec.fallback_reason
+    groups = dict(spec.reason_groups)
+    if groups and reason_code not in groups.get(klass, ()):
+        reason_code = spec.fallback_reason  # M39b: code of another letter (e.g. A + Verbrauch_Hygiene)
+    reasoning = " ".join(str(raw.get("reasoning") or "").split())[:240]
+    reason = f"{reason_code}: {reasoning}" if reasoning else reason_code
+    result = {
+        "klass": klass,
+        "reason_code": reason_code,
+        "reason": reason,
+        spec.class_column: klass,
+        spec.reason_column: reason,
+    }
+    if spec.sector_column:
+        sector = (
+            ""
+            if klass == "D"
+            else _parse_sectors(raw.get(spec.sector_column), spec.sectors)
+        )
+        result["sector"] = sector
+        result[spec.sector_column] = sector
+    return result
 
 
 def _parse_oem_result(raw: dict) -> dict[str, str]:
-    """Normalize OEM output. Unknown or missing class -> C (bias rule)."""
-    klass = str(raw.get("klass_oem") or raw.get("klass") or "").strip().upper()
-    if klass not in pipeline_db.OEM_CLASSES:
-        klass = _OEM_FALLBACK_KLASS
-    reason_code = str(raw.get("reason_code") or "").strip()
-    if reason_code not in _OEM_DEFAULT_REASON_CODES:
-        reason_code = _OEM_FALLBACK_REASON
-    reasoning = " ".join(str(raw.get("reasoning") or "").split())[:240]
-    return {
-        "klass_oem": klass,
-        "reason_code": reason_code,
-        "klass_oem_reason": f"{reason_code}: {reasoning}" if reasoning else reason_code,
-    }
+    """M37 OEM parser (klass_oem / klass_oem_reason keys)."""
+    return _parse_profile_result(raw, _OEM_SPEC)
+
+
+def classify_profile_one(
+    profile: IndustryProfile,
+    full_name: str,
+    domain: str,
+    city: Optional[str],
+    scraped_text: Optional[str],
+    model: Optional[str] = None,
+    keyword_hits: Optional[list[str]] = None,
+) -> dict[str, str]:
+    """Classify one company under a second profile (one CLI call). No DB access."""
+    prompt = _build_profile_prompt(
+        profile, full_name, domain, city, scraped_text, keyword_hits
+    )
+    raw = _call_claude_cli(
+        prompt,
+        model=model,
+        extra_args=_OEM_CLI_EXTRA_ARGS or None,
+        cwd=_OEM_CLI_CWD,
+        lenient_json=True,
+    )
+    return _parse_profile_result(raw, output_spec(profile.classification))
 
 
 def classify_oem_one(
@@ -686,19 +848,68 @@ def classify_oem_one(
     scraped_text: Optional[str],
     model: Optional[str] = None,
 ) -> dict[str, str]:
-    """Classify one company under the OEM profile (one CLI call). No DB access."""
-    prompt = _build_oem_prompt(profile, full_name, domain, city, scraped_text)
-    raw = _call_claude_cli(
-        prompt,
-        model=model,
-        extra_args=_OEM_CLI_EXTRA_ARGS or None,
-        cwd=_OEM_CLI_CWD,
-        lenient_json=True,
+    """M37 name: classify one company under the OEM profile."""
+    return classify_profile_one(profile, full_name, domain, city, scraped_text, model)
+
+
+def classify_mti_one(
+    profile: IndustryProfile,
+    full_name: str,
+    domain: str,
+    city: Optional[str],
+    scraped_text: Optional[str],
+    model: Optional[str] = None,
+    keyword_hits: Optional[list[str]] = None,
+) -> dict[str, str]:
+    """M39: classify one company under the MTI profile."""
+    return classify_profile_one(
+        profile, full_name, domain, city, scraped_text, model, keyword_hits
     )
-    return _parse_oem_result(raw)
 
 
-def classify_oem_cmd(
+def _one_fn(mode: str) -> Callable[..., dict[str, str]]:
+    # resolved at call time so tests can patch classify_oem_one / classify_mti_one
+    return classify_mti_one if mode == "mti" else classify_oem_one
+
+
+# ---------------------------------------------------------------------------
+# M39 keyword stage (deterministic, before the LLM)
+# ---------------------------------------------------------------------------
+
+
+_PREFILTER_CACHE: dict[int, dict[str, list[re.Pattern[str]]]] = {}
+
+
+def _compiled_prefilter(cls: ClassificationConfig) -> dict[str, list[re.Pattern[str]]]:
+    key = id(cls.prefilter)
+    if key not in _PREFILTER_CACHE:
+        _PREFILTER_CACHE[key] = compile_prefilter(cls.prefilter)
+    return _PREFILTER_CACHE[key]
+
+
+def compile_prefilter(
+    prefilter: dict[str, list[str]],
+) -> dict[str, list[re.Pattern[str]]]:
+    return {
+        s: [re.compile(p, re.IGNORECASE) for p in pats] for s, pats in prefilter.items()
+    }
+
+
+def prefilter_sectors(
+    text: Optional[str], compiled: dict[str, list[re.Pattern[str]]]
+) -> list[str]:
+    """Sectors with at least one pattern hit in the text (empty list = no LLM call)."""
+    t = text or ""
+    return [s for s, pats in compiled.items() if any(p.search(t) for p in pats)]
+
+
+def _select_profile_records(mode: str, db_path: Path, rescan: bool) -> list[dict]:
+    if mode == "mti":
+        return pipeline_db.get_records_for_mti_classify(db_path)
+    return pipeline_db.get_records_for_oem_classify(db_path, rescan=rescan)
+
+
+def classify_profile_cmd(
     profile: IndustryProfile,
     dry_run: bool = False,
     limit: int = 0,
@@ -706,46 +917,104 @@ def classify_oem_cmd(
     model: Optional[str] = None,
     workers: int = 1,
     rescan: bool = False,
+    keyword_gate: bool = False,
 ) -> int:
-    """M37: classify under the OEM profile. Writes klass_oem + klass_oem_reason only.
+    """M37 / M39: classify under a second profile (OEM or MTI). Writes only the profile's output
+    columns, only where the class column is NULL.
 
-    No keyword auto-D, no name-dupe copy (both copy the ambulatory klass). pipeline_stage,
-    klass, prio and classified_at are never written. CLI calls run in a pool of `workers`;
-    DB writes happen on the main thread. Returns count classified.
+    No ambulatory keyword auto-D, no name-dupe copy (both copy the ambulatory klass). klass,
+    prio, classified_at, pipeline_stage are never written. MTI adds a deterministic keyword
+    hint (M39b): the matched sectors go into the prompt and into mti_keyword_hit ('none' when
+    nothing matched); every selected record goes to the CLI unless keyword_gate=True, which
+    drops no-hit records (no write). --limit applies after the gate. CLI calls run in a pool of
+    `workers`; DB writes happen on the main thread. Returns count classified.
     """
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
+    cls = profile.classification
+    mode = cls.mode
+    spec = output_spec(cls)
     if db_path is None:
         db_path = settings.PIPELINE_DB_PATH
     if not dry_run:
         pipeline_db.ensure_schema(db_path)
 
-    records = pipeline_db.get_records_for_oem_classify(db_path, rescan=rescan)
+    records = _select_profile_records(mode, db_path, rescan)
+    n_selected = len(records)
+    sector_hits: dict[str, int] = {}
+    no_hit = 0
+    hits_by_domain: dict[str, list[str]] = {}
+    if cls.prefilter:
+        compiled = _compiled_prefilter(cls)
+        kept: list[dict] = []
+        for rec in records:
+            hits = prefilter_sectors(rec.get("scraped_text"), compiled)
+            hits_by_domain[rec["domain"]] = hits
+            for sec in hits:
+                sector_hits[sec] = sector_hits.get(sec, 0) + 1
+            if hits:
+                kept.append(rec)
+            else:
+                no_hit += 1
+                if not keyword_gate:
+                    kept.append(rec)  # hint, not a gate: still classified
+        records = kept
+    n_keyword = len(records)
     if limit > 0:
         records = records[:limit]
     total = len(records)
     logger.info(
-        "OEM classify: %d records (rescan=%s, limit=%d, model=%s, workers=%d)",
+        "%s classify: %d selected, %d after keyword stage (%d no hit, sector hits %s), %d to classify"
+        " (keyword_gate=%s, rescan=%s, limit=%d, model=%s, workers=%d)",
+        mode.upper(),
+        n_selected,
+        n_keyword,
+        no_hit,
+        sector_hits,
         total,
+        keyword_gate,
         rescan,
         limit,
         model or "CLI default",
         workers,
     )
     if dry_run:
-        logger.info("DRY RUN - would classify %d records (no CLI calls, no writes)", total)
+        if mode == "mti":
+            for rule, n in pipeline_db.mti_selection_breakdown(db_path).items():
+                print(f"  {rule:48s} {n:6d}")
+            print(f"  {'keyword hit':48s} {n_selected - no_hit:6d}")
+            print(
+                f"  {'no keyword hit (' + ('dropped, gate on' if keyword_gate else 'still classified') + ')':48s} {no_hit:6d}"
+            )
+            print(f"  {'to classify (after gate and --limit)':48s} {total:6d}")
+            for s, n in sector_hits.items():
+                print(f"    sector hit {s:36s} {n:6d}")
+        logger.info(
+            "DRY RUN - would classify %d records (no CLI calls, no writes)", total
+        )
         return 0
     if not records:
         return 0
-    if not profile.classification.examples:
-        logger.warning("OEM profile has no few-shot examples")
+    if not cls.examples:
+        logger.warning("%s profile has no few-shot examples", mode)
 
-    counts: dict[str, int] = {k: 0 for k in pipeline_db.OEM_CLASSES}
+    counts: dict[str, int] = {k: 0 for k in spec.classes}
     classified = 0
     errors = 0
+    one = _one_fn(mode)
 
     def _job(rec: dict) -> dict[str, str]:
-        return classify_oem_one(
+        if cls.prefilter:
+            return one(
+                profile,
+                rec["full_name"],
+                rec["domain"],
+                rec.get("city"),
+                rec["scraped_text"],
+                model,
+                keyword_hits=hits_by_domain.get(rec["domain"], []),
+            )
+        return one(
             profile,
             rec["full_name"],
             rec["domain"],
@@ -760,28 +1029,66 @@ def classify_oem_cmd(
             domain = futures[fut]
             try:
                 result = fut.result()
+                values = {
+                    spec.class_column: result[spec.class_column],
+                    spec.reason_column: result[spec.reason_column],
+                }
+                if spec.sector_column:
+                    values[spec.sector_column] = result.get(spec.sector_column, "")
+                if cls.prefilter and spec.keyword_column:
+                    values[spec.keyword_column] = (
+                        ",".join(hits_by_domain.get(domain, [])) or "none"
+                    )
                 with pipeline_db.get_connection(db_path) as conn:
-                    n = pipeline_db.update_oem_classify_result(
-                        conn, domain, result["klass_oem"], result["klass_oem_reason"]
+                    n = pipeline_db.update_profile_classify_result(
+                        conn, domain, values, spec.class_column
                     )
                 if n == 0:
                     errors += 1
-                    logger.error("DB WRITE MISS: domain '%s' not found", domain)
+                    logger.error(
+                        "DB WRITE MISS: domain '%s' not found or %s already set",
+                        domain,
+                        spec.class_column,
+                    )
                 else:
                     classified += 1
-                    counts[result["klass_oem"]] += 1
+                    counts[result[spec.class_column]] += 1
                     logger.debug(
-                        "[%d/%d] %s -> %s", i, total, domain, result["klass_oem_reason"]
+                        "[%d/%d] %s -> %s", i, total, domain, result[spec.reason_column]
                     )
             except Exception as e:  # noqa: BLE001 - one failed record never stops the batch
                 errors += 1
                 logger.error("[%d/%d] FAILED: %s - %s", i, total, domain, e)
             if i % 25 == 0:
                 logger.info(
-                    "OEM classify progress: %d/%d - %s, %d errors", i, total, counts, errors
+                    "%s classify progress: %d/%d - %s, %d errors",
+                    mode.upper(),
+                    i,
+                    total,
+                    counts,
+                    errors,
                 )
 
     logger.info(
-        "OEM classify complete: %d classified %s, %d errors", classified, counts, errors
+        "%s classify complete: %d classified %s, %d errors",
+        mode.upper(),
+        classified,
+        counts,
+        errors,
     )
     return classified
+
+
+def classify_oem_cmd(
+    profile: IndustryProfile,
+    dry_run: bool = False,
+    limit: int = 0,
+    db_path: Path | None = None,
+    model: Optional[str] = None,
+    workers: int = 1,
+    rescan: bool = False,
+) -> int:
+    """M37 name: classify under the OEM profile (writes klass_oem + klass_oem_reason only)."""
+    return classify_profile_cmd(
+        profile, dry_run, limit, db_path, model, workers, rescan
+    )

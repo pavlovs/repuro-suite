@@ -19,6 +19,9 @@ DB = LP / "data" / "pipeline.db"
 PAYLOAD = Path(sys.argv[1])
 CAP = int(sys.argv[sys.argv.index("--cap") + 1]) if "--cap" in sys.argv else 1300
 DRY = "--dry-run" in sys.argv
+TAG = (
+    sys.argv[sys.argv.index("--tag") + 1] if "--tag" in sys.argv else "BA9"
+)  # batch label for files/screen rows
 STAMP = dt.date.today().strftime("%y%m%d")
 KNOWN_CID = {  # matched by name in the Sept screen, financials never fetched
     "myntmedicalsystems.de": "MYNT Medical Systems GmbH",
@@ -185,7 +188,7 @@ for r in recs:
         )
     con.execute(
         "INSERT OR IGNORE INTO openregister_screen (company_id, name, cls_verdict, employees, fy, pipeline_contact, screened_at) VALUES (?,?,?,?,?,?,?)",
-        (cid, name, "BA9", emp[0], emp[1], r["domain"], dt.date.today().isoformat()),
+        (cid, name, TAG, emp[0], emp[1], r["domain"], dt.date.today().isoformat()),
     )
     if emp[0] is not None:
         con.execute(
@@ -233,12 +236,12 @@ if not DRY:
         for o in out
         if o.get("ma") is not None or o.get("rev_tsd")
     ]
-    pp = LP / "data" / "exports" / f"{STAMP}_ba9_employees.json"
+    pp = LP / "data" / "exports" / f"{STAMP}_{TAG.lower()}_employees.json"
     json.dump(prod, open(pp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     json.dump(
         {"out": out, "unresolved": unresolved},
         open(
-            LP / "data" / "exports" / f"{STAMP}_ba9_employees_log.json",
+            LP / "data" / "exports" / f"{STAMP}_{TAG.lower()}_employees_log.json",
             "w",
             encoding="utf-8",
         ),

@@ -243,6 +243,7 @@ def scrape_oem_targets_cmd(
     db_path: Path | None = None,
     kb_path: Path | None = None,
     workers: int = 1,
+    any_stage: bool = False,
 ) -> dict[str, int]:
     """M37: scrape OEM target records (no usable text, stage ingested/scrape_failed or BA11_src).
 
@@ -256,7 +257,8 @@ def scrape_oem_targets_cmd(
     if kb_path is None:
         kb_path = settings.KNOWLEDGE_BASE_PATH
 
-    records = pipeline_db.get_records_for_oem_scrape(db_path)
+    # M39b: any_stage also takes never-contacted short-text records at stage scraped / classified
+    records = pipeline_db.get_records_for_oem_scrape(db_path, any_stage=any_stage)
     if limit > 0:
         records = records[:limit]
     stats = {"selected": len(records), "cache_hits": 0, "scraped": 0, "failed": 0}

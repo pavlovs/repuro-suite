@@ -1,4 +1,5 @@
 """Industry Profile — configuration object that makes the pipeline industry-agnostic."""
+
 from __future__ import annotations
 
 import json
@@ -12,11 +13,12 @@ class SupplementarySource:
     """Profile-specific additional data source (e.g. legacy Excel files).
     Only defined in profiles that have pre-existing data — most profiles won't have this.
     """
-    type: str                          # "excel_sheets"
-    path: str                          # relative to project root
-    ingest_sheets: list[str]           # sheet names to load and re-classify
-    dedup_sheets: list[str]            # sheets used as already-approached references
-    city_region_sheet: str = ""        # sheet with city→region+preposition mapping (optional)
+
+    type: str  # "excel_sheets"
+    path: str  # relative to project root
+    ingest_sheets: list[str]  # sheet names to load and re-classify
+    dedup_sheets: list[str]  # sheets used as already-approached references
+    city_region_sheet: str = ""  # sheet with city→region+preposition mapping (optional)
 
 
 @dataclass
@@ -46,6 +48,7 @@ class ClassificationExample:
     reasoning: str = ""
     scraped_text_excerpt: str = ""
     reason_code: str = ""  # M37: OEM profile examples carry their reason code
+    sector: str = ""  # M39: MTI examples carry their sector list (e.g. "POC,SERV")
 
 
 @dataclass
@@ -58,7 +61,9 @@ class ScrapeConfig:
     homepage_min_chars: int = 800  # homepage at least this long = skip extra paths
     path_max_chars: Optional[int] = None  # None = one path may fill the rest
     skip_duplicate_pages: bool = False  # drop soft-404 pages that repeat the homepage
-    link_keywords: Optional[list[str]] = None  # homepage links whose path holds a keyword go first
+    link_keywords: Optional[list[str]] = (
+        None  # homepage links whose path holds a keyword go first
+    )
     max_link_pages: int = 4
 
 
@@ -68,11 +73,23 @@ class ClassificationConfig:
     class_definitions: dict[str, str]
     examples: list[ClassificationExample] = field(default_factory=list)
     # M37: optional fields, absent in medtech_germany.json (defaults keep the ambulatory path unchanged)
-    mode: str = "ambulatory"  # "ambulatory" | "oem"
+    mode: str = "ambulatory"  # "ambulatory" | "oem" | "mti"
     max_text_chars: int = 2000
     rule: str = ""
     reason_codes: list[str] = field(default_factory=list)
     examples_per_class: dict[str, int] = field(default_factory=dict)
+    # M39: second-profile output spec (oem, mti). Absent in medtech_germany.json.
+    task: str = ""  # first prompt line
+    output: dict[str, str] = field(
+        default_factory=dict
+    )  # class_column, reason_column, sector_column, fallback_*, reasoning_hint
+    sectors: dict[str, str] = field(default_factory=dict)  # code -> definition (MTI)
+    prefilter: dict[str, list[str]] = field(
+        default_factory=dict
+    )  # sector -> regex list (MTI keyword stage)
+    reason_groups: dict[str, list[str]] = field(
+        default_factory=dict
+    )  # M39b: class -> its reason codes (MTI); empty = flat list (OEM)
 
 
 @dataclass
@@ -108,6 +125,8 @@ _PROFILE_ALIASES: dict[str, str] = {
     "oem_germany": "profiles/oem_germany.json",
     "medtech": "profiles/medtech_germany.json",
     "medtech_germany": "profiles/medtech_germany.json",
+    "mti": "profiles/mti_germany.json",  # M39
+    "mti_germany": "profiles/mti_germany.json",
 }
 
 
@@ -149,6 +168,11 @@ def load_profile(path: Path) -> IndustryProfile:
         rule=cls_data.get("rule", ""),
         reason_codes=cls_data.get("reason_codes", []),
         examples_per_class=cls_data.get("examples_per_class", {}),
+        task=cls_data.get("task", ""),
+        output=cls_data.get("output", {}),
+        sectors=cls_data.get("sectors", {}),
+        prefilter=cls_data.get("prefilter", {}),
+        reason_groups=cls_data.get("reason_groups", {}),
     )
 
     scrape_data = data.get("scrape", {})

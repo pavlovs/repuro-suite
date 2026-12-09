@@ -57,6 +57,14 @@
   "classification": {
     "mode": "oem",
     "max_text_chars": 4000,
+    "task": "Classify this German company by its production model (OEM-light vs OEM-heavy).",
+    "output": {
+      "class_column": "klass_oem",
+      "reason_column": "klass_oem_reason",
+      "fallback_class": "C",
+      "fallback_reason": "Produktionsmodell_unklar",
+      "reasoning_hint": "one sentence citing the production evidence from the text"
+    },
     "target_description": "German maker that sells medical (or lab) products under its own brand or as private label, with production outsourced or limited to assembly, configuration, labelling and testing (OEM-light). Own development plus own production (OEM-heavy) is not a target.",
     "class_definitions": {
       "D1": "OEM-light (target): sells medical products under its own brand or as private label for others; production outsourced or limited to assembly, configuration, labelling, testing; signals: Konfektionierung, Montage, Systemintegration, Lieferanten, Partner, Import, Inverkehrbringer, Eigenmarke, Private Label, OEM for third parties, products built around bought-in components (PCs, displays, power, enclosures, sets).",

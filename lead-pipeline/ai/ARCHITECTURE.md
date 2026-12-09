@@ -381,6 +381,83 @@ CREATE TABLE documents (
 | dashboard | `_WRITEBACK_FIELDS`, `_check_oem_value` | `klass_oem` editable (D1 / D2 / C / D / empty, else 400); Lead-Liste column OEM + OEM-Grund and filter OEM |
 | scripts | `scripts/m37_build_ba11_src.py`, `m37_fixture_check.py`, `m37_tag_ba11.py` | BA11 source sheet, live fixture check, BA11 tagging (dry-run default, `--apply`) |
 
+### M39 columns and flags (MTI profile, rework 23.11.2026)
+
+| Item | Where | Notes |
+|---|---|---|
+| `klass_mti TEXT` | `_OUTREACH_COLUMNS` | A / B / C / D / E, written only by `classify_profile_cmd` (mode mti, only where NULL) and the dashboard PATCH |
+| `mti_sector TEXT` | `_OUTREACH_COLUMNS` | comma list of DEV, POC, INFRA, SERV, LAB, first = primary, empty for D |
+| `klass_mti_reason TEXT` | `_OUTREACH_COLUMNS` | `<reason_code>: <one sentence>`; read-only in the dashboard |
+| `mti_keyword_hit TEXT` | `_OUTREACH_COLUMNS` | sectors the keyword hint matched at classify time, or `none`; read-only |
+| `--profile mti` | `resolve_profile_path` | aliases `mti`, `mti_germany` -> `profiles/mti_germany.json`; any command but classify exits 2 |
+| profile `classification` keys | `ClassificationConfig` | `task`, `output` (class / reason / sector / keyword column, fallbacks, hints), `sectors`, `prefilter`; examples carry `sector`. OEM profile carries `task` + `output` too; ambulatory has none |
+| `classify --profile mti --rescan [--keyword-gate] [--limit N] [--dry-run] [--model haiku] [--workers 8]` | `classify_profile_cmd`, `get_records_for_mti_classify`, `mti_selection_breakdown` | `--rescan` required; selection = text >= 200 and `klass_mti` NULL minus `outreach_status='declined'` and `MTI_LIVE_DEAL_DOMAINS` (Phase I contacted included); keyword hint in the prompt, `--keyword-gate` drops no-hit records; dry run prints N per rule |
+| `scrape --profile oem --oem-targets --any-stage [--workers N]` | `get_records_for_oem_scrape(any_stage=True)` | never-contacted short-text records at any stage; stage still changes only from ingested / scrape_failed |
+| writer | `update_profile_classify_result`, `PROFILE_COLUMN_SETS` | per class column: `klass_oem` + reason; `klass_mti` + reason, sector, keyword hit; `WHERE <class column> IS NULL` |
+| dashboard | `_WRITEBACK_FIELDS`, `_check_oem_value`, `dashboard_v2.html` | `klass_mti` (A / B / C / D / E / empty) and `mti_sector` (codes only, normalized) editable, else 400; BA-Prep MTI section (`#sec-mti`) next to the website frame; Lead-Liste MTI, MTI-Sektor, MTI-Grund + MTI filter; OEM columns `hidden: true` in the default view |
+| scripts | `scripts/m39_fixture_check.py`, `scripts/m39_tag_review.py` | live fixture check on DB text (read-only); BA12 tag of Roman's review list (dry run default, `--apply`, skips BA1..BA10 / testbatch) |
+
+---
+
+### M40 research fact layer (`src/research/`, own DB `research.db`)
+
+Never writes `pipeline.db` (crawl selection reads it with `mode=ro`). Path `settings.RESEARCH_DB_PATH` (default `data/research.db`; this machine: `.env` points to `C:\Users\X1\Documents\CLAUDE_COWORK\repuro-data\research.db`, outside OneDrive; the lead-pipeline copy is ignored by `*.db`).
+EPURO-DATA
+ESEARCH.DB`, OUTSIDE ONEDRIVE, ignored by `*.db`).
+
+| Item | Where | Notes |
+|---|---|---|
+| `pages(domain, url, page_kind, http_status, fetched_at, text, text_chars, content_hash)` PK (domain, url) | `src/research/db.py` | page_kind = home, about, products, services, device_service, manufacturing, references, partners, certifications, locations, industries, jobs, news, other, impressum, datenschutz (kind only, text NULL) |
+| `crawl_runs(id, domain, started_at, finished_at, pages_found, pages_saved, chars_saved, status, error, final_domain)` | same | one row per attempt; status ok / failed, error dns / connect / timeout / http_N / robots_disallowed / not_html / mojibake / empty |
+| `profiles(domain, model, prompt_version, extracted_at, input_chars, pages_used, raw_json, error, seconds)` PK (domain, prompt_version) | same | raw_json = validated, normalized extraction (or the raw answer on error) |
+| `activities(domain, prompt_version, activity, level, evidence_quote, evidence_url, quote_verified, evidence_impressum)` | same | flattened from raw_json; `quote_verified` = quote found in the non-impressum input; `evidence_impressum` = quote taken from the impressum (ignored by the mapping) |
+| `extract_errors(id, domain, prompt_version, model, attempted_at, error, raw)` | same | every failed extraction attempt; a failure never replaces an earlier good profile of the same prompt_version |
+| `avenues(domain, mapping_version, prompt_version, avenue, level, primary_flag, main_flag, combo_count, itris_like)` | same | one row per avenue; `main_flag` on every avenue carried by a main activity, `primary_flag` on the tie-order pick; tag rows (IT_GENERAL) and an `OUT` row when primary is OUT; rows of domains without a good profile are removed |
+| `crawl [--domains ...] [--domains-file F] [--limit N] [--workers 8] [--refresh] [--dry-run]` | `src/research/crawl.py` `crawl_cmd` | default selection: every pipeline.db domain that is a real host (`*.wlw` skipped). Per domain sequential (0.5-1 s, robots Crawl-delay honoured up to 10 s), 15 s timeout, UA `Mozilla/5.0 (compatible; RepuroResearchBot/1.0)`; robots.txt (4xx allow, 5xx disallow, RFC 9309), sitemap / sitemap index, homepage links; URL buckets from path and anchor (DE/EN), round robin with caps (jobs 1, news 2), max 15 pages incl. home and impressum, 20,000 chars per page, 120,000 per domain, same registrable domain, redirects followed (final_domain); homepage redirect to another registrable domain stops with `redirect_offsite` (pages dropped) unless same second-level label on another TLD (`redirect_tld`, crawled); robots.txt 401/403 = disallow all, body decoded leniently; impressum fetched right after the homepage and exempt from the domain deadline, reserve 5,000 chars inside the domain cap; bodies capped at 5 MB, foreign-language prefixes and binaries skipped, duplicate text dropped by hash. Resume: skips domains with an ok crawl in the last 30 days |
+| `extract [--model haiku] [--domains ...] [--limit] [--workers 8] [--refresh] [--dry-run]` | `src/research/extract.py` `extract_cmd` | input = pages in bucket order, `### <page_kind> <url>` headers, 24,000 chars shared by water-filling, impressum last and capped at 1,500; one `claude -p --model haiku` call per domain with the neutral cwd and flags of the M37 path; one retry on bad JSON or CLI error; auth failure stops the run (exit 1). Resume: skips domains with an error-free profile of the same `prompt_version` (`m40-v4`; v1 to v3 = earlier pilot runs); `--model` haiku or sonnet only; an auth failure cancels queued calls and exits 1 |
+| `avenues [--mapping profiles/mti_avenues_v2.json] [--domains ...] [--dry-run]` | `src/research/avenues.py` `avenues_cmd` | no LLM; mapping JSON (`mapping_version` m40-map-v2; v1 kept for history; `conditional_activities` switch for it_services_general -> HOSP_IT: healthcare_customers_only / always / never) maps main / secondary activities to MED_IT_HW, DEV_SERVICE, HOSP_IT, DEV_SALES, CLINIC_INFRA, CDMO, LAB, else OUT; primary rule and ITRIS combo in the JSON |
+| scripts | `scripts/m40_calibration_check.py`, `tests/fixtures/m40_calibration.json`, `tests/fixtures/m40_pilot_domains.txt` | grades primary / any-avenue hits against the desk labels (read-only), `--save` / `--compare` snapshots for run-to-run stability |
+
+### M41 taxonomy review (`src/pipeline/review.py`, Review > Taxonomy)
+
+Taxonomy of 08.12.2026 (`Sanovello x Repuro/0_Documents/261208_Repuro_Taxonomy.md`). Only new columns are written, plus `briefaktion` where it was empty.
+
+| Item | Where | Notes |
+|---|---|---|
+| columns `klass_taxo` (POC, ITH, SER, MSP, DST, DEV, INF, OTH), `prio_taxo` (1 Platform, 2 Add-on, 3 Review, 4 Out), `review_decision` (long list, enrich, out), `out_reason` (20 taxonomy reasons), `review_comment`, `taxo_set_by` (auto / manual), `taxo_updated_at` (UTC ISO), `review_set` (e.g. DISCOVERY) | `src/pipeline/db.py` `_OUTREACH_COLUMNS`, `TAXO_CODES`, `TAXO_PRIOS`, `REVIEW_DECISIONS`, `OUT_REASONS` | forward-only migration; one review set per firm |
+| `ingest-discovery --file <csv> [--set DISCOVERY] [--move] [--dry-run]` | `review.ingest_review_set` | CSV columns domain, name, city, klass_taxo, prio_taxo (others ignored); match by normalised domain; existing: `review_set`, `briefaktion` = set only if empty; new: source = briefaktion = review_set, stage ingested, profile_id mti_germany; taxo auto unless `taxo_set_by='manual'`; a firm already in another set is skipped and reported unless `--move`. Scrape new rows with `scrape --source <set>` |
+| PATCH `/api/company/{domain}` | `dashboard._check_taxo_value` | review fields whitelisted and normalised; any review field sets `taxo_set_by='manual'` and `taxo_updated_at` server-side (not logged in activity_log) |
+| `/api/data` `review_research` | `review.load_review_research` | read-only join of research.db for review-set domains: activities (prompt m40-v4), avenues of the newest mapping, primary avenue, profile summary; `fit` = newest error-free `thesis_fit` row (tools/fit_score.py) by prompt_version number; `{}` when research.db is absent (Fly) |
+| funnel stage | `review.funnel_stage`, `funnel_matrix`; JS `p2Stage`, `p2Matrix` | taxonomy section 3: declined = Lost, hold = Hold, Prio 4 Out without a 2025 letter = out of the funnel; Actionable = Prio 1/2, owner named, 5+ staff; letter = sent batch BA1-BA10 / testbatch or send date; follow-ups and outreach_status raise the stage; cumulative matrix as the workbook's KPI summary |
+| `export-review --set <set> --out <xlsx> [--dry-run]` | `review.export_review` | reviewed records only (outcome set); columns = funnel workbook Targets!B4:W4 (No. ... E-mail, Stage no., Letter sent, Last activity, Notes); Aptos Narrow, header 0891B2, gutter column A, table at B2; out reason to Notes for firms with a 2025 letter; enrich adds "Next: enrich (owner, size)"; temp file then replace |
+| website embedding | `src/pipeline/site_frame.py`, GET `/api/site-mode?domain=`, `/api/site-proxy?domain=` | homepage fetched once (30 min memory cache, httpx, cert retry); X-Frame-Options / CSP frame-ancestors / http-only / bad cert -> proxy: DOM rendered by Playwright Chromium when installed (local; not in requirements-prod, Fly falls back to the raw HTML), consent click + removal of large fixed layers, scripts / on* / meta CSP stripped, `<base target=_blank>`; served with CSP script-src 'none' into an iframe sandboxed without scripts; only company_records domains on public IPs (no open proxy / SSRF) |
+| view | `dashboard_v2.html` `renderP2*`, `p2*` | `sub.review = 'taxo'`, deep link `#taxonomy`; default = website iframe with the card narrow on the right, left nav pane closed; toggles w (website, on by default), r (research), f (funnel table); keys j / arrows, 1-8 code, Shift+1-4 prio, l / e / o outcome, reason select with own type-ahead and Enter; state in localStorage `allex_p2v2` |
+
+### M42 taxonomy v2 (`src/pipeline/taxonomy_v2.py`, `profiles/taxonomy_v2.json`)
+
+Taxonomy of 09.12.2026 (two axes, Segment x Role, prio matrix). v1 columns stay as legacy; only v2 columns are written.
+
+| Item | Where | Notes |
+|---|---|---|
+| config: segments (POC, MIT, FIT, DEV, OTH), roles (OEM, ASM, CDM, DST, SER), customers (+ `customers_extra` Pharma, Consumer), prio labels, Role x Segment matrix, 20-staff platform rule, soft flags, hard out reasons, v1 mapping | `profiles/taxonomy_v2.json`, `taxonomy_v2.config()` | one edit renames; the page gets it as `__TAXO2_JSON__` |
+| columns `klass_segment`, `klass_role`, `klass_role2`, `customer` (comma list), `prio_v2`, `prio_v2_hand`, `taxo_cell`, `taxo_flags`, `segment_quote`, `role_quote`, `taxo_staff`, `taxo2_set_by` (m40-v2 / v1-mapping / vmaster / roman), `taxo2_set_at` | `src/pipeline/db.py` | forward-only migration |
+| `prio_v2` = matrix cell; 1 Platform only with 20+ staff; soft flag caps at 3 Review; one axis missing or Unclear = 3; hard out reason = 4; a 2025 letter is never 4; outcome Out = 4 Out, Long list / Enrich on a matrix 4 = 3 Review | `taxonomy_v2.compute_prio`, `prio_for_row` | recomputed on an axis change unless `prio_v2_hand` |
+| `ingest-taxo-v2 --csv <csv> [--set NAME] [--dry-run]` | `taxonomy_v2.ingest_taxo_v2` | rows with a `review_set`; CSV hit = CSV values (`m40-v2`), else v1 mapping (`v1-mapping`); `roman` rows never touched; idempotent |
+| `ingest-vmaster --csv <csv> [--set vMaster] [--dry-run]` | `taxonomy_v2.ingest_vmaster` | CSV columns domain, name, segment, role, role2, customer, prio; matched firms move into the set (decisions kept), missing firms created minimally, v2 values from the CSV (`vmaster`), prio empty = matrix; `roman` rows keep their v2 values |
+| PATCH rules | `taxonomy_v2.check_v2_value`, `apply_v2_rules` (after `dashboard._apply_outcome_rules`) | any v2 field or outcome sets `taxo2_set_by = roman`; Unclear = NULL axis + per-axis flag; Customer Unclear exclusive; batch PATCH refuses v2 fields |
+| view | `dashboard_v2.html` `t2*`, `renderP2*` | Segment keys 1-5 (`?` Unclear), Role 6-0 (`#` Unclear), Role 2 row Shift+6-0, Customer chips, Prio Shift+1-4 by hand ("back to matrix"); queue `SEG · ROLE+ROLE2` sorted prio then fit; filters segment, role, prio, flag; default set = newest VMASTER set, else newest DISCOVERY set |
+| `export-review`: sheet 2 "Taxonomy v2" | `review.review_rows_v2`, `V2_EXPORT_COLUMNS` | Domain, Name, Segment, Role, Role 2, Customer, Prio, Review, Review comment, Set by (unclear flags appended) |
+
+### Phase 2 master export and Fly merge (09.12.2026)
+
+Two masters: Phase 1 = `pipeline.db` (local and Fly `/data/pipeline.db`), Phase 2 = `Sanovello x Repuro/1_Targets/Repuro_Target funnel_vMaster.xlsx`. Roman reviews on Fly; the way back into the Phase 2 master and the way Fly's edits reach the local DB:
+
+| Item | Where | Notes |
+|---|---|---|
+| `export-vmaster --set vMaster --out <xlsx or csv> [--all] [--dry-run]` | `review.vmaster_rows`, `export_vmaster`, `VMASTER_EXPORT_COLUMNS` | Domain, Name, Segment, Role, Role 2, Customer, Prio, Funnel stage, Review decision, Out reason, Comment, Set by, Set at; reviewed firms only unless `--all`; sorted enrich, long list, out, name; `.csv` = UTF-8 BOM, `;`; `.xlsx` = M41 export style (table at B2, Aptos Narrow, header 0891B2); Set at = newer of `taxo2_set_at` and `taxo_updated_at`, shown in local time; the DB is opened read-only (never created or migrated by the export) |
+| GET `/api/export-vmaster?set=<set>&all=0|1` | `dashboard._export_vmaster`, `review.vmaster_xlsx_bytes` | same rows as .xlsx download (`<yymmdd>_<set>_reviewed.xlsx`); 404 when empty, 400 on a bad set name; "Export to vMaster" link in the Taxonomy queue head (`p2-export`) |
+| `scripts/merge_fly_db.py --fly <pulled db> [--local data/pipeline.db] [--apply] [--no-backup]` | `merge()` | Fly -> local: review fields (`review_set`, `klass_taxo`, `prio_taxo`, `review_decision`, `out_reason`, `review_comment`, `taxo_set_by`, `taxo_updated_at`) taken when Fly's `taxo_updated_at` is newer; v2 fields when Fly's `taxo2_set_at` is newer; Fly-only `activity_log` rows copied and, per (domain, field), Fly's current value applied unless a local log row is newer; Fly-only firms inserted; local newer rows kept; report mode opens local read-only; `--apply` backs up first. Test `tests/test_fly_merge.py` |
+
 ---
 
 ## Excel Sheet Reference (medtech_germany only)
@@ -517,6 +594,9 @@ Python reads the template and does string replacements at build time:
 | `__REGION_MAPPING_JSON__` | JSON city-to-region lookup from Stadte-Regionen-Matching (M17) |
 | `__LETTER_TEMPLATE__` | HTML letter template string for Brief-Vorschau rendering |
 | `__HUBSPOT_PORTAL_ID__` | HubSpot portal ID (forward-compat) |
+| `__CI_TOKENS__` | M41: `<style>` with the `:root` token blocks of `context/repuro-ci.css` (empty when the file is absent, e.g. on Fly) |
+| `__OUT_REASONS_JSON__` | M41: JSON list of `db.OUT_REASONS` |
+| `__TAXO2_JSON__` | M42: `taxonomy_v2.client_config()` (segments, roles, customers, prios, matrix, keys) |
 
 ### v2 architecture (M28/M29)
 

@@ -186,9 +186,126 @@ _OUTREACH_COLUMNS: list[tuple[str, str]] = [
     ("gesellschafter_field", "TEXT"),  # M36: gendered from Anrede for letter merge
     ("gesellschafter_note", "TEXT"),
     ("openregister_address", "TEXT"),
-    ("klass_oem", "TEXT"),  # M37: OEM profile class D1 / D2 / C / D (ambulatory klass untouched)
+    (
+        "klass_oem",
+        "TEXT",
+    ),  # M37: OEM profile class D1 / D2 / C / D (ambulatory klass untouched)
     ("klass_oem_reason", "TEXT"),  # M37: '<reason_code>: <one sentence>'
+    ("klass_mti", "TEXT"),  # M39: MTI profile class A / B / C / D / E
+    (
+        "mti_sector",
+        "TEXT",
+    ),  # M39: comma list of DEV, POC, INFRA, SERV, LAB (first = primary; empty for D)
+    ("klass_mti_reason", "TEXT"),  # M39: '<reason_code>: <one sentence>'
+    (
+        "mti_keyword_hit",
+        "TEXT",
+    ),  # M39b: sectors the keyword hint matched at classify time, or 'none'
+    # M41: taxonomy review (taxonomy 08.12.2026); review_set = membership of a review run (e.g. DISCOVERY)
+    ("klass_taxo", "TEXT"),  # POC, ITH, SER, MSP, DST, DEV, INF, OTH
+    ("prio_taxo", "TEXT"),  # '1 Platform', '2 Add-on', '3 Review', '4 Out'
+    ("review_decision", "TEXT"),  # 'long list', 'enrich', 'out'
+    ("out_reason", "TEXT"),  # taxonomy section 6 out reason (Prio 4 Out)
+    ("review_comment", "TEXT"),
+    (
+        "taxo_set_by",
+        "TEXT",
+    ),  # 'auto' (ingest) or 'manual' (dashboard); manual is never overwritten
+    ("taxo_updated_at", "TEXT"),  # ISO timestamp of the last taxo / review write
+    ("review_set", "TEXT"),  # review run membership, e.g. 'DISCOVERY'
+    # M42: taxonomy v2, two axes (taxonomy 09.12.2026 11:00; codes in profiles/taxonomy_v2.json).
+    # klass_taxo / prio_taxo stay as the v1 legacy columns.
+    ("klass_segment", "TEXT"),  # POC, MIT, FIT, DEV, OTH
+    ("klass_role", "TEXT"),  # OEM, ASM, CDM, DST, SER
+    ("klass_role2", "TEXT"),  # optional second role, NULL by default
+    ("customer", "TEXT"),  # comma list: Hospital, Practice, ...
+    (
+        "prio_v2",
+        "TEXT",
+    ),  # '1 Platform' .. '4 Out', from the Role x Segment matrix unless set by hand
+    ("prio_v2_hand", "INTEGER"),  # 1 = Roman set prio_v2 by hand (no matrix recompute)
+    ("taxo_cell", "TEXT"),  # matrix cell prio before staff / flag rules
+    ("taxo_flags", "TEXT"),  # M40 flags, '; ' list
+    ("segment_quote", "TEXT"),
+    ("role_quote", "TEXT"),
+    ("taxo_staff", "INTEGER"),  # staff stated on the site (M40 crawl), parsed
+    (
+        "taxo2_set_by",
+        "TEXT",
+    ),  # 'm40-v2', 'v1-mapping' (ingest) or 'roman' (dashboard; never overwritten)
+    ("taxo2_set_at", "TEXT"),
 ]
+
+# M41: taxonomy vocabularies (261208_Repuro_Taxonomy.md sections 1 to 3)
+TAXO_CODES: tuple[str, ...] = ("POC", "ITH", "SER", "MSP", "DST", "DEV", "INF", "OTH")
+TAXO_PRIOS: tuple[str, ...] = ("1 Platform", "2 Add-on", "3 Review", "4 Out")
+# M41 per-firm review outcome (Roman 08.12.2026): stays on the long list, enrich for the next
+# step (owner, size: towards Actionable), or out with a reason
+REVIEW_DECISIONS: tuple[str, ...] = ("long list", "enrich", "out")
+OUT_REASONS: tuple[str, ...] = (
+    "Not medtech",
+    "Contract manufacturer",
+    "Consumables / hygiene",
+    "Pharma / reagents",
+    "Therapy devices",
+    "Homecare / B2C",
+    "Implants",
+    "Lab",
+    "Dental only",
+    "Veterinary",
+    "Big imaging",
+    "Operator",
+    "Software only",
+    "Healthcare-adjacent",
+    "Abroad",
+    "Subsidiary",
+    "PE-owned",
+    "Too small (under 5 staff)",
+    "No website",
+    "Duplicate",
+)
+TAXO_REVIEW_FIELDS: frozenset[str] = frozenset(
+    {"klass_taxo", "prio_taxo", "review_decision", "review_comment", "out_reason"}
+)
+
+# M39: MTI classes (rework 23.11.2026: A light fit, B heavy fit, C unclear, D out, E plain trader)
+# and sectors. MTI_EXCLUSION_SQL = "never contacted" (reporting split and BA12 tag guard);
+# BA11 counts as never contacted (a tag, never sent).
+MTI_CLASSES: tuple[str, ...] = ("A", "B", "C", "D", "E")
+MTI_LIVE_DEAL_DOMAINS: tuple[str, ...] = (
+    "baaske-medical.de",
+)  # deal Rabbit / Projekt CARE
+_MTI_LIVE_DEAL_SQL = ", ".join(f"'{d}'" for d in MTI_LIVE_DEAL_DOMAINS)
+MTI_SELECTION_EXCLUSION_SQL = (
+    "COALESCE(outreach_status, '') != 'declined'"
+    f" AND COALESCE(domain, '') NOT IN ({_MTI_LIVE_DEAL_SQL})"
+)
+MTI_SECTORS: tuple[str, ...] = ("DEV", "POC", "INFRA", "SERV", "LAB")
+MTI_SENT_BATCHES: tuple[str, ...] = tuple(f"BA{i}" for i in range(1, 11)) + (
+    "testbatch",
+)
+_MTI_SENT_SQL = ", ".join(f"'{b}'" for b in MTI_SENT_BATCHES)
+MTI_EXCLUSION_SQL = (
+    "COALESCE(pipeline_stage, '') != 'approached'"
+    " AND COALESCE(already_approached, 0) = 0"
+    f" AND COALESCE(briefaktion, '') NOT IN ({_MTI_SENT_SQL})"
+    " AND outreach_status IS NULL"
+)
+# M39: profile output columns a second-profile classifier may write (whitelist for the generic writer)
+PROFILE_OUTPUT_COLUMNS: dict[str, tuple[str, ...]] = {
+    "klass_oem": ("D1", "D2", "C", "D"),
+    "klass_mti": MTI_CLASSES,
+}
+PROFILE_REASON_COLUMNS: frozenset[str] = frozenset(
+    {"klass_oem_reason", "klass_mti_reason"}
+)
+PROFILE_SECTOR_COLUMNS: frozenset[str] = frozenset({"mti_sector"})
+PROFILE_COLUMN_SETS: dict[str, frozenset[str]] = {
+    "klass_oem": frozenset({"klass_oem", "klass_oem_reason"}),
+    "klass_mti": frozenset(
+        {"klass_mti", "klass_mti_reason", "mti_sector", "mti_keyword_hit"}
+    ),
+}
 
 # M37: OEM classes and the exclusion fragment shared by OEM scrape / rescan / BA11 tagging.
 OEM_CLASSES: tuple[str, ...] = ("D1", "D2", "C", "D")
@@ -604,19 +721,31 @@ def get_scrape_counts(db_path: Path) -> dict[str, int]:
     return {"scraped": row[0] or 0, "failed": row[1] or 0, "pending": row[2] or 0}
 
 
-def get_records_for_oem_scrape(db_path: Path) -> list[dict]:
+def get_records_for_oem_scrape(db_path: Path, any_stage: bool = False) -> list[dict]:
     """M37: OEM scrape targets: domain set, no usable text (<200 chars), stage ingested or
-    scrape_failed or source BA11_src, minus OEM exclusions. Rows as dicts."""
+    scrape_failed or source BA11_src, minus OEM exclusions. Rows as dicts.
+
+    M39b: any_stage=True (`scrape --oem-targets --any-stage`) drops the stage condition, so
+    never-contacted records at stage scraped / classified with short text are fetched too
+    (their stage is never changed by update_oem_scrape_result)."""
+    stage_sql = (
+        "1 = 1"
+        if any_stage
+        else "(pipeline_stage IN ('ingested', 'scrape_failed') OR source = ?)"
+    )
+    params: tuple[str, ...] = (
+        (OEM_SOURCE_TAG,) if any_stage else (OEM_SOURCE_TAG, OEM_SOURCE_TAG)
+    )
     with get_connection(db_path) as conn:
         rows = conn.execute(
             f"""SELECT domain, full_name, pipeline_stage, source
                 FROM company_records
                 WHERE domain IS NOT NULL AND domain != ''
                   AND (scraped_text IS NULL OR length(scraped_text) < 200)
-                  AND (pipeline_stage IN ('ingested', 'scrape_failed') OR source = ?)
+                  AND {stage_sql}
                   AND {OEM_EXCLUSION_SQL}
                 ORDER BY CASE WHEN source = ? THEN 0 ELSE 1 END, domain""",
-            (OEM_SOURCE_TAG, OEM_SOURCE_TAG),
+            params,
         ).fetchall()
     return [dict(r) for r in rows]
 
@@ -654,9 +783,7 @@ def get_records_for_oem_classify(db_path: Path, rescan: bool = False) -> list[di
     Default: source BA11_src only (new maker leads). rescan=True adds every record with
     ambulatory klass NULL or D (the M37 rescan of the existing base).
     """
-    scope = (
-        "(klass IS NULL OR klass = 'D' OR source = ?)" if rescan else "source = ?"
-    )
+    scope = "(klass IS NULL OR klass = 'D' OR source = ?)" if rescan else "source = ?"
     with get_connection(db_path) as conn:
         rows = conn.execute(
             f"""SELECT domain, full_name, city, region, ma_count, scraped_text, source
@@ -675,15 +802,80 @@ def update_oem_classify_result(
     conn: sqlite3.Connection, domain: str, klass_oem: str, klass_oem_reason: str
 ) -> int:
     """M37: write the OEM class. Touches klass_oem + klass_oem_reason only. Returns rowcount."""
-    if klass_oem not in OEM_CLASSES:
-        raise ValueError(f"invalid klass_oem {klass_oem!r}")
+    return update_profile_classify_result(
+        conn,
+        domain,
+        {"klass_oem": klass_oem, "klass_oem_reason": klass_oem_reason},
+        "klass_oem",
+    )
+
+
+def update_profile_classify_result(
+    conn: sqlite3.Connection, domain: str, values: dict[str, str], class_column: str
+) -> int:
+    """M39: write a second-profile result (OEM or MTI). Columns must be on the profile-output
+    whitelist; the class must be valid for its column. Writes only where the class column is
+    NULL (never overwrites a hand edit made while the CLI call ran). Returns rowcount."""
+    allowed = PROFILE_OUTPUT_COLUMNS.get(class_column)
+    if allowed is None:
+        raise ValueError(f"not a profile class column: {class_column!r}")
+    if values.get(class_column) not in allowed:
+        raise ValueError(f"invalid {class_column} {values.get(class_column)!r}")
+    # review M3: per-class column set, so a wrong profile column name can never cross profiles
+    ok_cols = PROFILE_COLUMN_SETS[class_column]
+    bad = [k for k in values if k not in ok_cols]
+    if bad:
+        raise ValueError(f"columns not writable by a profile classifier: {bad}")
+    cols = list(values)
     cur = conn.execute(
-        # klass_oem IS NULL: never overwrite a hand edit (D1 -> D2) made while the CLI call ran
-        "UPDATE company_records SET klass_oem = ?, klass_oem_reason = ?"
-        " WHERE domain = ? AND klass_oem IS NULL",
-        (klass_oem, klass_oem_reason, domain),
+        f"UPDATE company_records SET {', '.join(f'{c} = ?' for c in cols)}"
+        f" WHERE domain = ? AND {class_column} IS NULL",
+        [values[c] for c in cols] + [domain],
     )
     return cur.rowcount
+
+
+def _mti_base_sql() -> str:
+    return (
+        "klass_mti IS NULL AND length(scraped_text) >= 200"
+        " AND domain IS NOT NULL AND domain != ''"  # review M3: writer keys on domain
+    )
+
+
+def get_records_for_mti_classify(db_path: Path) -> list[dict]:
+    """M39 (rework 23.11.2026): MTI rescan selection: klass_mti IS NULL, scraped text >= 200
+    chars, minus outreach_status 'declined' and the live deal (Baaske Medical). Phase I
+    contacted records are INCLUDED (Roman reviews Phase I fits for re-contact). Rows as dicts."""
+    with get_connection(db_path) as conn:
+        rows = conn.execute(
+            f"""SELECT domain, full_name, city, region, ma_count, scraped_text, source
+                FROM company_records
+                WHERE {_mti_base_sql()} AND {MTI_SELECTION_EXCLUSION_SQL}
+                ORDER BY domain"""
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def mti_selection_breakdown(db_path: Path) -> dict[str, int]:
+    """M39: counts per selection rule for the MTI dry run ('selected' is the net)."""
+    base = _mti_base_sql()
+    sel = f"{base} AND {MTI_SELECTION_EXCLUSION_SQL}"
+    q = {
+        "base (klass_mti NULL, text >= 200)": f"{base}",
+        "excluded: outreach_status declined": f"{base} AND outreach_status = 'declined'",
+        "excluded: live deal (Baaske Medical)": f"{base} AND domain IN ({_MTI_LIVE_DEAL_SQL})",
+        "selected": sel,
+        "  of which never contacted": f"{sel} AND {MTI_EXCLUSION_SQL}",
+        "  of which Phase I contacted": f"{sel} AND NOT ({MTI_EXCLUSION_SQL})",
+        "  of which BA11": f"{sel} AND briefaktion = 'BA11'",
+    }
+    with get_connection(db_path) as conn:
+        return {
+            k: conn.execute(
+                f"SELECT COUNT(*) FROM company_records WHERE {w}"
+            ).fetchone()[0]
+            for k, w in q.items()
+        }
 
 
 def get_records_for_classify(db_path: Path) -> list[CompanyRecord]:
@@ -792,7 +984,9 @@ def get_classify_counts(db_path: Path) -> dict[str, int]:
     return result
 
 
-def get_records_for_enrich(db_path: Path, include_oem: bool = False) -> list[CompanyRecord]:
+def get_records_for_enrich(
+    db_path: Path, include_oem: bool = False
+) -> list[CompanyRecord]:
     """Return A/B classified records not yet ownership-enriched.
 
     M37: with include_oem=True (explicit `enrich --include-oem` only), also OEM D1 / C

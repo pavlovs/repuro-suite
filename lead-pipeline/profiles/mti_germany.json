@@ -1,0 +1,432 @@
+{
+  "id": "mti_germany",
+  "name": "MTI suppliers Germany",
+  "description": "M39: German (and AT, PL, CZ) suppliers of medical technical infrastructure (MTI) for hospitals, MVZ, practices and care. A light MTI fit, B heavy MTI fit (both targets), C unclear, E plain trader (review), D out by core business. Writes klass_mti, mti_sector, klass_mti_reason, mti_keyword_hit only; klass and klass_oem are never touched.",
+  "geography": {
+    "country": "DE"
+  },
+  "discovery": {
+    "wlw_search_terms": [],
+    "wlw_base_url": "https://www.wlw.de"
+  },
+  "filters": {
+    "ma_min": 0,
+    "ma_max": 100000,
+    "nace_exclude": [],
+    "name_exclude_keywords": []
+  },
+  "scrape": {
+    "extra_paths": [
+      "/produktion",
+      "/fertigung",
+      "/unternehmen",
+      "/qualitaet",
+      "/partner",
+      "/oem",
+      "/private-label",
+      "/leistungen",
+      "/service",
+      "/produkte",
+      "/ueber-uns"
+    ],
+    "max_chars": 4000,
+    "homepage_max_chars": 1500,
+    "homepage_min_chars": 4000,
+    "path_max_chars": 900,
+    "skip_duplicate_pages": true,
+    "link_keywords": [
+      "produktion",
+      "fertigung",
+      "lieferant",
+      "partner",
+      "qualitaet",
+      "qualitat",
+      "oem",
+      "private-label",
+      "lohnfertigung",
+      "unternehmen",
+      "about",
+      "ueber-uns",
+      "uber-uns",
+      "company",
+      "production",
+      "manufactur"
+    ],
+    "max_link_pages": 4
+  },
+  "classification": {
+    "mode": "mti",
+    "max_text_chars": 4000,
+    "task": "Classify this German company as a supplier of medical technical infrastructure (MTI) and by its delivery model (light vs heavy).",
+    "target_description": "One supplier that bundles certified medical devices, point-of-care IT hardware and carts, clinic infrastructure, and service, installation and safety checks into one documented system for hospitals, MVZ, practices and care homes (MDR Art. 22 system statement). Targets: A (light model: own brand or systems built from bought-in parts, integration, installation, technical service) and B (heavy model: own plant).",
+    "class_definitions": {
+      "A": "MTI fit, light (target): sells into hospitals, MVZ, practices or care homes in one of the MTI sectors with a light model: own brand or systems built from bought-in parts, assembly, configuration, integration, installation, or technical service (STK, MTK, DGUV V3, IEC 62353 checks, repair, rollout). Signals: Systemintegration, Systemlösung, aus einer Hand, Montage, Konfektionierung, Inverkehrbringer, Eigenmarke, Installation, Inbetriebnahme, Wartung, herstellerunabhängig, sicherheitstechnische/messtechnische Kontrolle, Einweisung, Planung und Einrichtung.",
+      "B": "MTI fit, heavy (target): in an MTI sector and a full OEM: the company develops AND produces its own devices in house (own R&D, own electronics or mechanics, 'Entwicklung und Produktion am Standort', OEM/ODM development for other makers next to its own line), or the text names production equipment or a plant (CNC, Drehen, Fräsen, injection moulding / Spritzguss, clean-room production, metal or sheet fabrication, Werk, Produktionshalle, machine park). Own brand on bought-in or supplier-made devices, assembly, kitting, testing and set packing, and CNC machines at suppliers, are A, not B.",
+      "C": "MTI sector, model unclear: the text does not show whether the company has a light model, an own plant or only resells.",
+      "D": "Out, only when the CORE business is: contract manufacturing or contract machining for other companies (Auftragsfertigung, Lohnfertigung, Zulieferer of parts or components to device makers or other industries) without an own product line sold to care providers; therapy devices applied to the patient (compression, electrotherapy, physiotherapy, rehab, pain, hearing or mobility devices); sales mainly to patients or private customers (B2C, homecare, patient webshop); per-patient consumables, hygiene and disinfection products; implants; pharma, blood, reagents; homecare and Sanitätshaus; dental-only; big imaging (X-ray, CT, MRI, angiography); operators of hospitals, MVZ, practices or care homes; software only; non-medical; outside DE, AT, PL, CZ; group subsidiary where the site says so.",
+      "E": "Plain trader in an MTI sector: resale only (devices, equipment or practice supplies of other brands), with no own brand, no integration, no installation and no technical service stated; webshop or catalogue wholesale. Kept for review, not out."
+    },
+    "sectors": {
+      "DEV": "clinical devices and equipment operated by staff in hospitals, OR, ICU, emergency and functional diagnostics (infusion pumps, defibrillators, ventilators, patient monitoring, ECG, spirometry, endoscopy systems, HF surgery accessories, medical oxygen and gas devices, suction; no therapy devices applied to the patient, no X-ray, CT, MRI, angiography)",
+      "POC": "point-of-care systems and medical IT hardware, the core of the thesis: IT and ward carts with integrated PC, battery and software (digitale Stationswagen, Visitenwagen, EDV-Wagen, workstations on wheels), endoscopy, ultrasound, anaesthesia and device carts, carrier systems and mounting arms, medical PCs, panel PCs, displays and keyboards to IEC 60601-1, isolation transformers and medical power, and the integrators who configure, install and service medical computers and device connectivity in OR, endoscopy and wards",
+      "INFRA": "clinic infrastructure and fit-out (nurse call, bed-head and ceiling supply units, medical gases, OP and examination lights, medical furniture, OP, ward and practice fit-out, isolated IT networks)",
+      "SERV": "service, integration and safety checks (multi-vendor repair, STK/MTK, DGUV V3, IEC 62353 / VDE 0751, installation, commissioning, rollout, Medizinprodukte-Betreiberverordnung services)",
+      "LAB": "adjacent (lab devices, lab IT, lab service, lab furniture); in scope also when the labs served are research, university or industrial labs, so a lab equipment supplier is never D as non-medical"
+    },
+    "rule": "Customer test first: the core customer must be hospitals, MVZ, practices or care homes; a company whose customers are mainly other manufacturers (contract work) or patients and private buyers is D. POC exception: a maker or integrator of its own POC hardware (carts, carrier systems, mounting arms, medical PCs, displays) stays A or B even when it also or mainly supplies device makers (OEM/ODM) or sells through dealers; that is not contract manufacturing. Judge the core business, never a single mention. A company that also serves dentists, pharmacies or homecare, or that sells some consumables next to devices, systems or service, is A, B, C or E, not D. The phrase 'eigene Fertigung' alone is not evidence of a plant; assign B only when the text names production equipment or a plant, or shows that the company develops and produces its own devices in house. When in doubt choose A or C. Germany, Austria, Poland and Czech Republic are in scope.",
+    "reason_codes": [
+      "System_Integration",
+      "Eigenmarke_Montage",
+      "Technischer_Service",
+      "Einrichtung_Installation",
+      "Produktionsanlage",
+      "Werk_Reinraum",
+      "Eigenentwicklung_Fertigung",
+      "Modell_unklar",
+      "Reiner_Handel",
+      "Auftragsfertigung",
+      "Patiententherapie",
+      "Verbrauch_Hygiene",
+      "Implantat",
+      "Pharma_Reagenz",
+      "Homecare",
+      "Nur_Dental",
+      "Bildgebung",
+      "Betreiber",
+      "Software",
+      "Unpassende_Branche",
+      "Ausland",
+      "Tochtergesellschaft"
+    ],
+    "examples_per_class": {
+      "A": 2,
+      "B": 2,
+      "C": 1,
+      "D": 1,
+      "E": 1
+    },
+    "output": {
+      "class_column": "klass_mti",
+      "reason_column": "klass_mti_reason",
+      "sector_column": "mti_sector",
+      "fallback_class": "C",
+      "fallback_reason": "Modell_unklar",
+      "reasoning_hint": "one sentence quoting the decisive phrase from the site where present",
+      "sector_hint": "comma list of DEV, POC, INFRA, SERV, LAB, primary first; empty for D",
+      "keyword_column": "mti_keyword_hit"
+    },
+    "prefilter": {
+      "DEV": [
+        "medizinprodukt",
+        "medizinger[äa]t",
+        "inverkehrbring",
+        "eigenmarke",
+        "private.?label",
+        "patientenmonitor",
+        "vitaldaten",
+        "point.of.care",
+        "diagnostikger",
+        "therapieger",
+        "absaug",
+        "infusion",
+        "defibrillator",
+        "\\bekg\\b",
+        "spirometr",
+        "endoskop",
+        "beatmung",
+        "medical device",
+        "medizintechni",
+        "medical equipment",
+        "medizinische ger[äa]te",
+        "therapieliege",
+        "behandlungsliege",
+        "untersuchungsliege",
+        "sto[ßs]welle",
+        "elektrotherapie",
+        "koagulation",
+        "chirurgische instrumente",
+        "diagnostik",
+        "monitoring"
+      ],
+      "POC": [
+        "medical.?pc",
+        "medizin.?pc",
+        "panel.?pc",
+        "medical display",
+        "befundmonitor",
+        "visitenwagen",
+        "pflegewagen",
+        "medikamentenwagen",
+        "notebookwagen",
+        "computerwagen",
+        "ger[äa]tewagen",
+        "workstation on wheels",
+        "medical cart",
+        "60601",
+        "trenntransformator",
+        "medizinische stromversorgung",
+        "medical power",
+        "tragarm",
+        "halterungssystem",
+        "wandschiene",
+        "deckenversorgung",
+        "mounting",
+        "system.?integration",
+        "systemintegrator",
+        "medizinische versorgungssysteme",
+        "ger[äa]tetr[äa]ger",
+        "castors",
+        "stationswagen",
+        "edv.?wagen",
+        "it.?wagen",
+        "laptopwagen",
+        "endoskopiewagen",
+        "medical.?computer",
+        "medizinische?r? computer",
+        "\\bop.?pc\\b",
+        "tr[äa]gersystem",
+        "carrier system",
+        "mounting arm"
+      ],
+      "INFRA": [
+        "medizinische gase",
+        "gasversorgung",
+        "bettenversorgung",
+        "wandversorgung",
+        "versorgungseinheit",
+        "op.ausstattung",
+        "op.saal",
+        "praxiseinrichtung",
+        "praxisplanung",
+        "klinikeinrichtung",
+        "krankenhauseinrichtung",
+        "laboreinrichtung",
+        "medizinm[öo]bel",
+        "lichtruf",
+        "rufanlage",
+        "schwesternruf",
+        "patientenruf",
+        "\\b0834\\b",
+        "isolierte netze",
+        "objekteinrichtung",
+        "untersuchungsleuchte",
+        "op.leuchte",
+        "krankenhausmobiliar|medizintechnisches mobiliar|medizinisches mobiliar",
+        "medizinisches licht|licht f[üu]r mediziner|operationsleuchte|op.licht",
+        "krankenhausbett|pflegebett|klinikbett",
+        "stationsausstattung",
+        "praxismobiliar|praxism[öo]bel",
+        "versorgungssystem"
+      ],
+      "SERV": [
+        "\\bstk\\b",
+        "\\bmtk\\b",
+        "sicherheitstechnische kontroll",
+        "messtechnische kontroll",
+        "dguv v ?3",
+        "62353",
+        "\\b0751\\b",
+        "medizintechnischer service",
+        "medizintechnik.service",
+        "betreiberverordnung",
+        "mpbetreibv",
+        "instandhaltung",
+        "wartung",
+        "validierung",
+        "herstellerunabh[äa]ngig",
+        "ger[äa]tepr[üu]fung",
+        "inbetriebnahme"
+      ],
+      "LAB": [
+        "labortechnik",
+        "laborger[äa]t",
+        "laborbedarf",
+        "laborm[öo]bel",
+        "laborausstattung",
+        "labor.?it\\b",
+        "laborservice",
+        "laborbau",
+        "hplc|chromatograph"
+      ]
+    },
+    "examples": [
+      {
+        "domain": "baaske-medical.de",
+        "full_name": "Baaske Medical GmbH & Co. KG",
+        "klass": "A",
+        "sector": "POC",
+        "reason_code": "Eigenmarke_Montage",
+        "reasoning": "Own brand e-medic for medical PCs, displays, isolation transformers and power for the patient environment; no own plant stated.",
+        "scraped_text_excerpt": "Die Baaske Medical und die Marke e-medic™ stehen für innovative und normenkonforme Informationstechnologie im Gesundheitswesen und medizinische Hardware für höchste Ansprüche. Baaske Medical und e-medic™ Produkte finden Einsatz in der Patientenumgebung, in medizintechnischen Geräten, in Arztpraxen und Krankenhäusern und überall dort, wo es auf Sicherheit, Langlebigkeit und Hygiene ankommt."
+      },
+      {
+        "domain": "lean-medical.de",
+        "full_name": "lean GmbH",
+        "klass": "A",
+        "sector": "POC,SERV",
+        "reason_code": "System_Integration",
+        "reasoning": "Builds digital Stationswagen (IT carts with PC and battery) for ward rounds and care, configured to the hospital, with maintenance and conversion service; no own plant.",
+        "scraped_text_excerpt": "Digitale Stationswagen für Visite und Pflege Optimieren Sie Arbeitsabläufe in Klinik und Pflege mit flexiblen, mobilen Lösungen. Unsere Stationswagen sind exakt auf Ihre Anforderungen abgestimmt. Wartung von Stationswagen Umbau von Stationswagen Ob Visitenwagen, Pflegewagen, Verbandswagen oder mobile PC-Arbeitsplätze für Notaufnahme und Intensivstation"
+      },
+      {
+        "domain": "werth-systems.com",
+        "full_name": "Werth Systems GmbH",
+        "klass": "B",
+        "sector": "POC",
+        "reason_code": "Eigenentwicklung_Fertigung",
+        "reasoning": "Develops its own fanless medical computers for the patient environment (own brand SMART MED, IEC 60601-1) for ICU, OR, bedside and visiting carts.",
+        "scraped_text_excerpt": "Werth Systems is a German Manufacturer of IT Solutions for the Healthcare Market. Our engineers and technicians have more than 30 years of knowledge in fanless Computer designs, and are specialized in developing of safe systems for the Patient Environment. Medical Computer The basis of a medical electrical system."
+      },
+      {
+        "domain": "itd-cart.com",
+        "full_name": "iTD GmbH",
+        "klass": "B",
+        "sector": "POC",
+        "reason_code": "Eigenentwicklung_Fertigung",
+        "reasoning": "Manufacturer of medical carts and mounting arms with own engineering; supplies hospitals and device makers (OEM), which is POC hardware, not contract manufacturing.",
+        "scraped_text_excerpt": "Market leader for medical carts and mounting arms. As a manufacturer of medical carrier systems, we are an important part of this system. Our solutions make medical technology accessible, mobile, flexible, and ergonomic. Medical carts High-quality, flexible configuration. Medical mounting arms"
+      },
+      {
+        "domain": "triomedical.com",
+        "full_name": "TRIOmedical IT Solutions GmbH",
+        "klass": "A",
+        "sector": "POC,SERV",
+        "reason_code": "System_Integration",
+        "reasoning": "Medical IT integrator for clinics and practices: installs medical computers for endoscopy, OR and reporting, device connectivity (HL7, DICOM) and IT safety to DIN EN 80001-1, from one hand.",
+        "scraped_text_excerpt": "TRIOmedical verbindet medizinische IT und Medizintechnik. Implementierung und Wartung bis hin zum Service – alles aus einer Hand. IT-Infrastruktur Installation von Medizinprodukten Gerätekommunikation HL7 / DICOM Medical Computer für Endoskopie, OP und Befundung Risikomanagement gem. DIN EN 80001-1"
+      },
+      {
+        "domain": "stema-medizintechnik.de",
+        "full_name": "STEMA Medizintechnik GmbH",
+        "klass": "A",
+        "sector": "DEV",
+        "reason_code": "Eigenmarke_Montage",
+        "reasoning": "Own endoscopy and instrument range made in more than 40 supplier workshops ('Zuliefer-Betrieben'); no own plant.",
+        "scraped_text_excerpt": "In den mehr als 40 Zuliefer-Betrieben wird das handwerkliche Geschick traditionell von Generation zu Generation weitergegeben. Dies garantiert hochwertige Funktions- und Qualitätsstandards. Durch den Einsatz modernster CNC-gesteuerter Fertigungszentren und speziell geschulter Facharbeiter erhalten unsere Kunden ein Produkt, das selbst den höchsten Anforderungen gerecht wird. Sollten dies für Sie"
+      },
+      {
+        "domain": "bispingmed.de",
+        "full_name": "Bisping Medizintechnik GmbH",
+        "klass": "A",
+        "sector": "DEV,SERV",
+        "reason_code": "Eigenmarke_Montage",
+        "reasoning": "Builds customer-specific procedure sets from more than 5,000 bought-in components and runs a technical and clinical field service.",
+        "scraped_text_excerpt": "Aus über 5.000 Komponenten erstellen wir Ihr individuelles Set für jede Ihrer diagnostischen und therapeutischen Prozeduren. für Kardiologie, Elektrophysiologie, Schrittmacher, Angiologie Kundenspezifische Sets Mehr erfahren für Kardiologie, Elektrophysiologie, Schrittmacher, Angiologie Kundenspezifische Sets Mehr erfahren Aus über 5.000 Komponenten erstellen wir Ihr individuelles Set für jede"
+      },
+      {
+        "domain": "innoserv.net",
+        "full_name": "Innoserv GmbH",
+        "klass": "A",
+        "sector": "SERV",
+        "reason_code": "Technischer_Service",
+        "reasoning": "Multi-vendor service: maintenance and checks under MPBetreibV, DGUV Vorschrift 3, repairs and the Medizinproduktebuch for care and clinic devices.",
+        "scraped_text_excerpt": "Unser Servicekatalog umfasst: Die Unterstützung bei der Umsetzung der Betreiberverordnung. Die Durchführung aller vorgeschriebenen Wartungen und Prüfungen nach BfArM, MPG, MPBetreibV bzw. den Herstellervorgaben. Die Prüfungen nach DGUV Vorschrift 3 und VDE 701/702 für alle ortsveränderlichen elektrischen Betriebsmittel. Reparaturen und das Bereitstellen eines umfangreichen Ersatzteillagers. Das"
+      },
+      {
+        "domain": "dr-mach.de",
+        "full_name": "Dr. Mach GmbH & Co. KG",
+        "klass": "B",
+        "sector": "INFRA",
+        "reason_code": "Produktionsanlage",
+        "reasoning": "OP and examination light maker with own metal production ('Drehen, Fräsen, Bohren, Schweißen') on CNC machines, also as Lohnfertigung.",
+        "scraped_text_excerpt": "Wir fertigen im Auftrag unterschiedliche Werkstücke aus Metall: Drehen, Fräsen, Bohren, Schweißen. Dabei setzen wir zum einen auf modernste CNC Maschinen, die ein perfektes und effizientes Ergebnis ermöglichen. Und zum anderen auf die Erfahrung und das Fachwissen aus über 70 Jahren Metallverarbeitung. Zum Schluss kommt noch eine Qualitätssicherung, die jeden Fehler erkennt und B-Ware"
+      },
+      {
+        "domain": "provita.de",
+        "full_name": "provita medical gmbh & co. kg",
+        "klass": "B",
+        "sector": "INFRA",
+        "reason_code": "Produktionsanlage",
+        "reasoning": "Names its production equipment: a CNC machine park with tube laser, CNC bending and CNC turning.",
+        "scraped_text_excerpt": "Unter diesem Aspekt werden interne Fertigungsprozesse stetig optimiert und weiterentwickelt. Bestehende Gebäude wurden an aktuelle Standards angepasst und Neubauten mit moderner Solartechnik versehen. Ziel ist eine nachhaltige Produktion die den Herausforderungen der Zukunft gerecht wird. Zur Kategorie Umfassende Möglichkeiten Zur Kategorie CNC Rohrlaser Rohrdurchmesser: 10 – 110 mm, Wandstärke:"
+      },
+      {
+        "domain": "acl.de",
+        "full_name": "ACL GmbH",
+        "klass": "B",
+        "sector": "POC",
+        "reason_code": "Werk_Reinraum",
+        "reasoning": "Medical IT hardware maker that names its plant: 'Alle relevanten Produktionsschritte der Fertigung erfolgen im eigenen Werk'.",
+        "scraped_text_excerpt": "Egal ob in Großserie oder in kleinen Stückzahlen. Alle relevanten Produktionsschritte der Fertigung erfolgen im eigenen Werk. ACL zählt zu den bevorzugten Partnern für individualisierte Medical-Hardware-Lösungen, von Private-Label-Produkten bis hin zur vollständigen OEM- und ODM-Fertigung (Bild: CAScination ). Unsere Lösung ACL-Produkte sind made in Klinikum Frankfurt (Oder): OR-CONSOLE® für"
+      },
+      {
+        "domain": "geister.com",
+        "full_name": "Geister Medizintechnik GmbH",
+        "scraped_text_excerpt": "CNC Milling Our factory is equipped with a full-set milling equipment. Over 30 milling machines",
+        "klass": "B",
+        "sector": "DEV",
+        "reason_code": "Werk_Reinraum",
+        "reasoning": "Surgical instrument maker that names its plant: own factory with more than 30 milling machines."
+      },
+      {
+        "domain": "praxy.de",
+        "full_name": "PRAXY GmbH",
+        "klass": "E",
+        "sector": "",
+        "reason_code": "Reiner_Handel",
+        "reasoning": "Online shop reselling practice and care supplies of other brands (Paul Hartmann and others); no own brand, installation or service stated.",
+        "scraped_text_excerpt": "Ihr Online-Shop für Medizinbedarf, Pflege & Hygiene – medizinbedarf.eu Direkt zum Inhalt Ihr Online-Shop für Medizinbedarf, Pflegeprodukte und Hygieneartikel Für Privat- und Geschäftskunden Ab 69,-€ Versandkostenfrei in DE Zahlen mit Paypal oder Klarna 4.9/5 basierend auf 336 Bewertungen Unsere Marken Händedesinfektion Pflaster Erste-Hilfe Unsere Bestseller Unsere beliebtesten Produkte, die bei"
+      },
+      {
+        "domain": "rz-medizintechnik.com",
+        "full_name": "RZ-Medizintechnik GmbH",
+        "scraped_text_excerpt": "Medizinische Produkte für die Endoskopie, Instrumente für die offene Chirurgie, Geräte und Optiken, Dienstleistungen und Kooperationen, sowie unser RZ Service bilden seit 1995 die Basis des unabhängigen Familienunternehmens RZ Medizintechnik.",
+        "klass": "C",
+        "sector": "DEV",
+        "reason_code": "Modell_unklar",
+        "reasoning": "Endoscopy and surgical instrument supplier with its own service; the text does not show whether it produces, assembles or resells."
+      },
+      {
+        "domain": "krewi.de",
+        "full_name": "KREWI Medical Produkte GmbH",
+        "scraped_text_excerpt": "Die KREWI Medical Produkte GmbH gilt im Markt als Produktspezialist in drei Produktbereichen. Ursprünglich als Spezialist für qualitative „Verbandstoffe“ erweiterte das Unternehmen laufend sein Produktportfolio. Heute ist das Unternehmen auch als Produktspezialist für Patientensicherheit und Ruhigstellende Verbände bekannt.",
+        "klass": "D",
+        "sector": "",
+        "reason_code": "Verbrauch_Hygiene",
+        "reasoning": "Core business is dressings and immobilisation products, per-patient consumables outside the MTI sectors."
+      }
+    ],
+    "reason_groups": {
+      "A": [
+        "System_Integration",
+        "Eigenmarke_Montage",
+        "Technischer_Service",
+        "Einrichtung_Installation"
+      ],
+      "B": [
+        "Produktionsanlage",
+        "Werk_Reinraum",
+        "Eigenentwicklung_Fertigung"
+      ],
+      "C": [
+        "Modell_unklar"
+      ],
+      "D": [
+        "Auftragsfertigung",
+        "Patiententherapie",
+        "Verbrauch_Hygiene",
+        "Implantat",
+        "Pharma_Reagenz",
+        "Homecare",
+        "Nur_Dental",
+        "Bildgebung",
+        "Betreiber",
+        "Software",
+        "Unpassende_Branche",
+        "Ausland",
+        "Tochtergesellschaft"
+      ],
+      "E": [
+        "Reiner_Handel"
+      ]
+    }
+  },
+  "ownership": {
+    "hard_disqualify_subsidiary_threshold_pct": 75.0,
+    "hard_disqualify_pe_backed": true
+  },
+  "export": {
+    "format": "serienbriefe",
+    "region_prepositions": {}
+  }
+}

@@ -1407,6 +1407,19 @@ input, select, textarea { font: inherit; color: inherit; }
   width: 100%; font-size: var(--fs-label, 11px); padding: 3px 4px; border: 1px solid var(--ci-line, var(--line));
   border-radius: var(--radius-sm, 6px); background: var(--ci-surface, var(--surface)); color: var(--ci-text, var(--ink-2));
 }
+.p2-ms { position: relative; }
+.p2-ms-btn {
+  width: 100%; text-align: left; font-size: var(--fs-label, 11px); padding: 3px 18px 3px 4px; border: 1px solid var(--ci-line, var(--line));
+  border-radius: var(--radius-sm, 6px); background: var(--ci-surface, var(--surface)); color: var(--ci-text, var(--ink-2)); cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative;
+}
+.p2-ms-btn::after { content: '\25BE'; position: absolute; right: 5px; top: 50%; transform: translateY(-50%); color: var(--ci-muted, var(--ink-3)); }
+.p2-ms-btn.on { border-color: var(--ci-brand, var(--spar)); color: var(--ci-ink, var(--ink)); }
+.p2-ms-pop { position: absolute; z-index: 30; left: 0; top: calc(100% + 2px); min-width: 100%; max-height: 260px; overflow-y: auto;
+  background: var(--ci-surface, var(--surface)); border: 1px solid var(--ci-line, var(--line)); border-radius: var(--radius-sm, 6px);
+  box-shadow: 0 4px 14px rgba(0,0,0,.12); padding: 4px 0; }
+.p2-filters .p2-ms-pop label { grid-column: auto; display: flex; gap: 6px; padding: 3px 8px; white-space: nowrap; color: var(--ci-text, var(--ink-2)); }
+.p2-filters .p2-ms-pop label:hover { background: var(--ci-surface-2, var(--surface-2)); }
 .p2-filters select.on { border-color: var(--ci-brand, var(--spar)); color: var(--ci-ink, var(--ink)); }
 .p2-filters label { grid-column: 1 / 3; display: flex; align-items: center; gap: var(--sp-1, 4px); font-size: var(--fs-label, 11px); color: var(--ci-muted, var(--ink-3)); cursor: pointer; }
 .qitem .p2-qmeta { display: flex; gap: var(--sp-1, 4px); align-items: center; flex-shrink: 0; }
@@ -2159,22 +2172,34 @@ function p2Fit(r) { var x = ((DATA.review_research || {})[r.domain] || {}).fit; 
 function p2FitNo(r) { var f = p2Fit(r); return f && f.fit ? +f.fit : 0; }
 function p2SetRows() { var set = p2Set(); return (DATA.records || []).filter(function(r) { return r.review_set === set; }); }
 function p2IsWeb(r) { return r.source === r.review_set; }
-function p2FilterOn() { return !!(p2.seg || p2.role || p2.prio2 || p2.flag || p2.decision || p2.source || p2.fit || p2.open || p2Search); }
+// Roman 10.12: filters are multi-select dropdowns; state arrays (old single values migrated)
+var P2_MS_IDS = ['seg', 'role', 'tfit', 'flag', 'decision', 'source', 'fit'];
+function p2Arr(id) {
+  var v = p2[id];
+  if (!v) return [];
+  if (Array.isArray(v)) return v;
+  if (id === 'fit' && (v === '34' || v === '12')) return v.split('');
+  return [String(v)];
+}
+function p2In(id, v) { var a = p2Arr(id); return !a.length || a.indexOf(v == null ? '' : String(v)) >= 0; }
+function t2ThesisFit(r) { var k = T2_PRIO_RANK[r.taxo_cell]; return k ? 5 - k : 0; }  // 4 best, 0 = no cell
+function p2FilterOn() { return P2_MS_IDS.some(function(k) { return p2Arr(k).length; }) || !!p2.open || !!p2Search; }
 function p2Rows() {
   return p2SetRows().filter(function(r) {
-    if (p2.seg && (r.klass_segment || '') !== p2.seg) return false;
-    if (p2.role && (r.klass_role || '') !== p2.role && (r.klass_role2 || '') !== p2.role) return false;
-    if (p2.prio2 && (r.prio_v2 || '') !== p2.prio2) return false;
-    if (p2.flag && t2Flags(r).indexOf(p2.flag) < 0) return false;
-    if (p2.decision && (r.review_decision || '') !== p2.decision) return false;
-    if (p2.source === 'web' && !p2IsWeb(r)) return false;
-    if (p2.source === 'allex' && p2IsWeb(r)) return false;
+    if (!p2In('seg', r.klass_segment || '')) return false;
+    var roles = p2Arr('role');
+    if (roles.length && roles.indexOf(r.klass_role || '') < 0 && roles.indexOf(r.klass_role2 || '') < 0) return false;
+    if (!p2In('tfit', t2ThesisFit(r))) return false;
+    var fl = p2Arr('flag');
+    if (fl.length && !t2Flags(r).some(function(x) { return fl.indexOf(x) >= 0; })) return false;
+    if (!p2In('decision', r.review_decision || '')) return false;
+    if (!p2In('source', p2IsWeb(r) ? 'web' : 'allex')) return false;
     if (p2.open && r.review_decision) return false;
-    if (p2.fit) { var fn = p2FitNo(r); if (p2.fit === '34' ? fn < 3 : (p2.fit === '12' ? (fn < 1 || fn > 2) : String(fn) !== p2.fit)) return false; }
+    if (!p2In('fit', p2FitNo(r))) return false;
     return true;
   }).sort(function(a, b) {
     var srt = p2.sort || 'prio';
-    if (srt === 'prio') { var dp = (T2_PRIO_RANK[a.prio_v2] || 5) - (T2_PRIO_RANK[b.prio_v2] || 5); if (dp) return dp; }  // M42 default: prio_v2, then fit
+    if (srt === 'prio') { var dp = t2ThesisFit(b) - t2ThesisFit(a); if (dp) return dp; }  // default: thesis fit, then research fit (Roman 10.12)
     if (srt === 'prio' || srt === 'fit') { var d = p2FitNo(b) - p2FitNo(a); if (d) return d; }  // fit, high first
     return (a.full_name || a.domain || '').localeCompare(b.full_name || b.domain || '', 'de');
   });
@@ -2301,29 +2326,63 @@ function renderP2Filters() {
   if (!el) return;
   var all = p2SetRows();
   function cnt(fn) { return all.filter(fn).length; }
-  function sel(id, label, opts) {
-    var cur = p2[id] || '';
-    return '<select data-p2f="' + id + '" class="' + (cur ? 'on' : '') + '"><option value="">' + label + '</option>' +
-      opts.map(function(o) { return '<option value="' + escapeHtml(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + escapeHtml(o[1]) + '</option>'; }).join('') +
-      '</select>';
+  // multi-select dropdown: opts = [value, short name for the button, text with count]
+  var msOpts = {};
+  function ms(id, label, unit, opts) {
+    msOpts[id] = { label: label, unit: unit, opts: opts };
+    var cur = p2Arr(id);
+    return '<div class="p2-ms" data-ms="' + id + '"><button type="button" class="p2-ms-btn' + (cur.length ? ' on' : '') + '">' + escapeHtml(msLabel(id)) + '</button>' +
+      '<div class="p2-ms-pop" hidden>' + opts.map(function(o) {
+        return '<label><input type="checkbox" value="' + escapeHtml(o[0]) + '"' + (cur.indexOf(o[0]) >= 0 ? ' checked' : '') + '> ' + escapeHtml(o[2]) + '</label>'; }).join('') + '</div></div>';
+  }
+  function msLabel(id) {
+    var m = msOpts[id], cur = p2Arr(id);
+    if (!cur.length) return m.label;
+    if (cur.length > 2) return cur.length + ' ' + m.unit;
+    return cur.map(function(v) { var o = m.opts.filter(function(x) { return x[0] === v; })[0]; return o ? o[1] : v; }).join(', ');
   }
   var sets = p2Sets();
   el.innerHTML =
-    sel('seg', 'All segments', T2_SEGS.map(function(c) { return [c, c + ' ' + T2_LABEL[c] + ' (' + cnt(function(r) { return r.klass_segment === c; }) + ')']; })) +
-    sel('role', 'All roles', T2_ROLES.map(function(c) { return [c, c + ' ' + T2_LABEL[c] + ' (' + cnt(function(r) { return r.klass_role === c || r.klass_role2 === c; }) + ')']; })) +
-    sel('prio2', 'All prios', P2_PRIOS.map(function(p) { return [p, p + ' (' + cnt(function(r) { return r.prio_v2 === p; }) + ')']; })) +
-    sel('flag', 'All flags', (function() { var f = {}; all.forEach(function(r) { t2Flags(r).forEach(function(x) { f[x] = (f[x] || 0) + 1; }); });
-      return Object.keys(f).sort().map(function(x) { return [x, x + ' (' + f[x] + ')']; }); })()) +
-    sel('decision', 'All outcomes', P2_DECISIONS.map(function(d) { return [d, P2_DEC_META[d].label + ' (' + cnt(function(r) { return r.review_decision === d; }) + ')']; })) +
-    sel('source', 'All sources', [['allex', 'ALLEX (' + cnt(function(r) { return !p2IsWeb(r); }) + ')'], ['web', 'Web discovery (' + cnt(p2IsWeb) + ')']]) +
-    sel('fit', 'All fits', [['34', 'Fit 3–4 (' + cnt(function(r) { return p2FitNo(r) >= 3; }) + ')'], ['4', 'Fit 4 (' + cnt(function(r) { return p2FitNo(r) === 4; }) + ')'], ['3', 'Fit 3 (' + cnt(function(r) { return p2FitNo(r) === 3; }) + ')'], ['12', 'Fit 1–2 (' + cnt(function(r) { var n = p2FitNo(r); return n >= 1 && n <= 2; }) + ')']]) +
-    '<select data-p2f="sort"><option value="prio">Sort: prio, then fit</option><option value="fit"' + (p2.sort === 'fit' ? ' selected' : '') + '>Sort: fit, high first</option><option value="name"' + (p2.sort === 'name' ? ' selected' : '') + '>Sort: name</option></select>' +
+    ms('seg', 'All segments', 'segments', T2_SEGS.map(function(c) { return [c, c, c + ' ' + T2_LABEL[c] + ' (' + cnt(function(r) { return r.klass_segment === c; }) + ')']; })) +
+    ms('role', 'All roles', 'roles', T2_ROLES.map(function(c) { return [c, c, c + ' ' + T2_LABEL[c] + ' (' + cnt(function(r) { return r.klass_role === c || r.klass_role2 === c; }) + ')']; })) +
+    ms('tfit', 'All thesis fits', 'thesis fits', ['4', '3', '2', '1', '0'].map(function(v) { return [v, v === '0' ? 'TF none' : 'TF ' + v, (v === '0' ? 'No thesis fit' : 'Thesis fit ' + v) + ' (' + cnt(function(r) { return String(t2ThesisFit(r)) === v; }) + ')']; })) +
+    ms('flag', 'All flags', 'flags', (function() { var f = {}; all.forEach(function(r) { t2Flags(r).forEach(function(x) { f[x] = (f[x] || 0) + 1; }); });
+      return Object.keys(f).sort().map(function(x) { return [x, x, x + ' (' + f[x] + ')']; }); })()) +
+    ms('decision', 'All outcomes', 'outcomes', P2_DECISIONS.map(function(d) { return [d, P2_DEC_META[d].label, P2_DEC_META[d].label + ' (' + cnt(function(r) { return r.review_decision === d; }) + ')']; })) +
+    ms('source', 'All sources', 'sources', [['allex', 'ALLEX', 'ALLEX (' + cnt(function(r) { return !p2IsWeb(r); }) + ')'], ['web', 'Web', 'Web discovery (' + cnt(p2IsWeb) + ')']]) +
+    ms('fit', 'All research fits', 'research fits', ['4', '3', '2', '1', '0'].map(function(v) { return [v, v === '0' ? 'RF none' : 'RF ' + v, (v === '0' ? 'No research' : 'Research fit ' + v) + ' (' + cnt(function(r) { return String(p2FitNo(r)) === v; }) + ')']; })) +
+    '<select data-p2f="sort"><option value="prio">Sort: thesis fit, then research fit</option><option value="fit"' + (p2.sort === 'fit' ? ' selected' : '') + '>Sort: research fit, high first</option><option value="name"' + (p2.sort === 'name' ? ' selected' : '') + '>Sort: name</option></select>' +
     '<label><input type="checkbox" id="p2-open"' + (p2.open ? ' checked' : '') + '> Not yet reviewed (' + cnt(function(r) { return !r.review_decision; }) + ')</label>';
   el.querySelectorAll('select').forEach(function(s) {
     s.addEventListener('change', function() { p2[s.dataset.p2f] = s.value; p2Persist(); renderP2List(); });
   });
   document.getElementById('p2-open').addEventListener('change', function(e) { p2.open = e.target.checked; p2Persist(); renderP2List(); });
+  el.querySelectorAll('.p2-ms').forEach(function(box) {
+    var id = box.dataset.ms, btn = box.querySelector('.p2-ms-btn'), pop = box.querySelector('.p2-ms-pop');
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var open = pop.hidden;
+      p2CloseMs();
+      pop.hidden = !open;
+      if (open) { var first = pop.querySelector('input'); if (first) first.focus({ preventScroll: true }); }
+    });
+    pop.addEventListener('click', function(e) { e.stopPropagation(); });
+    pop.querySelectorAll('input').forEach(function(cb) {
+      cb.addEventListener('change', function() {
+        p2[id] = Array.prototype.filter.call(pop.querySelectorAll('input'), function(x) { return x.checked; }).map(function(x) { return x.value; });
+        p2Persist();
+        btn.textContent = msLabel(id);
+        btn.classList.toggle('on', p2[id].length > 0);
+        var rows = p2VisibleRows();
+        if (rows.length && rows.indexOf((DATA.records || [])[activeIdx]) < 0) { activeIdx = DATA.records.indexOf(rows[0]); renderP2Record(); }
+        renderP2Queue();
+      });
+    });
+  });
 }
+function p2CloseMs() { document.querySelectorAll('.p2-ms-pop').forEach(function(x) { x.hidden = true; }); }
+document.addEventListener('click', p2CloseMs);
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') p2CloseMs(); });
 
 function renderP2Queue() {
   var list = document.getElementById('qlist');
@@ -2440,27 +2499,34 @@ function p2Suggested(res) {
 var P2_OWNERSHIP = { independent: 'Independent', group: 'Group', subsidiary: 'Subsidiary', listed: 'Listed', unknown: 'Ownership unknown' };
 function p2FitHtml(f) {
   if (!f) return '';
-  var bits = [P2_OWNERSHIP[f.ownership] || f.ownership, f.staff ? '~' + f.staff + ' staff (est.)' : '', f.itris_like ? 'ITRIS-like' : '',
+  var bits = [P2_OWNERSHIP[f.ownership] || f.ownership, f.itris_like ? 'ITRIS-like' : '',
     ''].filter(Boolean);
   var nf = (f.red_flags || []).length;
-  return '<div class="p2-fit"><span class="p2-fitscore f' + f.fit + '">Fit ' + f.fit + '</span><span class="p2-fitbits">' + escapeHtml(bits.join(' · ')) +
+  return '<div class="p2-fit"><span class="p2-fitscore f' + f.fit + '">Research fit ' + f.fit + '</span><span class="p2-fitbits">' + escapeHtml(bits.join(' · ')) +
     (nf ? (bits.length ? ' · ' : '') + '<button class="p2-flaglink" id="p2-flaglink" title="Show the red flags (r)">' + nf + ' red flag' + (nf > 1 ? 's' : '') + '</button>' : '') + '</span></div>' +
     (f.reason ? '<div class="p2-fitreason" title="' + escapeHtml(f.reason) + '">' + escapeHtml(f.reason) + '</div>' : '');
 }
 function p2FitDetailHtml(f) {
   if (!f) return '';
-  return '<div class="p2-fitdetail"><div class="p2-label"><span>Thesis fit ' + f.fit + ' of 4</span><span class="p2-setby">' + escapeHtml(f.version || '') + (f.code ? ' · code ' + escapeHtml(f.code) : '') + '</span></div>' +
+  return '<div class="p2-fitdetail"><div class="p2-label"><span>Research fit ' + f.fit + ' of 4</span><span class="p2-setby">' + escapeHtml(f.version || '') + (f.code ? ' · code ' + escapeHtml(f.code) : '') + '</span></div>' +
     ((f.red_flags || []).length ? '<ul class="p2-flags">' + f.red_flags.map(function(x) { return '<li>' + escapeHtml(x) + '</li>'; }).join('') + '</ul>' : '') +
     '<div class="p2-summary">Staff: ' + (f.staff ? '~' + f.staff : 'no estimate') + (f.staff_basis && f.staff_basis !== 'none' ? ' (' + escapeHtml(f.staff_basis) + ')' : '') +
     ' · ' + escapeHtml(P2_OWNERSHIP[f.ownership] || f.ownership || '—') + ' · ITRIS-like: ' + (f.itris_like ? 'yes' : 'no') + '</div>' +
     (f.evidence ? '<div class="p2-quote">“' + escapeHtml(f.evidence) + '”</div>' : '') + '</div>';
+}
+// Roman 10.12: staff always up top, from whatever source has it
+function p2StaffText(r, f) {
+  if (r.ma_count) return r.ma_count + ' staff (register)';
+  if (r.taxo_staff) return r.taxo_staff + ' staff (website)';
+  if (f && f.staff) return '~' + f.staff + ' staff (est.)';
+  return 'Staff unknown';
 }
 function p2Human(s) { s = String(s || '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); }
 
 function t2InfoHtml(r) {
   var bits = [];
   // Roman 10.12: no prio in review; the matrix cell (role x segment) is the thesis fit
-  if (r.taxo_cell) bits.push('<span class="p2-v2prio p' + (T2_PRIO_RANK[r.taxo_cell] || '') + '" title="Thesis fit from the matrix: ' + escapeHtml((r.klass_role || '—') + ' x ' + (r.klass_segment || '—')) + ' (4 best, 1 no fit, same scale as the research fit)">Matrix fit ' + (T2_PRIO_RANK[r.taxo_cell] ? 5 - T2_PRIO_RANK[r.taxo_cell] : escapeHtml(r.taxo_cell)) + '</span>');
+  if (r.taxo_cell) bits.push('<span class="p2-v2prio p' + (T2_PRIO_RANK[r.taxo_cell] || '') + '" title="Thesis fit from the role x segment matrix: ' + escapeHtml((r.klass_role || '—') + ' x ' + (r.klass_segment || '—')) + ' (4 best, 1 no fit, same scale as the research fit)">Thesis fit ' + (T2_PRIO_RANK[r.taxo_cell] ? 5 - T2_PRIO_RANK[r.taxo_cell] : escapeHtml(r.taxo_cell)) + '</span>');
   t2Flags(r).forEach(function(f) { bits.push('<span class="p2-v2flag">' + escapeHtml(f) + '</span>'); });
   return bits.length ? '<div class="p2-v2line">' + bits.join('') + '</div>' : '';
 }
@@ -2520,7 +2586,7 @@ function renderP2Record() {
         P2_OUT_REASONS.map(function(o) { return '<option' + (isOut && o === r.out_reason ? ' selected' : '') + '>' + escapeHtml(o) + '</option>'; }).join('') + '</select>' +
         (isOut && sent ? '<div class="p2-note">Letter sent in 2025: stays in the funnel; the reason goes to Notes.</div>' : '');
   var meta = [
-    r.ma_count ? r.ma_count + ' staff' : '',
+    p2StaffText(r, fit),
     owner ? 'Owner ' + owner : '',
     (r.klass || r.klass_mti) ? 'Phase I ' + [r.klass, r.klass_mti ? 'MTI ' + r.klass_mti + (r.mti_sector ? ' (' + r.mti_sector.split(',').join(', ') + ')' : '') : ''].filter(Boolean).join(' · ') : '',
     sent ? 'Letter sent' + (P2_SENT_BATCHES.indexOf(r.briefaktion) >= 0 ? ' (' + r.briefaktion + ')' : '') : '',
@@ -2533,7 +2599,7 @@ function renderP2Record() {
       '<div class="p2-name">' + escapeHtml(r.full_name || r.domain) + '</div>' +
       '<div class="p2-sub"><a href="https://' + escapeHtml(r.domain) + '" target="_blank" rel="noopener">' + escapeHtml(r.domain) + ' ↗</a>' + (r.city ? ' · ' + escapeHtml(r.city) : '') + '</div>' +
       (meta.length ? '<div class="p2-meta">' + meta.map(escapeHtml).join(' · ') + '</div>' : '') +
-      p2FitHtml(fit) + t2InfoHtml(r) +
+      (fit ? p2FitHtml(fit) : '<div class="p2-fit"><span class="p2-fitbits muted">No website research: no research fit, no red flags</span></div>') + t2InfoHtml(r) +
     '</div>' +
     '<div class="p2-body">' +
       '<div><div class="p2-label"><span>Segment</span></div><div class="p2-grid cols6">' +

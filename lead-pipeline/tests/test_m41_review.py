@@ -457,7 +457,9 @@ ACCEPTED_TAXONOMY_FEATURES = {
     "Phase I class incl. MTI class on the card": "'MTI ' + r.klass_mti",
     "owner and staff on the card": "owner ? 'Owner ' + owner : ''",
     "fit line on the card": "p2FitHtml(fit)",
-    "filters code / prio / outcome / source / fit / not reviewed": "sel('fit', 'All fits'",
+    # Roman 10.12: filters are multi-select dropdowns (one button each, checkboxes inside)
+    "filters segment / role / thesis fit / flag / outcome / source / research fit, multi-select": "ms('fit', 'All research fits'",
+    "staff up top from any source": "function p2StaffText(r, f)",
     "research behind r, off by default": "if (p2.research) {",
     "funnel table behind f, off by default": "if (!p2.funnelOpen) {",
     "Taxonomy in the side nav, no switch in the queue": "{ id: 'taxo',     label: 'Taxonomy'",

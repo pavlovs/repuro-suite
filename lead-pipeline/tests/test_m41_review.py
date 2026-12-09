@@ -448,7 +448,8 @@ ACCEPTED_TAXONOMY_FEATURES = {
     "left nav pane closed on the Taxonomy view": "if (sub.review !== 'taxo') appEl.classList.add('panel-open');",
     # M42 (Roman 09.12): the v1 code keys 1-8 became Segment 1-5 and Role 6-0
     "segment and role keys 1-5 / 6-0": "else if (dm && T2_KEY_SEG[dm[1]])",
-    "prio keys Shift+1-4": "p2SetPrio(P2_PRIOS[+dm[1] - 1])",
+    # Roman 10.12: prio is not set in review (thesis fit now, prio after Enrich); red flags readable on demand
+    "red flag count on the card opens the flags": 'id="p2-flaglink"',
     "outcome keys l / e / o": "else if (k === 'o') { e.preventDefault(); p2Decide('out'); }",
     "j / arrows navigation": "if (k === 'j' || k === 'ArrowDown' || k === 'ArrowRight')",
     "out reason with own type-ahead and Enter": "p2.typeBuf",
@@ -483,6 +484,7 @@ def test_taxonomy_view_keeps_accepted_feature(feature: str) -> None:
     assert (
         "p2SwitchHtml" not in tpl
     )  # the Phase I / Phase 2 switch Roman rejected stays gone
+    assert "<span>Prio</span>" not in tpl  # the Prio picker Roman removed (10.12) stays gone
 
 
 def test_site_frame_detects_blocking_and_sanitizes() -> None:

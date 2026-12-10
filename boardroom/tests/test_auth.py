@@ -440,3 +440,22 @@ def test_bearer_token_auth_investor(seeded_client):
     )
     assert r.status_code == 200
     assert r.json()["kind"] == "weekly_update"
+
+
+def test_index_without_identity_refused_on_fly(seeded_client, monkeypatch):
+    """On Fly a request with no X-Remote-User never came through Caddy (e.g. a
+    server-side fetch inside the machine): no admin draft (10.12.2026)."""
+    monkeypatch.setenv("FLY_APP_NAME", "repuro-suite")
+    assert seeded_client.get("/").status_code == 403
+    assert seeded_client.get("/260702").status_code == 403
+    assert seeded_client.get("/?week=260702").status_code == 403
+
+
+def test_identity_gate_open_locally(monkeypatch):
+    from src.api import _require_identity_on_fly
+
+    monkeypatch.delenv("FLY_APP_NAME", raising=False)
+    _require_identity_on_fly(None)  # local dev: no Caddy, stays open
+    monkeypatch.setenv("FLY_APP_NAME", "repuro-suite")
+    _require_identity_on_fly("investor")
+    _require_identity_on_fly("roman")

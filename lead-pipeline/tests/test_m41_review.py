@@ -613,6 +613,17 @@ def test_site_proxy_web_ports_only(monkeypatch: pytest.MonkeyPatch) -> None:
     assert sf._port_ok("ftp://x.de/") is False
 
 
+def test_site_proxy_redirect_to_module_port_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Chromium follows 3xx without page.route seeing the hop: the final URL is checked."""
+    from src.pipeline import site_frame as sf
+
+    monkeypatch.setattr(sf, "_is_public_host", lambda host: True)
+    monkeypatch.setattr(sf, "_host_ok", lambda host: True)
+    monkeypatch.setattr(sf._renderer, "render", lambda url, priority=0: ("http://x.de:8084/", "<html>draft</html>"))
+    sf._page_cache.clear()
+    assert sf.fetch_page("x.de", "https://x.de/start").mode == "error"
+
+
 def test_export_header_matches_funnel_workbook() -> None:
     wb_path = Path("C:/OneDrive/OneDrive - Repuro GmbH/Sanovello x Repuro/1_Targets/261208_Repuro_Target funnel_v3.xlsx")
     if not wb_path.exists():

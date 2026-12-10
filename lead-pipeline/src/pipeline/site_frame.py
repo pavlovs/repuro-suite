@@ -188,7 +188,8 @@ class _Renderer:
         if not out:
             return "", ""
         final, _, dom = out.partition("\n")
-        if not _host_ok(urlparse(final).hostname or ""):  # the page navigated somewhere internal
+        # the page navigated somewhere internal; page.route never sees redirect hops, so check here
+        if not _port_ok(final) or not _host_ok(urlparse(final).hostname or ""):
             return "", ""
         return final, dom
 
@@ -377,7 +378,7 @@ def fetch_page(domain: str, url: str) -> SiteFetch:
                 return SiteFetch("error", final, f"http {resp.status_code}")
         except httpx.HTTPError as exc:
             return SiteFetch("error", "", type(exc).__name__)
-    if not _is_public_host(urlparse(final).hostname or ""):
+    if not _port_ok(final) or not _is_public_host(urlparse(final).hostname or ""):
         return SiteFetch("error", "", "redirect to a non-public host")
     res = SiteFetch("proxy", final or url, "page", html=dom, fetched_at=now)
     with _lock:

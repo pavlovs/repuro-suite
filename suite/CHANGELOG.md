@@ -10,7 +10,8 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 - **`chris` login** (Christoph): Caddy basic-auth user (`AUTH_CHRIS_HASH`), cockpit user `cs` in new team `allex` (allex:rw). Caddy redirects every path outside `/allex/*`, `/shared.css`, `/favicon.ico` to `/allex/`; `/deals/` stays gated by cockpit authz.
 - **`florian` revoked**: Caddy user and `AUTH_FLORIAN_HASH` secret removed; `_CADDY_USER_MAP` fallback gone; `ff` and `fc-agent` Bearer tokens revoked; `ff` removed from `md`.
 - **Cockpit**: `PATCH /api/admin/user/{uid}` takes `revoke_token: true`; an offboarded (revoked) user never gets the legacy owner fail-open; `ff` no longer a hard-coded legacy owner, `ff`/`fc-agent` out of the `cockpit.py token` principals; boardroom drops the `florian` map entry and the `ff` bootstrap row. 5 new access tests.
-- **ALLEX site proxy (SSRF)**: page fetches, redirect hops and the headless browser accept web ports 80/443 only, so a DNS-rebinding domain can no longer reach the suite modules on 8080-8085 from an ALLEX login.
+- **ALLEX site proxy (SSRF)**: page fetches, redirect hops and the headless browser accept web ports 80/443 only, so a DNS-rebinding domain can no longer reach the suite modules on 8080-8085 from an ALLEX login; the final URL after Chromium redirects is checked too (page.route never sees redirect hops).
+- **Boardroom**: on Fly, `GET /` and dated week pages refuse a request without X-Remote-User (403) instead of serving the admin draft.
 
 ---
 

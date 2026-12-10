@@ -35,7 +35,7 @@ _USE_V2: bool = False
 _USE_V1: bool = False
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.48"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.49"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -817,6 +817,15 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    def _actor(self, client_actor: Optional[str]) -> str:
+        """Who made this change. Behind the suite, Caddy sets X-Remote-User from the basic-auth login
+        (overwriting any client value), and that wins over the browser's stored choice; local runs
+        without Caddy keep the client-sent actor (10.12.2026, logins beyond Roman)."""
+        remote = (self.headers.get("X-Remote-User") or "").strip()
+        if remote:
+            return remote
+        return client_actor or "unknown"
+
     def _check_auth(self) -> bool:
         """Verify HTTP Basic Auth. If AUTH_USER/AUTH_PASS env vars are unset, allow all (local dev)."""
         user = os.environ.get("AUTH_USER", "")
@@ -854,6 +863,15 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
 
         if path == "/" or path == "/index.html":
             self._serve_html()
+        elif path == "/api/me":
+            # the suite login behind Caddy, null locally; the UI shows it and stops offering the toggle
+            remote = (self.headers.get("X-Remote-User") or "").strip() or None
+            body = json.dumps({"user": remote}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         elif path == "/api/data":
             self._serve_data()
         elif path.startswith("/api/activity"):
@@ -1262,7 +1280,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._json_error(400, oem_err)
             return
 
-        actor = parse_qs(urlparse(self.path).query).get("actor", ["unknown"])[0]
+        actor = self._actor(parse_qs(urlparse(self.path).query).get("actor", [None])[0])
         db_path = self.__class__._db_path
         taxo_patch = bool(
             (
@@ -1294,7 +1312,9 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 else None
             )
             # M42: v2 rules after the M41 rules (they may have set review_decision / out_reason)
-            rule_err = rule_err or taxonomy_v2.apply_v2_rules(updates, dict(cur_row))
+            rule_err = rule_err or taxonomy_v2.apply_v2_rules(
+                updates, dict(cur_row), taxonomy_v2.human_set_by(actor)
+            )
             if rule_err:
                 self._json_error(400, rule_err)
                 return
@@ -1306,12 +1326,10 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             restore2 = payload.get(
                 "restore_taxo2_set_by"
             )  # M42 undo: provenance and hand flag of the v2 prio
-            if restore2 in (
-                taxonomy_v2.SET_BY_CSV,
-                taxonomy_v2.SET_BY_V1,
-                taxonomy_v2.SET_BY_VMASTER,
-                taxonomy_v2.SET_BY_ROMAN,
-            ):
+            if isinstance(restore2, str) and (
+                restore2 in taxonomy_v2.SYSTEM_SET_BY
+                or taxonomy_v2.human_set_by(restore2) == restore2
+            ):  # an ingest marker or a person's login (undo may restore another person's decision)
                 updates["taxo2_set_by"] = restore2
             if payload.get("restore_prio_v2_hand") in (0, 1):
                 updates["prio_v2_hand"] = payload["restore_prio_v2_hand"]
@@ -1538,7 +1556,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         if body is None:
             return
         batch = body.get("batch")
-        actor = body.get("actor", "unknown")
+        actor = self._actor(body.get("actor"))
         if not batch:
             self._json_error(400, "Missing 'batch' field")
             return

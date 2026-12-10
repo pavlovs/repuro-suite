@@ -81,8 +81,10 @@ def summary(conn: sqlite3.Connection) -> dict:
                 " WHERE COALESCE(review_decision,'') != '' GROUP BY 1, 2"
             ).fetchall()
         },
+        # rows a person decided; keep in step with taxonomy_v2.SQL_NOT_HUMAN_SET (script stays standalone)
         "roman_v2": conn.execute(
-            "SELECT COUNT(*) FROM company_records WHERE taxo2_set_by = 'roman'"
+            "SELECT COUNT(*) FROM company_records WHERE NOT ("
+            "COALESCE(taxo2_set_by, '') IN ('', 'm40-v2', 'v1-mapping', 'vmaster'))"
         ).fetchone()[0],
         "log": conn.execute("SELECT COUNT(*) FROM activity_log").fetchone()[0],
     }

@@ -56,7 +56,24 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ## v2.1.29 — 2026-07-22
 
-### Cockpit — WS4a: per-task model tier for agent runner
+### Cockpit — calendar module goes live + two pre-deploy fixes
+- **Calendar module deployed** — week-grid view, Me/Team scope, connect flow.
+  Azure app (`COCKPIT_GRAPH_*`) was already live + admin-consented; this ships
+  the cockpit UI/endpoints that use it. Migration 14 (`users.calendar_upn`,
+  idempotent) runs on startup.
+- **Fix (found pre-deploy, real Graph):** all-day events were parsed from a
+  `start.date` field the live API never sends (it sends `dateTime` even for
+  all-day), so every OOO/holiday/multi-day block silently vanished. Now falls
+  back to `dateTime`.
+- **Fix (permissions, found by Roman): standalone-task leak.** Tasks with no
+  workstream had no team assignment to gate them and bypassed the visibility
+  filter — a non-admin saw ALL founders' loose fundraising/investor tasks
+  (Strada, escrow, FDD). Now a non-admin sees a standalone task only if they
+  created it or own it. Applied to `/api/state` + `/api/export`.
+- Follow-up deploy 23.07 (Fly v119): quick-add and the task drawer hide done or past-deadline deliverables (c953ee2).
+
+### Not live: Cockpit WS4a, per-task model tier (on dev only)
+Committed on dev under this version number on 22.07. Migration 16 reached the live DB (`tasks.model` exists on Fly, checked 10.12.2026), but the code is not in the live image: live is built from the prod branch, which never had it.
 - **`model` field on tasks** (sonnet/haiku/opus/fable, DEFAULT sonnet): the
   runner reads `task.model` and spawns the executing subagent on that tier.
   `sonnet` = default/mechanical; `haiku` = bulk fan-out; `opus`/`fable` =
@@ -113,6 +130,8 @@ v2, boardroom ACT1) remains unshipped pending sign-off.
   rolled back the investor-room week lifecycle for ~25 min (00:30 CET);
   repaired by the cherry-pick deploy above. Root cause: prod had been deployed
   from dev on 07-08 (v107–v109) without merging master — master is stale.
+
+---
 
 ## v2.1.27 — 2026-07-08
 

@@ -2607,8 +2607,8 @@ function renderP2Record() {
       '<div><div class="p2-label"><span>Role</span></div><div class="p2-grid cols6">' +
         T2.roles.map(function(x) { return opt('klass_role', x.code, x.code, x.key, '', x.label); }).join('') + unclearOpt('klass_role') + '</div></div>' +
       '<div class="p2-role2row"><div class="p2-label"><span>Role 2, optional</span></div><div class="p2-grid cols6">' +
-        '<button class="p2-opt' + (r.klass_role2 ? '' : ' active') + '" data-f="klass_role2" data-v="" title="No second line of business">none</button>' +
-        T2.roles.map(function(x) { return opt('klass_role2', x.code, x.code, '⇧' + x.key, '', 'Second line: ' + x.label + ' (Shift+' + x.key + ' again clears)'); }).join('') + '</div></div>' +
+        T2.roles.map(function(x) { return opt('klass_role2', x.code, x.code, '⇧' + x.key, '', 'Second line: ' + x.label + ' (Shift+' + x.key + ' again clears)'); }).join('') +
+          '<button class="p2-opt' + (r.klass_role2 ? '' : ' active') + '" data-f="klass_role2" data-v="" title="No second line of business">none</button></div></div>' +
       '<div><div class="p2-label"><span>Customer</span></div><div class="p2-chips">' +
         T2.customers.map(function(c) { var on = t2Customers(r).indexOf(c) >= 0; return '<button class="p2-chip' + (c === 'Unclear' ? ' unclear' : '') + (on ? ' on' : '') + '" data-c="' + escapeHtml(c) + '">' + escapeHtml(c) + '</button>'; }).join('') + '</div></div>' +
       '<div><div class="p2-label"><span>Outcome</span></div><div class="p2-grid cols3">' +

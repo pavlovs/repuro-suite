@@ -9,11 +9,11 @@
     {"code": "OTH", "label": "Other", "category": "Other", "key": "5"}
   ],
   "roles": [
-    {"code": "OEM", "label": "Manufacturer", "key": "6"},
-    {"code": "ASM", "label": "Assembler", "key": "7"},
-    {"code": "CDM", "label": "Contract manufacturer", "key": "8"},
-    {"code": "DST", "label": "Dealer, distributor", "key": "9"},
-    {"code": "SER", "label": "Service", "key": "0"}
+    {"code": "DST", "label": "Dealer, distributor", "key": "6"},
+    {"code": "SER", "label": "Service", "key": "7"},
+    {"code": "ASM", "label": "Assembler", "key": "8"},
+    {"code": "OEM", "label": "Manufacturer", "key": "9"},
+    {"code": "CDM", "label": "Contract manufacturer", "key": "0"}
   ],
   "customers": ["Hospital", "Practice", "Care home", "Rehab", "OEM", "Dealer", "Lab", "Public sector", "Industry"],
   "_customers_extra": "Values the M40 CSV carries that section 1 does not list; kept as chips so pre-filled data is not lost. Drop or rename here after review.",

@@ -18,6 +18,7 @@ from typing import Optional
 
 from src.config import settings
 from src.pipeline import db as pipeline_db
+from src.pipeline import taxonomy_v2
 from src.pipeline.ingest import normalize_domain
 
 logger = logging.getLogger(__name__)
@@ -605,7 +606,9 @@ def review_rows(
                 "Domain": r["domain"],
                 "Name": r["full_name"],
                 "Classification": code,
-                "Category": ("Other" if code == "OTH" else "MTI") if code else "",
+                # effective Category (Roman's pick, else from the v2 segment); v1 code as the last fallback
+                "Category": taxonomy_v2.effective_category(r)
+                or (("Other" if code == "OTH" else "MTI") if code else ""),
                 "Prio": r["prio_taxo"] or "",
                 "Funnel stage": stage,
                 "Who": "RD",
@@ -802,6 +805,7 @@ VMASTER_EXPORT_COLUMNS: tuple[str, ...] = (
     "Comment",
     "Set by",
     "Set at",
+    "Category",
 )
 VMASTER_EXPORT_WIDTHS: dict[str, float] = {
     **V2_EXPORT_WIDTHS,
@@ -810,6 +814,7 @@ VMASTER_EXPORT_WIDTHS: dict[str, float] = {
     "Out reason": 24,
     "Comment": 50,
     "Set at": 18,
+    "Category": 10,
 }
 
 
@@ -879,6 +884,8 @@ def vmaster_rows(
                     ]
                 ).strip("; "),
                 "Set at": _local_hhmm(set_at),
+                # Roman 10.12: stored Category, else derived from the segment (appended: earlier columns keep place)
+                "Category": taxonomy_v2.effective_category(rd) or "",
             }
         )
     return out

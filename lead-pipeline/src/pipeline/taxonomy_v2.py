@@ -65,6 +65,25 @@ def prios() -> list[str]:
     return list(config()["prios"])
 
 
+def categories() -> list[str]:
+    return list(config().get("categories", ["MTI", "Other"]))
+
+
+def segment_category(segment: Optional[str]) -> Optional[str]:
+    """Category a segment implies (the `category` key of its entry in taxonomy_v2.json), or None."""
+    seg = (segment or "").strip().upper()
+    return next(
+        (s.get("category") for s in config()["segments"] if s["code"] == seg), None
+    )
+
+
+def effective_category(row: dict) -> Optional[str]:
+    """Stored category (Roman's pick) if valid, else derived from klass_segment; None when neither."""
+    stored = (row.get("category") or "").strip()
+    match = next((c for c in categories() if c.lower() == stored.lower()), None)
+    return match or segment_category(row.get("klass_segment"))
+
+
 def norm_code(v: Optional[str], allowed: list[str]) -> Optional[str]:
     s = (v or "").strip().upper()
     return s if s in allowed else None
@@ -131,7 +150,10 @@ def compute_prio(
     c = cell_prio(segment, role)
     if any(f.lower().startswith("unclear") for f in flag_list(flags)):
         # Roman marked an axis unclear: 3 Review, whatever the other axis gives (a hard out reason still wins)
-        hard = bool(out_reason and out_reason in cfg["hard_out_reasons"]) and not letter_sent
+        hard = (
+            bool(out_reason and out_reason in cfg["hard_out_reasons"])
+            and not letter_sent
+        )
         return (labels[c - 1] if c else None), labels[3 if hard else 2]
     if c is None:
         return None, None
@@ -413,6 +435,36 @@ def check_v2_value(updates: dict) -> Optional[str]:
     return None
 
 
+# Roman 10.12: Category (MTI / Hygiene / Other) set by hand in review; it does not feed the prio matrix
+EXTRA_FIELDS: frozenset[str] = frozenset({"category"})
+
+
+def check_extra_value(updates: dict) -> Optional[str]:
+    """Validate category in place (case-insensitive; '' / null -> NULL = derived from the segment).
+
+    Setting it marks the row taxo_set_by='manual' with a fresh taxo_updated_at (the Fly merge keys on that).
+    """
+    if "category" not in updates:
+        return None
+    v = updates["category"]
+    if v is None or (isinstance(v, str) and not v.strip()):
+        updates["category"] = None
+    else:
+        match = (
+            next((c for c in categories() if c.lower() == v.strip().lower()), None)
+            if isinstance(v, str)
+            else None
+        )
+        if match is None:
+            return f"category must be one of {', '.join(categories())} or empty (got {v!r})"
+        updates["category"] = match
+    updates["taxo_set_by"] = "manual"
+    updates["taxo_updated_at"] = datetime.now(timezone.utc).strftime(
+        "%Y-%m-%dT%H:%M:%S"
+    )
+    return None
+
+
 def apply_v2_rules(updates: dict, current: dict) -> Optional[str]:
     """Server-side v2 rules for a PATCH against the stored row (current = full row).
 
@@ -495,6 +547,7 @@ def client_config() -> dict:
         "roles": c["roles"],
         "customers": customers(),
         "prios": c["prios"],
+        "categories": categories(),
     }
 
 
@@ -503,7 +556,15 @@ def client_config() -> dict:
 # ---------------------------------------------------------------------------
 
 SET_BY_VMASTER = "vmaster"
-VMASTER_REQUIRED_COLUMNS: tuple[str, ...] = ("domain", "name", "segment", "role", "role2", "customer", "prio")
+VMASTER_REQUIRED_COLUMNS: tuple[str, ...] = (
+    "domain",
+    "name",
+    "segment",
+    "role",
+    "role2",
+    "customer",
+    "prio",
+)
 
 
 @dataclass
@@ -527,7 +588,12 @@ def norm_prio(v: Optional[str]) -> Optional[str]:
     if not s:
         return None
     for i, label in enumerate(prios(), 1):
-        if s == label.lower() or s == str(i) or s.startswith(f"{i} ") or s == label.split(" ", 1)[1].lower():
+        if (
+            s == label.lower()
+            or s == str(i)
+            or s.startswith(f"{i} ")
+            or s == label.split(" ", 1)[1].lower()
+        ):
             return label
     return None
 
@@ -549,7 +615,9 @@ def ingest_vmaster(
     pipeline_db.ensure_schema(db_path)
     with csv_path.open(encoding="utf-8-sig", newline="") as fh:
         reader = csv.DictReader(fh)
-        missing = [c for c in VMASTER_REQUIRED_COLUMNS if c not in (reader.fieldnames or [])]
+        missing = [
+            c for c in VMASTER_REQUIRED_COLUMNS if c not in (reader.fieldnames or [])
+        ]
         if missing:
             raise ValueError(f"{csv_path.name}: missing columns {missing}")
         csv_rows = [{k: (v or "").strip() for k, v in r.items()} for r in reader]
@@ -579,31 +647,54 @@ def ingest_vmaster(
             cur = by_norm.get(dom)
             if cur is None:
                 res.created += 1
-                cur = {"domain": dom, "full_name": row.get("name") or dom, "review_set": review_set}
+                cur = {
+                    "domain": dom,
+                    "full_name": row.get("name") or dom,
+                    "review_set": review_set,
+                }
                 if not dry_run:
                     conn.execute(
                         """INSERT INTO company_records (id, domain, full_name, profile_id, source, pipeline_stage,
                            ingested_at, review_set) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                        (hashlib.md5(dom.encode()).hexdigest()[:12], dom, cur["full_name"], "mti_germany",
-                         review_set, pipeline_db.STAGE_INGESTED, now, review_set),
+                        (
+                            hashlib.md5(dom.encode()).hexdigest()[:12],
+                            dom,
+                            cur["full_name"],
+                            "mti_germany",
+                            review_set,
+                            pipeline_db.STAGE_INGESTED,
+                            now,
+                            review_set,
+                        ),
                     )
                 by_norm[dom] = cur
             else:
                 res.matched += 1
                 old = cur.get("review_set") or ""
                 if old != review_set:
-                    res.moved_from[old or "(none)"] = res.moved_from.get(old or "(none)", 0) + 1
+                    res.moved_from[old or "(none)"] = (
+                        res.moved_from.get(old or "(none)", 0) + 1
+                    )
                     if not dry_run:
-                        conn.execute("UPDATE company_records SET review_set = ? WHERE domain = ?",
-                                     (review_set, cur["domain"]))
+                        conn.execute(
+                            "UPDATE company_records SET review_set = ? WHERE domain = ?",
+                            (review_set, cur["domain"]),
+                        )
                 if cur.get("review_decision"):
                     res.decisions_kept += 1
             if (cur.get("taxo2_set_by") or "") == SET_BY_ROMAN:
                 res.kept_roman += 1
                 continue
-            flags = [f for f in flag_list(cur.get("taxo_flags")) if f not in UNCLEAR_FLAG.values()]
+            flags = [
+                f
+                for f in flag_list(cur.get("taxo_flags"))
+                if f not in UNCLEAR_FLAG.values()
+            ]
             vals: dict[str, object] = {}
-            for fld, raw, allowed in (("klass_segment", row.get("segment"), segs), ("klass_role", row.get("role"), rls)):
+            for fld, raw, allowed in (
+                ("klass_segment", row.get("segment"), segs),
+                ("klass_role", row.get("role"), rls),
+            ):
                 if (raw or "").strip().lower() == "unclear":
                     vals[fld] = None
                     flags.append(UNCLEAR_FLAG[fld])
@@ -612,9 +703,15 @@ def ingest_vmaster(
                     if raw and vals[fld] is None:
                         unknown(fld, raw)
             r2 = norm_code(row.get("role2"), rls)
-            if row.get("role2") and r2 is None and row["role2"].lower() not in ("none", "-"):
+            if (
+                row.get("role2")
+                and r2 is None
+                and row["role2"].lower() not in ("none", "-")
+            ):
                 unknown("klass_role2", row["role2"])
-            vals["klass_role2"] = r2 if r2 and r2 != vals["klass_role"] and vals["klass_role"] else None
+            vals["klass_role2"] = (
+                r2 if r2 and r2 != vals["klass_role"] and vals["klass_role"] else None
+            )
             for u in unknown_customers(row.get("customer")):
                 unknown("customer", u)
             vals["customer"] = norm_customer(row.get("customer"))
@@ -627,7 +724,14 @@ def ingest_vmaster(
             if prio is None:
                 prio = matrix_prio
                 res.prio_from_matrix += 1
-            vals.update({"taxo_cell": cell, "prio_v2": prio, "prio_v2_hand": 0, "taxo2_set_by": SET_BY_VMASTER})
+            vals.update(
+                {
+                    "taxo_cell": cell,
+                    "prio_v2": prio,
+                    "prio_v2_hand": 0,
+                    "taxo2_set_by": SET_BY_VMASTER,
+                }
+            )
             if all(cur.get(k) == v for k, v in vals.items()):
                 res.unchanged += 1
                 continue
@@ -642,7 +746,13 @@ def ingest_vmaster(
             conn.rollback()
     logger.info(
         "ingest-vmaster %s%s: %d rows, %d matched, %d created, %d roman kept, %d v2 set, %d unchanged",
-        review_set, " (DRY RUN)" if dry_run else "", res.csv_rows, res.matched, res.created,
-        res.kept_roman, res.v2_set, res.unchanged,
+        review_set,
+        " (DRY RUN)" if dry_run else "",
+        res.csv_rows,
+        res.matched,
+        res.created,
+        res.kept_roman,
+        res.v2_set,
+        res.unchanged,
     )
     return res

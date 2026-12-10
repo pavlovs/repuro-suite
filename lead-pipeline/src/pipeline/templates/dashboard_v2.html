@@ -1488,6 +1488,13 @@ input, select, textarea { font: inherit; color: inherit; }
 .p2-chip.unclear { border-style: dashed; color: var(--ci-muted, var(--ink-3)); }
 .p2-chip.unclear.on { background: var(--ci-muted, var(--ink-3)); border-color: var(--ci-muted, var(--ink-3)); border-style: solid; color: var(--ci-white, var(--surface)); }
 .p2-flaglink { font: inherit; color: var(--ci-brand, var(--spar)); cursor: pointer; background: none; border: none; padding: 0; text-decoration: underline; }
+/* Roman 10.12: Category on the Segment line (no own row); outline = from the segment, filled = picked */
+.p2-cat { display: flex; align-items: center; gap: var(--sp-1, 4px); font-weight: 400; color: var(--ci-muted, var(--ink-3)); }
+.p2-cat-opt { font: inherit; font-size: var(--fs-label, 11px); font-weight: 600; padding: 1px 8px; border-radius: var(--radius-pill, 999px); border: 1px solid transparent; background: transparent; color: var(--ci-muted, var(--ink-3)); cursor: pointer; }
+.p2-cat-opt:hover { border-color: var(--ci-line, var(--line)); }
+.p2-cat-opt.auto { border-color: var(--ci-brand, var(--spar)); color: var(--ci-brand, var(--spar)); }
+.p2-cat-opt.on { background: var(--ci-brand, var(--spar)); border-color: var(--ci-brand, var(--spar)); color: var(--ci-white, var(--surface)); }
+.p2-cat-opt .p2-key { font-weight: 500; opacity: .75; margin-left: 2px; }
 .p2-prioauto { font-size: var(--fs-label, 11px); color: var(--ci-brand, var(--spar)); cursor: pointer; background: none; border: none; padding: 0; text-decoration: underline; }
 .p2-opt {
   border: 1px solid var(--ci-line, var(--line)); border-radius: var(--radius-sm, 6px); background: var(--ci-surface, var(--surface));
@@ -2149,6 +2156,14 @@ function t2Flags(r) { return String(r.taxo_flags || '').split(/[;|]/).map(functi
 // Roman's Unclear (09.12): axis NULL + flag 'unclear segment' / 'unclear role'; customer 'Unclear' alone
 var T2_UNCLEAR_FLAG = { klass_segment: 'unclear segment', klass_role: 'unclear role' };
 var T2_UNCLEAR_KEY = { klass_segment: '?', klass_role: '#' };
+// Roman 10.12: effective Category = his pick, else the segment's category (mirrors taxonomy_v2.effective_category)
+function t2Cat(r) {
+  var s = String(r.category || '').toLowerCase();
+  var m = (T2.categories || []).filter(function(c) { return c.toLowerCase() === s; })[0];
+  if (m) return m;
+  var seg = T2.segments.filter(function(x) { return x.code === r.klass_segment; })[0];
+  return seg ? seg.category : '';
+}
 function t2Unclear(r, f) { return r[f] === 'UNCLEAR' || (!r[f] && t2Flags(r).indexOf(T2_UNCLEAR_FLAG[f]) >= 0); }
 function t2Customers(r) { return String(r.customer || '').split(',').map(function(c) { return c.trim(); }).filter(Boolean); }
 // Funnel workbook (taxonomy section 3): cumulative stages; Hold / Lost / Out (Prio) outside
@@ -2592,6 +2607,12 @@ function renderP2Record() {
     sent ? 'Letter sent' + (P2_SENT_BATCHES.indexOf(r.briefaktion) >= 0 ? ' (' + r.briefaktion + ')' : '') : '',
     p2IsWeb(r) ? 'Web discovery' : ''
   ].filter(Boolean);
+  var catNow = t2Cat(r), catPicked = (T2.categories || []).some(function(c) { return c.toLowerCase() === String(r.category || '').toLowerCase(); });
+  var catHtml = '<span class="p2-cat">Category' + (T2.categories || []).map(function(c) {
+    var cls = c === catNow ? (catPicked ? ' on' : ' auto') : '';
+    var tip = c === catNow ? (catPicked ? 'Picked by you: click again to go back to the segment' : 'From the segment') : 'Set Category ' + c;
+    return '<button class="p2-cat-opt' + cls + '" data-cat="' + escapeHtml(c) + '" title="' + escapeHtml(tip) + '">' + escapeHtml(c) + (c === 'Hygiene' ? '<span class="p2-key">h</span>' : '') + '</button>';
+  }).join('') + '</span>';
   function tog(id, label, key, on, title) { return '<button class="p2-tog' + (on ? ' on' : '') + '" id="' + id + '" title="' + escapeHtml(title || '') + '">' + label + ' <span class="p2-key">' + key + '</span></button>'; }
 
   root.innerHTML =
@@ -2602,7 +2623,7 @@ function renderP2Record() {
       (fit ? p2FitHtml(fit) : '<div class="p2-fit"><span class="p2-fitbits muted">No website research: no research fit, no red flags</span></div>') + t2InfoHtml(r) +
     '</div>' +
     '<div class="p2-body">' +
-      '<div><div class="p2-label"><span>Segment</span></div><div class="p2-grid cols6">' +
+      '<div><div class="p2-label"><span>Segment</span>' + catHtml + '</div><div class="p2-grid cols6">' +
         T2.segments.map(function(x) { return opt('klass_segment', x.code, x.code, x.key, '', x.label); }).join('') + unclearOpt('klass_segment') + '</div></div>' +
       '<div><div class="p2-label"><span>Role</span></div><div class="p2-grid cols6">' +
         T2.roles.map(function(x) { return opt('klass_role', x.code, x.code, x.key, '', x.label); }).join('') + unclearOpt('klass_role') + '</div></div>' +
@@ -2621,7 +2642,7 @@ function renderP2Record() {
         tog('p2-t-fun', p2.funnelOpen ? 'Hide funnel' : 'Funnel', 'f', p2.funnelOpen, 'Funnel table of this set: stage by code, as in the funnel workbook') + '</div>' +
       research +
     '</div>' +
-    '<div class="p2-keys">j / ↓ next · ↑ back · 1–5 segment · ? segment unclear · 6–0 role · # role unclear · ⇧6–0 role 2 (same key clears) · l long list · e enrich · o out (each moves on) · ⇧O out with reason, Enter · u undo</div>';
+    '<div class="p2-keys">j / ↓ next · ↑ back · 1–5 segment · ? segment unclear · 6–0 role · # role unclear · ⇧6–0 role 2 (same key clears) · h hygiene (again clears) · l long list · e enrich · o out (each moves on) · ⇧O out with reason, Enter · u undo</div>';
   document.getElementById('p2-t-site').addEventListener('click', p2ToggleSite);
   document.getElementById('p2-t-undo').addEventListener('click', p2Undo);
   document.getElementById('p2-t-res').addEventListener('click', p2ToggleResearch);
@@ -2638,6 +2659,9 @@ function renderP2Record() {
       else if (f === 'prio_v2') p2SetPrio(v);
       else { var u = {}; u[f] = v; p2SetFields(u); }
     });
+  });
+  root.querySelectorAll('.p2-cat-opt').forEach(function(b) {
+    b.addEventListener('click', function() { p2SetCategory(b.dataset.cat); });
   });
   root.querySelectorAll('.p2-chip').forEach(function(b) {
     b.addEventListener('click', function() {
@@ -2678,7 +2702,7 @@ function renderP2Record() {
   p2SiteRender(r);
 }
 
-var P2_UNDO_FIELDS = ['klass_taxo', 'prio_taxo', 'review_decision', 'out_reason', 'review_comment', 'klass_segment', 'klass_role', 'klass_role2', 'customer', 'prio_v2'];
+var P2_UNDO_FIELDS = ['klass_taxo', 'prio_taxo', 'review_decision', 'out_reason', 'review_comment', 'klass_segment', 'klass_role', 'klass_role2', 'customer', 'prio_v2', 'category'];
 function t2UndoValue(prev, f) { return (T2_UNCLEAR_FLAG[f] && !prev[f] && String(prev.taxo_flags || '').indexOf(T2_UNCLEAR_FLAG[f]) >= 0) ? 'UNCLEAR' : prev[f]; }
 var p2UndoStack = [];
 function p2Undo() {
@@ -2731,6 +2755,12 @@ function p2SetFields(upd, quiet) {
     showToast('Speichern fehlgeschlagen: ' + (e.message || e), 'err');
     renderP2Queue(); renderP2Record();
   });
+}
+
+// Roman 10.12: picking the stored Category again clears it (back to the segment's category)
+function p2SetCategory(c) {
+  var r = (DATA.records || [])[activeIdx];
+  if (r) p2SetFields({ category: r.category === c ? '' : c });
 }
 
 // Prio and outcome stay consistent: 4 Out <-> outcome Out (except firms with a 2025 letter, never Prio 4).
@@ -2815,6 +2845,7 @@ document.addEventListener('keydown', function(e) {
   else if (k === 'ArrowUp' || k === 'ArrowLeft') { e.preventDefault(); p2Move(-1); }
   else if (dm && T2_KEY_SEG[dm[1]]) { e.preventDefault(); p2SetFields({ klass_segment: T2_KEY_SEG[dm[1]] }); }
   else if (dm && T2_KEY_ROLE[dm[1]]) { e.preventDefault(); p2SetFields({ klass_role: T2_KEY_ROLE[dm[1]] }); }
+  else if (k === 'h') { e.preventDefault(); p2SetCategory('Hygiene'); }
   else if (k === 'l') { e.preventDefault(); p2Decide('long list'); }
   else if (k === 'e') { e.preventDefault(); p2Decide('enrich'); }
   else if (k === 'o') { e.preventDefault(); p2Decide('out'); }

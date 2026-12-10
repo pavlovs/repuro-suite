@@ -40,6 +40,7 @@ REVIEW_FIELDS = (
     "review_comment",
     "taxo_set_by",
     "taxo_updated_at",
+    "category",  # Roman 10.12: set in review, stamps taxo_updated_at
 )
 V2_FIELDS = (
     "klass_segment",
@@ -94,15 +95,23 @@ def merge(fly_path: Path, local_path: Path, apply: bool = False) -> dict:
             raise FileNotFoundError(f"not a file: {p}")
     fly = sqlite3.connect(f"file:{Path(fly_path).as_posix()}?mode=ro", uri=True)
     local = sqlite3.connect(
-        str(local_path) if apply else f"file:{Path(local_path).as_posix()}?mode=ro", uri=not apply
+        str(local_path) if apply else f"file:{Path(local_path).as_posix()}?mode=ro",
+        uri=not apply,
     )
-    rep: dict = {"before_local": summary(local), "fly": summary(fly), "changes": Counter(), "examples": []}
+    rep: dict = {
+        "before_local": summary(local),
+        "fly": summary(fly),
+        "changes": Counter(),
+        "examples": [],
+    }
     lcols = _cols(local, "company_records")
     fcols = _cols(fly, "company_records")
     common = [c for c in fcols if c in lcols]
     missing = [c for c in fcols if c not in lcols]
     if missing:
-        rep["warning"] = f"Fly has columns local lacks (run ensure_schema first): {missing}"
+        rep["warning"] = (
+            f"Fly has columns local lacks (run ensure_schema first): {missing}"
+        )
     fly_rows = {r["domain"]: r for r in _rows(fly, "SELECT * FROM company_records")}
     local_rows = {r["domain"]: r for r in _rows(local, "SELECT * FROM company_records")}
     updates: list[tuple[str, dict]] = []
@@ -118,8 +127,17 @@ def merge(fly_path: Path, local_path: Path, apply: bool = False) -> dict:
             upd.update({c: f[c] for c in REVIEW_FIELDS if c in common})
             rep["changes"]["review edits (Fly newer)"] += 1
             if len(rep["examples"]) < 10:
-                rep["examples"].append((dom, cur.get("review_decision"), f.get("review_decision"), f.get("taxo_updated_at")))
-        if "taxo2_set_at" in common and (f.get("taxo2_set_at") or "") > (cur.get("taxo2_set_at") or ""):
+                rep["examples"].append(
+                    (
+                        dom,
+                        cur.get("review_decision"),
+                        f.get("review_decision"),
+                        f.get("taxo_updated_at"),
+                    )
+                )
+        if "taxo2_set_at" in common and (f.get("taxo2_set_at") or "") > (
+            cur.get("taxo2_set_at") or ""
+        ):
             upd.update({c: f[c] for c in V2_FIELDS if c in common})
             rep["changes"]["v2 edits (Fly newer)"] += 1
         if upd:
@@ -139,12 +157,19 @@ def merge(fly_path: Path, local_path: Path, apply: bool = False) -> dict:
         latest[(r["domain"], r["field"])] = r
     field_sets: list[tuple[str, str, object]] = []
     for (dom, fld), r in latest.items():
-        if fld not in lcols or dom not in local_rows or fld in REVIEW_FIELDS or fld in V2_FIELDS:
+        if (
+            fld not in lcols
+            or dom not in local_rows
+            or fld in REVIEW_FIELDS
+            or fld in V2_FIELDS
+        ):
             continue
         if local_latest.get((dom, fld), "") >= (r["changed_at"] or ""):
             rep["changes"]["hand edits kept (local newer)"] += 1
             continue
-        field_sets.append((dom, fld, fly_rows[dom][fld] if fld in fly_rows[dom] else r["new_value"]))
+        field_sets.append(
+            (dom, fld, fly_rows[dom][fld] if fld in fly_rows[dom] else r["new_value"])
+        )
     rep["changes"]["hand edits applied from Fly-only log rows"] = len(field_sets)
     rep["changes"]["rows with review or v2 updates"] = len(updates)
     if apply:
@@ -160,7 +185,9 @@ def merge(fly_path: Path, local_path: Path, apply: bool = False) -> dict:
                     [*upd.values(), dom],
                 )
             for dom, fld, val in field_sets:
-                local.execute(f"UPDATE company_records SET {fld} = ? WHERE domain = ?", (val, dom))
+                local.execute(
+                    f"UPDATE company_records SET {fld} = ? WHERE domain = ?", (val, dom)
+                )
             for r in fly_only:
                 local.execute(
                     "INSERT INTO activity_log (domain, actor, field, old_value, new_value, changed_at)"
@@ -175,11 +202,19 @@ def merge(fly_path: Path, local_path: Path, apply: bool = False) -> dict:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--fly", type=Path, required=True, help="pulled copy of Fly's /data/pipeline.db")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--fly", type=Path, required=True, help="pulled copy of Fly's /data/pipeline.db"
+    )
     ap.add_argument("--local", type=Path, default=HERE / "data" / "pipeline.db")
-    ap.add_argument("--apply", action="store_true", help="write the merge (default: report only)")
-    ap.add_argument("--no-backup", action="store_true", help="skip the automatic local backup")
+    ap.add_argument(
+        "--apply", action="store_true", help="write the merge (default: report only)"
+    )
+    ap.add_argument(
+        "--no-backup", action="store_true", help="skip the automatic local backup"
+    )
     a = ap.parse_args()
     if a.apply and not a.no_backup:
         stamp = datetime.now().strftime("%Y-%m-%d-%H%M")

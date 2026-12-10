@@ -8,6 +8,8 @@
     {"code": "DEV", "label": "Medical devices", "category": "MTI", "key": "4"},
     {"code": "OTH", "label": "Other", "category": "Other", "key": "5"}
   ],
+  "_categories": "Funnel Category per firm (Roman 10.12): stored in company_records.category when picked in review; when empty it is derived from the segment's category key above. Hygiene is never derived.",
+  "categories": ["MTI", "Hygiene", "Other"],
   "roles": [
     {"code": "DST", "label": "Dealer, distributor", "key": "6"},
     {"code": "SER", "label": "Service", "key": "7"},

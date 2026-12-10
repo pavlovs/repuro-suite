@@ -36,7 +36,7 @@ primary_region = "fra"
   min_machines_running = 1
 
 [[vm]]
-  memory = "512mb"
+  memory = "1gb"  # 512mb ran out of memory twice on 09.12 (ALLEX holds ~230 MB idle); Roman approved 1 GB
   cpu_kind = "shared"
   cpus = 1
 

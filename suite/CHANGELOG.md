@@ -4,6 +4,16 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.32 — 2026-12-10
+
+### ALLEX — taxonomy review: Category MTI / Hygiene / Other
+- **Category pills on the Segment line** of the taxonomy review card: outline = derived from the segment (OTH = Other, rest = MTI), filled = picked by hand. Key `h` sets Hygiene, a second `h` clears back to derived; undo covers it. No new row on the card.
+- **Backend**: new column `category` (NULL = derived), PATCH validates against `taxonomy_v2.json` `categories` and stamps `taxo_set_by=manual`; batch PATCH refuses it; v2 axes, prio and `taxo2_set_by` untouched.
+- **Exports and merge**: vMaster export gets `Category` as last column (effective value), review export uses the stored value first; `merge_fly_db.py` carries `category` in REVIEW_FIELDS.
+- ALLEX dashboard v2.1.48.
+
+---
+
 ## v2.1.31 — 2026-12-10
 
 ### Suite — logins: Chris on ALLEX only, Flo revoked

@@ -1614,15 +1614,28 @@ function showToast(msg, type, duration) {
 }
 
 // ===== ACTOR IDENTITY =====
+// Behind the suite the login decides (api/me, Caddy basic auth; the server also stamps it on every
+// write). The Roman/Flo toggle is only for local runs without a login.
+var SERVER_ACTOR = null;
+var ACTOR_LABELS = { claude: 'Claude', roman: 'Roman', flo: 'Flo', chris: 'Chris', team: 'Team' };
+var ACTOR_INITIALS = { roman: 'RD', flo: 'FF', chris: 'CS', team: 'TM' };
+function actorLabel(a) {
+  if (!a) return '?';
+  return ACTOR_LABELS[a] || (a.charAt(0).toUpperCase() + a.slice(1));
+}
 function getActor() {
-  return localStorage.getItem('allex_actor') || 'roman';
+  return SERVER_ACTOR || localStorage.getItem('allex_actor') || 'roman';
 }
 function setActor(a) {
-  localStorage.setItem('allex_actor', a);
+  if (!SERVER_ACTOR) localStorage.setItem('allex_actor', a);
   const el = document.getElementById('side-avatar');
-  if (el) el.textContent = a === 'flo' ? 'FF' : 'RD';
+  if (el) {
+    el.textContent = ACTOR_INITIALS[a] || a.slice(0, 2).toUpperCase();
+    el.title = actorLabel(a);
+  }
 }
 document.getElementById('side-avatar').addEventListener('click', function() {
+  if (SERVER_ACTOR) return;
   setActor(getActor() === 'roman' ? 'flo' : 'roman');
 });
 
@@ -5144,7 +5157,11 @@ function renderActivityData(root, all) {
   if (!Array.isArray(all)) all = [];
   var claudeCount = all.filter(function(a){ return a.actor === 'claude'; }).length;
   var humanCount  = all.filter(function(a){ return a.actor !== 'claude'; }).length;
-  var filtered = activityFilter === 'all' ? all : all.filter(function(a){ return a.actor === activityFilter; });
+  // "manual" = every person (Roman, Flo, Chris, ...), not Claude and not a server rule (m41-rule)
+  function isManual(a) { return a.actor !== 'claude' && !/-rule$/.test(a.actor || ''); }
+  var filtered = activityFilter === 'all' ? all
+    : activityFilter === 'manual' ? all.filter(isManual)
+    : all.filter(function(a){ return a.actor === activityFilter; });
 
   function fmtTs(ts) {
     if (!ts) return '';
@@ -5163,7 +5180,7 @@ function renderActivityData(root, all) {
         return !SKIP_FIELDS[a.field || a.field_name || ''];
       }).map(function(a) {
         var kind = a.kind || a.action_type || 'edit';
-        var actorName = a.actor === 'claude' ? 'Claude' : (a.actor === 'flo' ? 'Flo' : 'Roman');
+        var actorName = actorLabel(a.actor);
         var oldVal = truncVal(a.old || a.old_value || '', 60);
         var newVal = truncVal(a.neu || a.new || a.new_value || '', 60);
         return '<div class="actrow">' +
@@ -5183,7 +5200,7 @@ function renderActivityData(root, all) {
     '<div class="actfilter">' +
       '<span class="qs-chip ' + (activityFilter==='all'?'active':'') + '" data-f="all">Alle</span>' +
       '<span class="qs-chip ' + (activityFilter==='claude'?'active':'') + '" data-f="claude">Nur Claude</span>' +
-      '<span class="qs-chip ' + (activityFilter==='roman'?'active':'') + '" data-f="roman">Nur manuell</span>' +
+      '<span class="qs-chip ' + (activityFilter==='manual'?'active':'') + '" data-f="manual">Nur manuell</span>' +
     '</div>' +
     '<div class="actlog">' + rowsHtml + '</div></div>';
 
@@ -5884,6 +5901,12 @@ function renderBatchMap() {
 var liveBadgeEl = document.getElementById('live-badge');
 if (liveBadgeEl && !SERVE_MODE) liveBadgeEl.classList.add('static');
 setActor(getActor());
+if (SERVE_MODE) {
+  fetch('api/me')
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(me){ if (me && me.user) { SERVER_ACTOR = me.user; setActor(me.user); } })
+    .catch(function(){});
+}
 populateBaSelect();
 applyTopTitle();
 // M41: http://localhost:8080/#taxonomy opens Review > Taxonomy directly

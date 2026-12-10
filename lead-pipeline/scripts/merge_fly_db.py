@@ -82,7 +82,8 @@ def summary(conn: sqlite3.Connection) -> dict:
             ).fetchall()
         },
         "roman_v2": conn.execute(
-            "SELECT COUNT(*) FROM company_records WHERE taxo2_set_by = 'roman'"
+            "SELECT COUNT(*) FROM company_records WHERE NOT ("
+            "COALESCE(taxo2_set_by, '') IN ('', 'm40-v2', 'v1-mapping', 'vmaster'))"
         ).fetchone()[0],
         "log": conn.execute("SELECT COUNT(*) FROM activity_log").fetchone()[0],
     }

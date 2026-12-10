@@ -670,3 +670,68 @@ def test_export_review_category_precedence(db: Path) -> None:
     assert cats["www.service.de"] == "Hygiene"  # stored pick wins over segment and v1 code
     assert cats["dealer.de"] == "Other"  # v2 segment beats the v1 code
     assert cats["other.de"] == "Other" and cats["v1only.de"] == "MTI"  # no segment: v1 rule as before
+
+
+# --- Suite login as actor (10.12.2026: Chris on ALLEX) ------------------------------------------------------
+
+
+def _patch_as(base: str, domain: str, body: dict, user: str, client_actor: str = "roman") -> tuple[int, dict]:
+    req = urllib.request.Request(
+        f"{base}/api/company/{domain}?actor={client_actor}",
+        data=json.dumps(body).encode(),
+        method="PATCH",
+        headers={"Content-Type": "application/json", "X-Remote-User": user},
+    )
+    with urllib.request.urlopen(req) as r:
+        return r.status, json.loads(r.read())
+
+
+def test_suite_login_is_actor_and_set_by(server: str, db: Path) -> None:
+    """Caddy's X-Remote-User beats the browser's stored actor ('roman' default) for the log and set-by."""
+    st, body = _patch_as(server, "www.service.de", {"klass_role": "oem"}, user="chris")
+    assert st == 200 and body["record"]["taxo2_set_by"] == "chris"
+    with pipeline_db.get_connection(db) as conn:
+        actors = {r[0] for r in conn.execute("SELECT actor FROM activity_log WHERE domain='www.service.de'")}
+    assert actors == {"chris"}
+    with urllib.request.urlopen(urllib.request.Request(f"{server}/api/me", headers={"X-Remote-User": "chris"})) as r:
+        assert json.loads(r.read()) == {"user": "chris"}
+    with urllib.request.urlopen(f"{server}/api/me") as r:
+        assert json.loads(r.read()) == {"user": None}
+
+
+def test_without_login_client_actor_kept(server: str, db: Path) -> None:
+    _patch(server, "dealer.de", {"review_decision": "out"})  # local run: no Caddy, no actor param
+    assert _row(db, "dealer.de")["taxo2_set_by"] == "roman"  # fallback stays Roman
+
+
+def test_person_rows_never_overwritten_by_ingests(db: Path, csv_file: Path) -> None:
+    t2.ingest_taxo_v2(csv_file, db_path=db)
+    with pipeline_db.get_connection(db) as conn:
+        conn.execute(
+            "UPDATE company_records SET klass_segment='FIT', klass_role='OEM', taxo2_set_by='chris'"
+            " WHERE domain='dealer.de'"
+        )
+    res = t2.ingest_taxo_v2(csv_file, db_path=db)
+    d = _row(db, "dealer.de")
+    assert res.kept_roman == 1 and (d["klass_segment"], d["klass_role"], d["taxo2_set_by"]) == ("FIT", "OEM", "chris")
+
+
+def test_set_by_helpers() -> None:
+    assert t2.human_set_by("chris") == "chris"
+    for bad in (None, "", "unknown", "vmaster", "m40-v2", "Robert'); DROP", "x" * 40):
+        assert t2.human_set_by(bad) == "roman", bad
+    assert t2.is_human_set("chris") and t2.is_human_set("roman") and t2.is_human_set("flo")
+    for sys_val in (None, "", "m40-v2", "v1-mapping", "vmaster"):
+        assert not t2.is_human_set(sys_val), sys_val
+
+
+def test_undo_restores_another_persons_set_by(server: str, db: Path) -> None:
+    _patch_as(server, "www.service.de", {"klass_role": "oem"}, user="roman")
+    st, body = _patch_as(
+        server, "www.service.de", {"klass_role": "asm", "restore_taxo2_set_by": "roman"}, user="chris"
+    )
+    assert st == 200 and body["record"]["taxo2_set_by"] == "roman"
+    st, body = _patch_as(
+        server, "www.service.de", {"klass_role": "oem", "restore_taxo2_set_by": "x');--"}, user="chris"
+    )
+    assert body["record"]["taxo2_set_by"] == "chris"  # invalid restore ignored, the editor stamps

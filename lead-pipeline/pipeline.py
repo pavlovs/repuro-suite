@@ -1033,7 +1033,7 @@ def main() -> None:
         print(f"  Rows in scope:            {res.rows_in_scope}")
         print(f"  From CSV (m40-v2):        {res.from_csv}")
         print(f"  From v1 mapping:          {res.from_v1}")
-        print(f"  Kept (set by roman):      {res.kept_roman}")
+        print(f"  Kept (set by a person):  {res.kept_roman}")
         print(
             f"  No basis (left empty):    {len(res.no_basis)} {res.no_basis[:5] if res.no_basis else ''}"
         )
@@ -1061,7 +1061,7 @@ def main() -> None:
             f"  Matched (existing):       {res.matched}  moved from: {res.moved_from}"
         )
         print(f"  Created (minimal):        {res.created}")
-        print(f"  Skipped v2 (set by roman):{res.kept_roman:>5}")
+        print(f"  Skipped v2 (by a person):{res.kept_roman:>5}")
         print(f"  v2 values set / unchanged:{res.v2_set:>5} / {res.unchanged}")
         print(f"  Review decisions kept:    {res.decisions_kept}")
         print(f"  Prio empty in CSV (matrix): {res.prio_from_matrix}")

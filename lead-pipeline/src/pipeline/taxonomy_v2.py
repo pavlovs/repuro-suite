@@ -28,7 +28,27 @@ logger = logging.getLogger(__name__)
 CONFIG_PATH = Path(__file__).resolve().parents[2] / "profiles" / "taxonomy_v2.json"
 SET_BY_CSV = "m40-v2"
 SET_BY_V1 = "v1-mapping"
+SET_BY_VMASTER = "vmaster"
+# A person's decision stores their suite login (roman, chris, team; 10.12.2026), never overwritten by an
+# ingest. SET_BY_ROMAN stays the fallback when no login is known (local dev, scripts).
 SET_BY_ROMAN = "roman"
+SYSTEM_SET_BY: tuple[str, ...] = (SET_BY_CSV, SET_BY_V1, SET_BY_VMASTER)
+# SQL guard for ingest updates: only rows no person has decided
+SQL_NOT_HUMAN_SET = "COALESCE(taxo2_set_by, '') IN ('', 'm40-v2', 'v1-mapping', 'vmaster')"
+_LOGIN_RE = re.compile(r"[a-z][a-z0-9._-]{0,31}")
+
+
+def is_human_set(value: Optional[str]) -> bool:
+    """True when a person set the v2 values (any login), False for empty or an ingest marker."""
+    return bool(value) and value not in SYSTEM_SET_BY
+
+
+def human_set_by(actor: Optional[str]) -> str:
+    """The taxo2_set_by value for a decision by this actor: the login, or SET_BY_ROMAN when unusable."""
+    a = (actor or "").strip().lower()
+    if not a or a == "unknown" or a in SYSTEM_SET_BY or not _LOGIN_RE.fullmatch(a):
+        return SET_BY_ROMAN
+    return a
 # Roman's "Unclear" (09.12): axis stored NULL plus this flag per axis; the customer list stores the value alone
 UNCLEAR = "UNCLEAR"
 UNCLEAR_FLAG = {"klass_segment": "unclear segment", "klass_role": "unclear role"}
@@ -272,7 +292,7 @@ def ingest_taxo_v2(
     """Fill the v2 columns of every review-set row (or one set). Idempotent.
 
     CSV hit with at least one axis -> CSV values, taxo2_set_by='m40-v2'. Otherwise v1 klass_taxo mapped
-    per section 1, taxo2_set_by='v1-mapping'. Rows with taxo2_set_by='roman' are never touched. prio_v2 is
+    per section 1, taxo2_set_by='v1-mapping'. Rows a person decided (taxo2_set_by = a login) are never touched. prio_v2 is
     computed from the matrix (config), not copied from the CSV; differences are reported.
     """
     db_path = db_path or settings.PIPELINE_DB_PATH
@@ -290,7 +310,7 @@ def ingest_taxo_v2(
         rows = [dict(r) for r in conn.execute(q, params).fetchall()]
         res.rows_in_scope = len(rows)
         for row in rows:
-            if (row.get("taxo2_set_by") or "") == SET_BY_ROMAN:
+            if is_human_set(row.get("taxo2_set_by")):
                 res.kept_roman += 1
                 continue
             hit = csv_rows.get(normalize_domain(row["domain"]) or "")
@@ -354,7 +374,7 @@ def ingest_taxo_v2(
                 sets = ", ".join(f"{k} = ?" for k in _V2_WRITE)
                 conn.execute(
                     f"UPDATE company_records SET {sets}, taxo2_set_at = ? WHERE domain = ?"
-                    " AND COALESCE(taxo2_set_by, '') != 'roman'",
+                    f" AND {SQL_NOT_HUMAN_SET}",
                     [*(new[k] for k in _V2_WRITE), now, row["domain"]],
                 )
         if dry_run:
@@ -465,10 +485,11 @@ def check_extra_value(updates: dict) -> Optional[str]:
     return None
 
 
-def apply_v2_rules(updates: dict, current: dict) -> Optional[str]:
+def apply_v2_rules(updates: dict, current: dict, set_by: str = SET_BY_ROMAN) -> Optional[str]:
     """Server-side v2 rules for a PATCH against the stored row (current = full row).
 
-    Any v2 field or an outcome marks the row taxo2_set_by='roman' (a decision confirms the pre-fill).
+    Any v2 field or an outcome marks the row taxo2_set_by=set_by, the deciding person's login
+    (a decision confirms the pre-fill).
     prio_v2 by hand -> prio_v2_hand=1; prio_v2 empty -> back to the matrix. Otherwise prio_v2 and taxo_cell
     are recomputed from the matrix unless the prio was set by hand; an outcome Out still means 4 Out.
     """
@@ -531,7 +552,7 @@ def apply_v2_rules(updates: dict, current: dict) -> Optional[str]:
             prio = "3 Review"
     updates["prio_v2"] = prio
     if touched or "review_decision" in updates:
-        updates["taxo2_set_by"] = SET_BY_ROMAN
+        updates["taxo2_set_by"] = set_by
         updates["taxo2_set_at"] = datetime.now(timezone.utc).strftime(
             "%Y-%m-%dT%H:%M:%S"
         )
@@ -555,7 +576,6 @@ def client_config() -> dict:
 # ingest-vmaster: the shared Target funnel vMaster (RD rows) as review set vMaster
 # ---------------------------------------------------------------------------
 
-SET_BY_VMASTER = "vmaster"
 VMASTER_REQUIRED_COLUMNS: tuple[str, ...] = (
     "domain",
     "name",
@@ -608,7 +628,7 @@ def ingest_vmaster(
 
     review_set is one value per firm: matched firms move into the set (counts per old set reported); their
     review decisions, comments and out reasons stay. v2 values: CSV segment / role / role2 / customer / prio
-    (prio empty -> matrix), taxo2_set_by='vmaster'; rows with taxo2_set_by='roman' keep their v2 values. A CSV
+    (prio empty -> matrix), taxo2_set_by='vmaster'; rows a person decided keep their v2 values. A CSV
     'Unclear' on an axis stores NULL plus the unclear flag, as the view does. Idempotent.
     """
     db_path = db_path or settings.PIPELINE_DB_PATH
@@ -682,7 +702,7 @@ def ingest_vmaster(
                         )
                 if cur.get("review_decision"):
                     res.decisions_kept += 1
-            if (cur.get("taxo2_set_by") or "") == SET_BY_ROMAN:
+            if is_human_set(cur.get("taxo2_set_by")):
                 res.kept_roman += 1
                 continue
             flags = [
@@ -739,7 +759,7 @@ def ingest_vmaster(
             if not dry_run:
                 conn.execute(
                     f"UPDATE company_records SET {', '.join(f'{k} = ?' for k in vals)}, taxo2_set_at = ?"
-                    " WHERE domain = ? AND COALESCE(taxo2_set_by, '') != 'roman'",
+                    f" WHERE domain = ? AND {SQL_NOT_HUMAN_SET}",
                     [*vals.values(), now, cur["domain"]],
                 )
         if dry_run:

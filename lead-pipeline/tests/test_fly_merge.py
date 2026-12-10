@@ -46,15 +46,15 @@ def test_merge_fly_newer_wins_local_newer_kept_log_copied(tmp_path: Path) -> Non
     local = _mk(tmp_path / "local.db", [
         {"domain": "a.de", "review_decision": None, "taxo_updated_at": None, "klass_segment": "POC",
          "taxo2_set_by": "m40-v2", "taxo2_set_at": "2026-12-09T08:00:00"},
-        {"domain": "b.de", "review_decision": "enrich", "review_comment": "local newer",
+        {"domain": "b.de", "review_decision": "enrich", "review_comment": "local newer", "category": "MTI",
          "taxo_set_by": "manual", "taxo_updated_at": "2026-12-09T12:00:00"},
         {"domain": "c.de", "region": "Nord"},
     ])
     fly = _mk(tmp_path / "fly.db", [
         {"domain": "a.de", "review_decision": "out", "out_reason": "Lab", "review_comment": "Fly",
          "taxo_set_by": "manual", "taxo_updated_at": "2026-12-09T11:00:00", "klass_segment": "FIT",
-         "klass_role": "SER", "taxo2_set_by": "roman", "taxo2_set_at": "2026-12-09T11:00:00"},
-        {"domain": "b.de", "review_decision": "out", "review_comment": "Fly older",
+         "klass_role": "SER", "taxo2_set_by": "roman", "taxo2_set_at": "2026-12-09T11:00:00", "category": "Hygiene"},
+        {"domain": "b.de", "review_decision": "out", "review_comment": "Fly older", "category": "Other",
          "taxo_set_by": "manual", "taxo_updated_at": "2026-12-09T10:00:00"},
         {"domain": "c.de", "region": "West"},  # Fly's current value; its log rows below lead here
         {"domain": "flyonly.de", "review_set": "vMaster", "review_decision": "long list"},
@@ -73,6 +73,7 @@ def test_merge_fly_newer_wins_local_newer_kept_log_copied(tmp_path: Path) -> Non
     assert (a["review_decision"], a["out_reason"], a["review_comment"]) == ("out", "Lab", "Fly")
     assert (a["klass_segment"], a["klass_role"], a["taxo2_set_by"]) == ("FIT", "SER", "roman")
     assert (b["review_decision"], b["review_comment"]) == ("enrich", "local newer")  # local newer kept
+    assert (a["category"], b["category"]) == ("Hygiene", "MTI")  # Category rides with the review fields
     assert c["region"] == "West"  # newest Fly-only log row applied
     assert _row(local, "flyonly.de")["review_set"] == "vMaster"
     with sqlite3.connect(local) as conn:

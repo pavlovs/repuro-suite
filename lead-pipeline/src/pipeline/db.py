@@ -234,6 +234,9 @@ _OUTREACH_COLUMNS: list[tuple[str, str]] = [
         "TEXT",
     ),  # 'm40-v2', 'v1-mapping' (ingest) or 'roman' (dashboard; never overwritten)
     ("taxo2_set_at", "TEXT"),
+    # Roman 10.12: funnel Category picked in review ('MTI', 'Hygiene', 'Other'); NULL = derived from
+    # klass_segment (taxonomy_v2.effective_category)
+    ("category", "TEXT"),
 ]
 
 # M41: taxonomy vocabularies (261208_Repuro_Taxonomy.md sections 1 to 3)

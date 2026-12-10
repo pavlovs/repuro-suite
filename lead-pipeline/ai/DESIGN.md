@@ -309,6 +309,14 @@ BA-Prep record panel: MTI section at the top (class select A / B / C / E / D, se
 
 ---
 
+## Taxonomy review: Category (10.12.2026)
+
+- `category` (TEXT): funnel Category `MTI`, `Hygiene` or `Other` (list in `profiles/taxonomy_v2.json` `categories`). NULL means derived: the `category` key of the firm's `klass_segment` (OTH = Other, POC / MIT / FIT / DEV = MTI); no segment = empty. Hygiene is never derived, only picked (steriliser validation, Sterilgut firms that the taxonomy files under DEV + SER). One rule in Python (`taxonomy_v2.effective_category`) and in the page (`t2Cat`).
+- Review: three small pills on the Segment label line, no own row (Roman's spec: the screen stays one-click). Key `h` toggles Hygiene. Category does not feed the prio matrix or the thesis fit.
+- Export: `export-vmaster` appends column Category (effective value); `export-review` Category writes the effective value, falling back to the v1 `klass_taxo` rule.
+
+---
+
 ## Serienbriefe Column Mapping
 
 Output: 36-column Excel schema derived from the actual Word mail merge template

@@ -111,6 +111,8 @@ _WRITEBACK_FIELDS = frozenset(
         "klass_role2",
         "customer",
         "prio_v2",
+        # Roman 10.12: Category (MTI / Hygiene / Other) picked in review, checked in taxonomy_v2
+        "category",
     }
 )
 
@@ -1254,6 +1256,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             _check_oem_value(updates)
             or _check_taxo_value(updates)
             or taxonomy_v2.check_v2_value(updates)
+            or taxonomy_v2.check_extra_value(updates)
         )
         if oem_err:
             self._json_error(400, oem_err)
@@ -1262,7 +1265,12 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         actor = parse_qs(urlparse(self.path).query).get("actor", ["unknown"])[0]
         db_path = self.__class__._db_path
         taxo_patch = bool(
-            (pipeline_db.TAXO_REVIEW_FIELDS | taxonomy_v2.TAXO2_FIELDS) & updates.keys()
+            (
+                pipeline_db.TAXO_REVIEW_FIELDS
+                | taxonomy_v2.TAXO2_FIELDS
+                | taxonomy_v2.EXTRA_FIELDS
+            )
+            & updates.keys()
         )
         if taxo_patch:
             try:
@@ -1361,7 +1369,8 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                         rec = conn.execute(
                             "SELECT klass_taxo, prio_taxo, review_decision, out_reason, review_comment,"
                             " taxo_set_by, taxo_updated_at, klass_segment, klass_role, klass_role2, customer,"
-                            " prio_v2, prio_v2_hand, taxo_cell, taxo_flags, taxo2_set_by, taxo2_set_at"
+                            " prio_v2, prio_v2_hand, taxo_cell, taxo_flags, taxo2_set_by, taxo2_set_at,"
+                            " category"
                             " FROM company_records WHERE domain = ?",
                             (domain,),
                         ).fetchone()
@@ -1412,8 +1421,8 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._json_error(400, oem_err)
             return
         if (
-            taxonomy_v2.TAXO2_FIELDS & updates.keys()
-        ):  # M42: v2 fields need the per-row rules
+            taxonomy_v2.TAXO2_FIELDS | taxonomy_v2.EXTRA_FIELDS
+        ) & updates.keys():  # M42: v2 fields (and Category) need the per-row rules
             self._json_error(
                 400, "taxonomy v2 fields are set per firm (PATCH /api/company/<domain>)"
             )

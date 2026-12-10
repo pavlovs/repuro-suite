@@ -516,19 +516,19 @@ def test_export_vmaster_columns_csv_xlsx_and_scope(db: Path, csv_file: Path, tmp
     t2.ingest_vmaster(vm, db_path=db)
     with pipeline_db.get_connection(db) as conn:
         conn.execute("UPDATE company_records SET review_decision='enrich', review_comment=' call ',"
-                     " taxo_set_by='manual', taxo_updated_at='2026-12-10T09:30:00' WHERE domain='dealer.de'")
+                     " taxo_set_by='manual', taxo_updated_at='2099-12-10T09:30:00' WHERE domain='dealer.de'")
         conn.execute("UPDATE company_records SET review_decision='out', out_reason='Lab',"
-                     " taxo_set_by='manual', taxo_updated_at='2026-12-10T09:31:00' WHERE domain='www.service.de'")
+                     " taxo_set_by='manual', taxo_updated_at='2099-12-10T09:31:00' WHERE domain='www.service.de'")
     rows = rv.vmaster_rows("vMaster", db_path=db)
     assert [r["Domain"] for r in rows] == ["dealer.de", "www.service.de"]  # enrich first, unreviewed left out
     assert list(rows[0]) == list(rv.VMASTER_EXPORT_COLUMNS) == [
         "Domain", "Name", "Segment", "Role", "Role 2", "Customer", "Prio", "Funnel stage",
-        "Review decision", "Out reason", "Comment", "Set by", "Set at",
+        "Review decision", "Out reason", "Comment", "Set by", "Set at", "Category",
     ]
     d = rows[0]
     assert (d["Segment"], d["Role"], d["Role 2"], d["Customer"], d["Prio"]) == ("POC", "DST", "SER", "Hospital", "2 Add-on")
     assert (d["Funnel stage"], d["Review decision"], d["Comment"], d["Set by"]) == ("Long list", "Enrich", "call", "vmaster")
-    assert d["Set at"] == rv._local_hhmm("2026-12-10T09:30:00")  # review stamp (UTC) newer than the v2 stamp, shown local
+    assert d["Set at"] == rv._local_hhmm("2099-12-10T09:30:00")  # review stamp (UTC) newer than the v2 stamp (ingest = now), shown local
     s = rows[1]
     assert (s["Funnel stage"], s["Review decision"], s["Out reason"]) == ("Out", "Out", "Lab")  # prio_v2 as stored (rules run in PATCH)
     assert len(rv.vmaster_rows("vMaster", db_path=db, reviewed_only=False)) == 3
@@ -536,12 +536,12 @@ def test_export_vmaster_columns_csv_xlsx_and_scope(db: Path, csv_file: Path, tmp
     out_csv = tmp_path / "vm_out.csv"
     assert rv.export_vmaster("vMaster", out_csv, db_path=db) == 2
     lines = out_csv.read_text(encoding="utf-8-sig").splitlines()
-    assert lines[0] == ";".join(rv.VMASTER_EXPORT_COLUMNS) and lines[1].startswith("dealer.de;dealer.de;POC;DST;SER;Hospital;2 Add-on;Long list;Enrich;;call;vmaster;" + rv._local_hhmm("2026-12-10T09:30:00"))  # existing rows keep their name
+    assert lines[0] == ";".join(rv.VMASTER_EXPORT_COLUMNS) and lines[1].startswith("dealer.de;dealer.de;POC;DST;SER;Hospital;2 Add-on;Long list;Enrich;;call;vmaster;" + rv._local_hhmm("2099-12-10T09:30:00"))  # existing rows keep their name
     # xlsx by suffix: header at B2, same style as the M41 export
     out_x = tmp_path / "vm_out.xlsx"
     assert rv.export_vmaster("vMaster", out_x, db_path=db, reviewed_only=False) == 3
     ws = openpyxl.load_workbook(out_x).active
-    assert [ws.cell(2, j).value for j in range(2, 15)] == list(rv.VMASTER_EXPORT_COLUMNS)
+    assert [ws.cell(2, j).value for j in range(2, 16)] == list(rv.VMASTER_EXPORT_COLUMNS)
     assert ws.cell(3, 2).value == "dealer.de" and ws.cell(3, 2).hyperlink.target == "https://dealer.de"
     assert ws.cell(5, 10).value is None  # unreviewed row: decision empty, not ""
     assert ws.cell(2, 2).font.name == rv.EXPORT_FONT and ws.freeze_panes == "D3"
@@ -570,3 +570,103 @@ def test_export_vmaster_endpoint(server: str, db: Path, tmp_path: Path) -> None:
 def test_view_has_export_link() -> None:
     tpl = (Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html").read_text(encoding="utf-8")
     assert 'href="api/export-vmaster?set=' in tpl  # relative path: Fly serves ALLEX under /allex and "Export to vMaster" in tpl
+
+
+# Roman 10.12: Category (MTI / Hygiene / Other) picked in review, else derived from the segment
+
+
+def test_effective_category_derivation() -> None:
+    assert t2.categories() == ["MTI", "Hygiene", "Other"]
+    assert {s: t2.segment_category(s) for s in t2.segments()} == {
+        "POC": "MTI", "MIT": "MTI", "FIT": "MTI", "DEV": "MTI", "OTH": "Other",
+    }
+    assert t2.effective_category({"klass_segment": "DEV"}) == "MTI"
+    assert t2.effective_category({"klass_segment": "OTH"}) == "Other"
+    assert t2.effective_category({"klass_segment": None}) is None
+    assert t2.effective_category({"klass_segment": "DEV", "category": "Hygiene"}) == "Hygiene"  # stored wins
+    assert t2.effective_category({"klass_segment": None, "category": "Other"}) == "Other"
+    assert t2.effective_category({"klass_segment": "POC", "category": "bogus"}) == "MTI"  # invalid stored value ignored
+    assert t2.client_config()["categories"] == ["MTI", "Hygiene", "Other"]
+
+
+def test_patch_category_validation(server: str, db: Path) -> None:
+    assert "category" in _WRITEBACK_FIELDS
+    before = _row(db, "dealer.de")
+    st, body = _patch(server, "dealer.de", {"category": "hygiene"})
+    assert st == 200 and body["record"]["category"] == "Hygiene"
+    row = _row(db, "dealer.de")
+    assert row["category"] == "Hygiene" and row["taxo_set_by"] == "manual" and row["taxo_updated_at"]
+    # Category never touches the v2 axes, prio or their provenance
+    for f in ("klass_segment", "klass_role", "prio_v2", "taxo_cell", "taxo2_set_by"):
+        assert row[f] == before[f], f
+    assert _patch(server, "dealer.de", {"category": "Dental"})[0] == 400
+    assert _patch(server, "dealer.de", {"category": 3})[0] == 400
+    st, body = _patch(server, "dealer.de", {"category": ""})
+    assert st == 200 and body["record"]["category"] is None  # back to the segment
+
+
+def test_batch_patch_refuses_category(server: str) -> None:
+    req = urllib.request.Request(
+        f"{server}/api/batch",
+        data=json.dumps({"domains": ["dealer.de"], "updates": {"category": "MTI"}}).encode(),
+        method="PATCH",
+        headers={"Content-Type": "application/json"},
+    )
+    with pytest.raises(urllib.error.HTTPError) as ei:
+        urllib.request.urlopen(req)
+    assert ei.value.code == 400
+
+
+def test_export_vmaster_category_is_effective(db: Path, tmp_path: Path) -> None:
+    vm = _vm_csv(tmp_path / "vm.csv", [
+        {"domain": "dealer.de", "name": "Dealer", "segment": "POC", "role": "DST", "prio": "2"},
+        {"domain": "other.de", "name": "Other", "segment": "OTH", "role": "SER", "prio": ""},
+        {"domain": "www.service.de", "name": "Service", "segment": "DEV", "role": "SER", "prio": "1"},
+    ])
+    t2.ingest_vmaster(vm, db_path=db)
+    with pipeline_db.get_connection(db) as conn:
+        conn.execute("UPDATE company_records SET category='Hygiene' WHERE domain='www.service.de'")
+    cats = {r["Domain"]: r["Category"] for r in rv.vmaster_rows("vMaster", db_path=db, reviewed_only=False)}
+    assert cats == {"dealer.de": "MTI", "other.de": "Other", "www.service.de": "Hygiene"}
+
+
+def test_category_migrates_old_schema(tmp_path: Path) -> None:
+    import sqlite3
+
+    p = tmp_path / "old.db"
+    pipeline_db.ensure_schema(p)
+    _insert(p, "old.de", full_name="Old GmbH")
+    con = sqlite3.connect(p)  # the schema as deployed before 10.12: no category column
+    con.execute("ALTER TABLE company_records DROP COLUMN category")
+    con.commit()
+    assert "category" not in {r[1] for r in con.execute("PRAGMA table_info(company_records)")}
+    con.close()
+    pipeline_db.ensure_schema(p)
+    with pipeline_db.get_connection(p) as conn:
+        cols = {r[1]: r[2] for r in conn.execute("PRAGMA table_info(company_records)")}
+        row = conn.execute("SELECT category, full_name FROM company_records WHERE domain='old.de'").fetchone()
+    assert cols["category"] == "TEXT"
+    assert tuple(row) == (None, "Old GmbH")  # existing rows keep their data, the new field is NULL
+
+
+def test_view_category_on_segment_line() -> None:
+    tpl = (Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html").read_text(encoding="utf-8")
+    for marker in (
+        "'<div><div class=\"p2-label\"><span>Segment</span>' + catHtml + '</div>",  # no own row
+        "function t2Cat(r)",
+        "else if (k === 'h') { e.preventDefault(); p2SetCategory('Hygiene'); }",
+        "'prio_v2', 'category'];",  # undo covers it
+    ):
+        assert marker in tpl, marker
+    assert 'data-f="fit_manual"' not in tpl and "p2ChipGroup(" not in tpl  # the rejected 09.12 build stays gone
+
+
+def test_export_review_category_precedence(db: Path) -> None:
+    with pipeline_db.get_connection(db) as conn:
+        conn.execute("UPDATE company_records SET review_decision='enrich' WHERE review_set='DISCOVERY-2'")
+        conn.execute("UPDATE company_records SET category='Hygiene', klass_segment='DEV' WHERE domain='www.service.de'")
+        conn.execute("UPDATE company_records SET klass_segment='OTH' WHERE domain='dealer.de'")  # v1 DST would say MTI
+    cats = {r["Domain"]: r["Category"] for r in rv.review_rows("DISCOVERY-2", db_path=db)}
+    assert cats["www.service.de"] == "Hygiene"  # stored pick wins over segment and v1 code
+    assert cats["dealer.de"] == "Other"  # v2 segment beats the v1 code
+    assert cats["other.de"] == "Other" and cats["v1only.de"] == "MTI"  # no segment: v1 rule as before

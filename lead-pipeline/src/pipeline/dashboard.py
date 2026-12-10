@@ -810,7 +810,8 @@ def _build_html(
     template_path = Path(__file__).parent / "templates" / _template_name()
     template = template_path.read_text(encoding="utf-8")
 
-    data_json = _payload_json(data)
+    # '<' escaped: a record value such as "</script>" must never close the inline script
+    data_json = _payload_json(data).replace("<", "\\u003c")
     logo_img = (
         f'<img class="header-logo" src="{logo_b64}" alt="ALLEX">' if logo_b64 else ""
     )
@@ -844,7 +845,9 @@ def _build_html(
     version_str = f"[DEV] {DASHBOARD_VERSION}" if _USE_DEV else DASHBOARD_VERSION
     badge_text = f"{'LIVE' if serve_mode else 'STATIC'} · {version_str}"
 
-    release_notes_json = json.dumps(_parse_latest_changelog(), ensure_ascii=False)
+    release_notes_json = json.dumps(_parse_latest_changelog(), ensure_ascii=False).replace(
+        "<", "\\u003c"
+    )
 
     # BASE_PATH is injected by supervisord (e.g. "/allex"). Caddy strips the
     # prefix before proxying, so the browser must include it in every API call.
@@ -860,7 +863,6 @@ def _build_html(
             "__TAXO2_JSON__",
             json.dumps(taxonomy_v2.client_config(), ensure_ascii=False),
         )
-        .replace("__DATA_JSON__", data_json)
         .replace("__SERVE_MODE_JS__", "true" if serve_mode else "false")
         .replace("__LIVE_BADGE__", badge_text)
         .replace("__DATE_STR__", date.today().isoformat())
@@ -871,6 +873,8 @@ def _build_html(
         .replace("__RELEASE_NOTES_JSON__", release_notes_json)
         .replace("__API_BASE__", api_base)
         .replace("__ALLEX_SCOPE__", scope)
+        # last: record values must never be read as placeholders
+        .replace("__DATA_JSON__", data_json)
     )
     return html
 
@@ -902,16 +906,21 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
     def _scope(self) -> str:
         return scope_for(self.headers.get("X-Remote-User"))
 
-    def _in_review_set(self, domain: str) -> bool:
-        """The firm sits in a Phase 2 review set (domain as stored, with or without www.)."""
-        d = (domain or "").strip().lower()
-        bare = d[4:] if d.startswith("www.") else d
+    def _in_review_set(self, domain: str, exact: bool = False) -> bool:
+        """The firm sits in a Phase 2 review set: exact stored domain (PATCH), or with or without
+        www. (site view, where the domain arrives normalised)."""
+        d = (domain or "").strip()
+        if exact:
+            sql, params = "domain = ?", (d,)
+        else:
+            low = d.lower()
+            bare = low[4:] if low.startswith("www.") else low
+            sql, params = "LOWER(domain) IN (?, ?)", (bare, "www." + bare)
         try:
             with get_connection(self.__class__._db_path) as conn:
                 row = conn.execute(
-                    "SELECT 1 FROM company_records WHERE LOWER(domain) IN (?, ?, ?)"
-                    " AND COALESCE(review_set, '') != ''",
-                    (d, bare, "www." + bare),
+                    f"SELECT 1 FROM company_records WHERE {sql} AND COALESCE(review_set, '') != ''",
+                    params,
                 ).fetchone()
             return row is not None
         except Exception as exc:  # fail closed
@@ -985,9 +994,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         elif path.startswith("/api/activity"):
             qs = parse_qs(parsed.query)
             domain_filter = qs.get("domain", [None])[0]
-            if self._scope() == "phase2" and not (
-                domain_filter and self._in_review_set(domain_filter)
-            ):
+            if self._scope() == "phase2":  # history holds notes and letter drafts
                 self._json_error(403, "the change log is not part of the Phase 2 view")
                 return
             limit = int(qs.get("limit", ["100"])[0])
@@ -1404,9 +1411,12 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._json_error(400, "Invalid JSON body")
             return
 
+        if not isinstance(payload, dict):
+            self._json_error(400, "JSON object expected")
+            return
         if self._scope() == "phase2":
             extra = sorted(set(payload) - PHASE2_PATCH_KEYS)
-            if extra or not self._in_review_set(domain):
+            if extra or not self._in_review_set(domain, exact=True):
                 self._json_error(
                     403,
                     "Phase 2 view: only taxonomy fields of firms in a review set"
@@ -1572,6 +1582,9 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._json_error(400, "Invalid JSON body")
             return
 
+        if not isinstance(payload, dict) or not isinstance(payload.get("updates", {}), dict):
+            self._json_error(400, "JSON object expected")
+            return
         domains = payload.get("domains", [])
         updates = {
             k: v

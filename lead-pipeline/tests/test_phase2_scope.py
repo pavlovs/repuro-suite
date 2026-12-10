@@ -123,6 +123,7 @@ def test_data_and_page_for_chris(server: str) -> None:
     [
         ("GET", "/api/activity?limit=100", None),
         ("GET", "/api/activity?domain=phase1only.de&limit=1", None),
+        ("GET", "/api/activity?domain=www.phase2.de&limit=100", None),  # history holds notes, drafts
         ("GET", "/api/export-leadliste?batch=BA5", None),
         ("GET", "/api/export-briefmarken?batch=BA5", None),
         ("GET", "/api/site-mode?domain=phase1only.de", None),
@@ -147,7 +148,7 @@ def test_phase2_work_allowed_for_chris(server: str, db: Path) -> None:
     assert st == 200, body
     rec = json.loads(body)["record"]
     assert rec["klass_role"] == "OEM" and rec["taxo2_set_by"] == "chris"
-    st, body = _req(server, "/api/activity?domain=www.phase2.de&limit=1", user="chris")
+    st, body = _req(server, "/api/activity?domain=www.phase2.de&limit=1", user="roman")
     assert st == 200 and json.loads(body)[0]["actor"] == "chris"
     st, _ = _req(server, "/api/export-vmaster?set=vMaster&all=1", user="chris")
     assert st == 200
@@ -185,3 +186,38 @@ def test_phase2_fields_cover_taxonomy_view(db: Path) -> None:
         cols = {r[1] for r in conn.execute("PRAGMA table_info(company_records)")}
     missing = (cols & props) - dash.PHASE2_FIELDS
     assert not missing, f"Taxonomy view reads {sorted(missing)}: add to PHASE2_FIELDS or confirm Phase 1"
+
+
+def test_index_html_and_empty_env(server: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    st, page = _req(server, "/index.html", user="chris")
+    assert st == 200 and "const ALLEX_SCOPE = 'phase2'" in page.decode() and "phase1only" not in page.decode()
+    monkeypatch.setenv("ALLEX_PHASE1_USERS", "")
+    assert dash.scope_for("roman") == "phase2"  # empty list = nobody full behind Caddy (fail closed)
+    assert dash.scope_for(None) == "full"
+
+
+def test_record_values_cannot_break_out_of_the_page(db: Path) -> None:
+    """A review comment set by a Phase 2 login is embedded in Roman's page: it must stay data."""
+    with pipeline_db.get_connection(db) as conn:
+        conn.execute(
+            "UPDATE company_records SET review_comment = ? WHERE domain = 'www.phase2.de'",
+            ("</script><script>alert(1)</script> __API_BASE__ __LETTER_TEMPLATE__",),
+        )
+    html = dash._build_html(dash._load_data(db), serve_mode=True)
+    assert "</script><script>alert(1)" not in html
+    assert "\\u003c/script>\\u003cscript>alert(1)" in html
+    assert "__API_BASE__ __LETTER_TEMPLATE__" in html  # placeholders inside data stay literal
+
+
+def test_patch_exact_domain_and_bad_body(server: str, db: Path) -> None:
+    _insert(db, "dup.de", review_set=None)  # Phase 1 twin of a review-set www. firm
+    _insert(db, "www.dup.de", review_set="vMaster")
+    st, _ = _req(server, "/api/company/dup.de", user="chris", method="PATCH", body={"klass_role": "OEM"})
+    assert st == 403
+    st, _ = _req(server, "/api/company/www.dup.de", user="chris", method="PATCH", body={"klass_role": "OEM"})
+    assert st == 200
+    req = urllib.request.Request(server + "/api/company/www.dup.de", data=b'["klass_role"]', method="PATCH",
+                                 headers={"Content-Type": "application/json", "X-Remote-User": "chris"})
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        urllib.request.urlopen(req)
+    assert exc.value.code == 400

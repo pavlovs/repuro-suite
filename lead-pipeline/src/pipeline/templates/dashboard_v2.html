@@ -4123,6 +4123,7 @@ document.addEventListener('keydown', function(e) {
   // Alt+S / Alt+E fire even when a form field is focused
   var saveBtn = document.getElementById('btn-save');
   if (e.altKey && e.key === 's') { e.preventDefault(); if (saveBtn) saveBtn.click(); return; }
+  if (PHASE2_ONLY && e.altKey && (e.key === 'e' || e.key === 'f')) return;  // Phase 1 views
   if (e.altKey && e.key === 'e') { e.preventDefault(); sub.review = 'export'; showMode('review'); appEl.classList.remove('panel-open'); return; }
   if (e.altKey && e.key === 'f') { e.preventDefault(); sub.review = 'followup'; showMode('review'); appEl.classList.remove('panel-open'); return; }
 

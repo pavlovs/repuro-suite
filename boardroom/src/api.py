@@ -25,7 +25,8 @@ log = logging.getLogger("investor")
 
 # ---------------------------------------------------------------------------
 # Caddy username → internal user id
-_CADDY_USER_MAP = {"roman": "rd", "florian": "ff", "investor": "strada"}
+# florian removed 10.12.2026 (Flo left; suite access revoked).
+_CADDY_USER_MAP = {"roman": "rd", "investor": "strada"}
 
 _STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
 
@@ -33,7 +34,6 @@ _STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
 # ---------------------------------------------------------------------------
 _BOOTSTRAP_USERS = [
     ("rd", "Roman", "RD", "admin"),
-    ("ff", "Florian", "FF", "admin"),
     ("strada", "Strada", "ST", "investor"),
 ]
 
@@ -550,11 +550,20 @@ def _assemble_page() -> str:
     )
 
 
+def _require_identity_on_fly(x_remote_user: str | None) -> None:
+    """On Fly every real request comes through Caddy, which sets X-Remote-User from
+    basic auth. A request without it reached :8084 some other way (e.g. a server-side
+    fetch inside the machine) and never gets the admin draft. Local dev stays open."""
+    if not x_remote_user and os.environ.get("FLY_APP_NAME"):
+        raise HTTPException(403, "no identity")
+
+
 @app.get("/")
 def index(
     week: str | None = Query(default=None),
     x_remote_user: str | None = Header(default=None),
 ):
+    _require_identity_on_fly(x_remote_user)
     is_investor = x_remote_user == "investor"
 
     if week:  # legacy ?week= links; dated path URLs are canonical
@@ -576,6 +585,7 @@ def week_page(ref_date: str, x_remote_user: str | None = Header(default=None)):
     if not re.fullmatch(r"\d{6}", ref_date):
         raise HTTPException(404, "not found")
     iso = _iso_from_ref(ref_date)
+    _require_identity_on_fly(x_remote_user)
     return _serve_archived_week(iso, x_remote_user == "investor")
 
 

@@ -146,7 +146,9 @@ class _Renderer:
 
             def guard(route: object) -> None:  # every request the page makes: public hosts only (no SSRF)
                 req_url = route.request.url  # type: ignore[attr-defined]
-                if req_url.startswith(("data:", "blob:", "about:")) or _host_ok(urlparse(req_url).hostname or ""):
+                if req_url.startswith(("data:", "blob:", "about:")) or (
+                    _port_ok(req_url) and _host_ok(urlparse(req_url).hostname or "")
+                ):
                     route.continue_()  # type: ignore[attr-defined]
                 else:
                     route.abort()  # type: ignore[attr-defined]
@@ -186,7 +188,8 @@ class _Renderer:
         if not out:
             return "", ""
         final, _, dom = out.partition("\n")
-        if not _host_ok(urlparse(final).hostname or ""):  # the page navigated somewhere internal
+        # the page navigated somewhere internal; page.route never sees redirect hops, so check here
+        if not _port_ok(final) or not _host_ok(urlparse(final).hostname or ""):
             return "", ""
         return final, dom
 
@@ -225,6 +228,19 @@ def _is_public_host(host: str) -> bool:
 
 _host_ok_cache: dict[str, bool] = {}
 
+# Web ports only. The hostname check resolves DNS once, httpx and Chromium resolve again, so a
+# rebinding domain could still land on 127.0.0.1; with the port pinned to 80/443 that lands on
+# nothing (the suite modules listen on 8080-8085). Roman 10.12.2026, ALLEX-only logins.
+_WEB_PORTS = (80, 443)
+
+
+def _port_ok(url: str) -> bool:
+    try:
+        parsed = urlparse(url)
+        return parsed.scheme in ("http", "https") and (parsed.port is None or parsed.port in _WEB_PORTS)
+    except ValueError:  # malformed port
+        return False
+
 
 def _host_ok(host: str) -> bool:
     """Cached public-host check for redirect hops and the headless browser's requests."""
@@ -246,6 +262,8 @@ class _BlockedHost(httpx.HTTPError):
 
 def _check_request(request: httpx.Request) -> None:
     """httpx hook: runs for the first request and every redirect hop."""
+    if not _port_ok(str(request.url)):
+        raise _BlockedHost(f"non-web port {request.url.port}")
     if not _host_ok(request.url.host):
         raise _BlockedHost(f"non-public host {request.url.host}")
 
@@ -301,7 +319,7 @@ def _fetch(domain: str, priority: int = 0) -> SiteFetch:
                     resp = client.get(start)
                 final = str(resp.url)
                 host = urlparse(final).hostname or ""
-                if not _host_ok(host):
+                if not _port_ok(final) or not _host_ok(host):
                     return SiteFetch("error", "", "redirect to a non-public host")
                 if resp.status_code >= 400:
                     last_err = f"http {resp.status_code}"
@@ -338,6 +356,8 @@ def fetch_page(domain: str, url: str) -> SiteFetch:
     """A page inside a proxied site (link clicked in the static copy): rendered, cached per URL."""
     if not url.startswith(("http://", "https://")) or not same_site(url, domain):
         return SiteFetch("error", "", "not a page of this site")
+    if not _port_ok(url):
+        return SiteFetch("error", "", "not a web port")
     host = urlparse(url).hostname or ""
     if not _is_public_host(host):
         return SiteFetch("error", "", "host not public")
@@ -358,7 +378,7 @@ def fetch_page(domain: str, url: str) -> SiteFetch:
                 return SiteFetch("error", final, f"http {resp.status_code}")
         except httpx.HTTPError as exc:
             return SiteFetch("error", "", type(exc).__name__)
-    if not _is_public_host(urlparse(final).hostname or ""):
+    if not _port_ok(final) or not _is_public_host(urlparse(final).hostname or ""):
         return SiteFetch("error", "", "redirect to a non-public host")
     res = SiteFetch("proxy", final or url, "page", html=dom, fetched_at=now)
     with _lock:

@@ -24,6 +24,8 @@ def _add_ff(conn):
             None,
         ),
     )
+    # a second admin human (md), no longer the teamless 'ff' legacy fail-open
+    conn.execute("INSERT INTO team_members (team_id, user_id) VALUES ('md', 'ff')")
     conn.commit()
 
 

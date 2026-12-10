@@ -15,9 +15,7 @@ from src import db, dealroom_sync  # noqa: E402
 # whose lane it works (token-derived identity). Humans represent themselves.
 PRINCIPALS = {
     "rd": ("Roman", "RD", "human", None),
-    "ff": ("Florian", "FF", "human", None),
     "rc-agent": ("Roman's Claude", "RC", "agent", "rd"),
-    "fc-agent": ("Florian's Claude", "FC", "agent", "ff"),
 }
 
 

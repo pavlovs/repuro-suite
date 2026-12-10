@@ -595,6 +595,35 @@ def test_public_host_check() -> None:
         sf._check_request(httpx.Request("GET", "http://127.0.0.1/"))
 
 
+def test_site_proxy_web_ports_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    """DNS rebinding defence: a public-looking host on a suite module port is never fetched."""
+    import httpx
+
+    from src.pipeline import site_frame as sf
+
+    monkeypatch.setattr(sf, "_is_public_host", lambda host: True)
+    monkeypatch.setattr(sf, "_host_ok", lambda host: True)
+    for url in ("http://x.de:8084/", "https://x.de:8081/", "http://x.de:8080/api", "http://x.de:0/"):
+        assert sf._port_ok(url) is False, url
+        assert sf.fetch_page("x.de", url).mode == "error", url
+        with pytest.raises(httpx.HTTPError):
+            sf._check_request(httpx.Request("GET", url))
+    for url in ("http://x.de/", "https://x.de:443/a", "http://x.de:80/b"):
+        assert sf._port_ok(url) is True, url
+    assert sf._port_ok("ftp://x.de/") is False
+
+
+def test_site_proxy_redirect_to_module_port_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Chromium follows 3xx without page.route seeing the hop: the final URL is checked."""
+    from src.pipeline import site_frame as sf
+
+    monkeypatch.setattr(sf, "_is_public_host", lambda host: True)
+    monkeypatch.setattr(sf, "_host_ok", lambda host: True)
+    monkeypatch.setattr(sf._renderer, "render", lambda url, priority=0: ("http://x.de:8084/", "<html>draft</html>"))
+    sf._page_cache.clear()
+    assert sf.fetch_page("x.de", "https://x.de/start").mode == "error"
+
+
 def test_export_header_matches_funnel_workbook() -> None:
     wb_path = Path("C:/OneDrive/OneDrive - Repuro GmbH/Sanovello x Repuro/1_Targets/261208_Repuro_Target funnel_v3.xlsx")
     if not wb_path.exists():

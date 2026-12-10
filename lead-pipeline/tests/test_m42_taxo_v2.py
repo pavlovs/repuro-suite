@@ -117,7 +117,7 @@ def csv_file(tmp_path: Path) -> Path:
 
 def test_config_matches_doc_section_1_and_2() -> None:
     assert t2.segments() == ["POC", "MIT", "FIT", "DEV", "OTH"]
-    assert t2.roles() == ["OEM", "ASM", "CDM", "DST", "SER"]
+    assert t2.roles() == ["DST", "SER", "ASM", "OEM", "CDM"]  # Roman 10.12: role order everywhere
     m = t2.config()["matrix"]
     assert [m["SER"][s] for s in t2.segments()] == [1, 1, 2, 1, 3]
     assert [m["OEM"][s] for s in t2.segments()] == [3, 2, 3, 4, 4]

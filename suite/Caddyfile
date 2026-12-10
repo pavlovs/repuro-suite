@@ -81,9 +81,9 @@ a:hover{background:#0891B2;color:#fff}
 </div></body></html>` 403
 	}
 
-	# Investor Room is founders+investor only: boardroom's GET / serves the
-	# admin draft view to ANY non-investor identity, so a suite login that
-	# isn't roman/florian must be stopped at the proxy.
+	# Investor Room is roman+investor only: boardroom's GET / serves the
+	# admin draft view to ANY non-investor identity, so any other suite login
+	# must be stopped at the proxy.
 	@team_investor {
 		expression {http.auth.user.id} == "team"
 		path /investor /investor/*
@@ -92,8 +92,9 @@ a:hover{background:#0891B2;color:#fff}
 		respond "Forbidden" 403
 	}
 
-	# ALLEX-only login (chris, Roman 10.12.2026): every page outside ALLEX,
-	# landing page included, redirects to /allex/. ALLEX loads /shared.css and
+	# ALLEX-only login (chris, Roman 10.12.2026): every authenticated page
+	# outside ALLEX, landing page included, redirects to /allex/ (/healthz and
+	# /diag are public static pages, same for everyone). ALLEX loads /shared.css and
 	# /favicon.ico from the root. caddy adapt (2.10) sorts these named-matcher
 	# handles before the path-matched ones (checked 10.12.2026).
 	@allexonly_outside {

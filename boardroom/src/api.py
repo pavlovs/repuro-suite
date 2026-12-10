@@ -25,7 +25,8 @@ log = logging.getLogger("investor")
 
 # ---------------------------------------------------------------------------
 # Caddy username → internal user id
-_CADDY_USER_MAP = {"roman": "rd", "florian": "ff", "investor": "strada"}
+# florian removed 10.12.2026 (Flo left; suite access revoked).
+_CADDY_USER_MAP = {"roman": "rd", "investor": "strada"}
 
 _STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
 
@@ -33,7 +34,6 @@ _STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
 # ---------------------------------------------------------------------------
 _BOOTSTRAP_USERS = [
     ("rd", "Roman", "RD", "admin"),
-    ("ff", "Florian", "FF", "admin"),
     ("strada", "Strada", "ST", "investor"),
 ]
 

@@ -261,7 +261,7 @@ def _build_principal_v13(conn, row):
             )
     else:
         # No team memberships. Fail-open as owner-equivalent ONLY for the legacy
-        # founders (pre-v13 rows: rd/ff, or the v12 'owner' backfill marker) so a
+        # founder (pre-v13 row rd, or the v12 'owner' backfill marker) so a
         # fresh/dev DB can never lock them out. Every other teamless human is
         # fail-CLOSED — otherwise removing a user's last team would escalate
         # them to full access instead of revoking it. An offboarded user (token
@@ -271,7 +271,7 @@ def _build_principal_v13(conn, row):
         except (IndexError, KeyError):
             legacy_profile = None
         offboarded = str(row["token_hash"] or "").startswith("revoked:")
-        if not offboarded and (row["id"] in ("rd", "ff") or legacy_profile == "owner"):
+        if not offboarded and (row["id"] == "rd" or legacy_profile == "owner"):
             perms_out = {m: "rw" for m in _ALL_COCKPIT_MODS}
             modules = _ALL_COCKPIT_MODS[:]
             read_only = False
@@ -2925,7 +2925,7 @@ def admin_patch_user(uid: str, payload: dict = Body(...), p=Depends(human_only))
                 )
         if "calendar_upn" in payload:
             conn.execute("UPDATE users SET calendar_upn=? WHERE id=?", (cal_upn, uid))
-        if payload.get("revoke_token"):
+        if payload.get("revoke_token") is True:
             # Offboarding: the Bearer token stops resolving. The marker is never
             # a sha256 hexdigest (colon), so no presented token can match it.
             conn.execute(

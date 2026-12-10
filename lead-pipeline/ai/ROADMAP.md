@@ -204,6 +204,8 @@ Verified against codebase 2026-04-29.
 - No LAN requirement — Flo accesses via URL from anywhere
 - Pipeline jobs (classify/enrich/backfill) still triggered locally by Roman — cloud is view/edit only until Anthropic API key is available
 
+**Phase 2-only logins (10.12.2026, suite v2.1.34):** logins outside `ALLEX_PHASE1_USERS` (fly.toml, `roman,team`), today Chris, see Review > Taxonomy only. The server sends review-set firms only (Taxonomy fields + GF contact + scraped excerpt) and answers 403 on every Phase 1 endpoint (`dashboard.scope_for`, `PHASE2_FIELDS`, `PHASE2_PATCH_KEYS`, `tests/test_phase2_scope.py`).
+
 **Revisit if**: co-founder needs to run pipeline commands or write back to DB. At that point, consider Turso (hosted SQLite, free tier, HTTP API) — but adds infrastructure overhead.
 
 **Setup time**: ~30 minutes. Path change in settings.py + move files.

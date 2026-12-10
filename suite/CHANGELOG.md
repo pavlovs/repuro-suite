@@ -4,6 +4,15 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.34 — 2026-12-10
+
+### ALLEX — Phase 2-only logins (ALLEX dashboard v2.1.50)
+- **Chris sees the Taxonomy view only** (Roman 10.12.2026): every login not in `ALLEX_PHASE1_USERS` (`suite/fly.toml`, `roman,team`) gets Review > Taxonomy and nothing else: no Lead-Liste, Batch-Übersicht, Review queue, Export, Follow-Up, Drop-Off, Änderungslog, Auswertung, Karte or suite links. Local runs without a login keep the full dashboard.
+- **Enforced on the server, not only hidden**: the page and `/api/data` carry only firms in a review set (1,334 of 3,561 on 10.12), with the fields the Taxonomy view reads plus GF contact data and the scraped-text excerpt; letter drafts, the Serienbrief template, HubSpot ids, notes and the Phase 1 aggregates stay on the server. Change log, lead list and Briefmarken exports, batch editing and every POST action answer 403; PATCH accepts only taxonomy fields of review-set firms. `GET /api/me` returns the scope.
+- **Page embedding fix (older bug)**: record values are escaped (`<` as `\u003c`) before they go into the page's inline script, and the data goes in last, so a review comment like `</script>...` can no longer run script in another user's page.
+
+---
+
 ## v2.1.33 — 2026-12-10
 
 ### ALLEX — the suite login is the actor (ALLEX dashboard v2.1.49)

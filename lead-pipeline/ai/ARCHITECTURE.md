@@ -617,6 +617,8 @@ Python reads the template and does string replacements at build time:
 
 ## Key Invariants
 
+- **Phase 2-only logins (10.12.2026):** the scope comes from Caddy's `X-Remote-User`: logins in `ALLEX_PHASE1_USERS` (default `roman,team`) and local runs without a login get everything; any other login (Chris) is `phase2`. For `phase2` the server builds the page per request from `_phase2_payload` (review-set firms, `PHASE2_FIELDS`, empty Phase 1 aggregates, no Serienbrief template; `__ALLEX_SCOPE__` = `phase2` limits the nav to Taxonomy), filters `/api/data` the same way, allows PATCH only with `PHASE2_PATCH_KEYS` on review-set firms (exact stored domain), refuses `/api/activity` (history holds notes and letter drafts), allows the site view only for review-set firms, and answers 403 on the lead list / Briefmarken exports, batch PATCH and every POST. `test_phase2_fields_cover_taxonomy_view` fails when the Taxonomy view starts reading a column that `PHASE2_FIELDS` lacks.
+
 - `id = hashlib.md5(domain.encode()).hexdigest()[:12]` — stable across runs
 - `already_approached = True` → never export
 - `filter_pass = False` → never scrape/classify

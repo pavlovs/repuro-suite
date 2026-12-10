@@ -35,7 +35,7 @@ _USE_V2: bool = False
 _USE_V1: bool = False
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.49"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.50"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -621,6 +621,81 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
     }
 
 
+# ---------------------------------------------------------------------------
+# Phase 2-only logins (Roman 10.12.2026: Chris sees the Taxonomy view, nothing of Phase 1)
+# ---------------------------------------------------------------------------
+
+# Suite logins with the full dashboard (Phase 1 + 2). Any other login behind Caddy is Phase 2 only
+# (fail-closed). Local runs without Caddy have no login and keep the full dashboard.
+_PHASE1_USERS_DEFAULT = "roman,team"
+
+# What the Taxonomy view reads from a record (computed from the functions reachable from
+# renderP2* / p2* / t2*; test_phase2_fields_cover_taxonomy_view keeps it in step) plus GF contact
+# data and the scraped-text excerpt (Roman 10.12.2026). Letter drafts, HubSpot ids, notes and the
+# other Phase 1 stamps stay on the server.
+PHASE2_FIELDS: frozenset[str] = frozenset(
+    {
+        "briefaktion", "category", "city", "customer", "domain", "followup1_at", "followup2_at",
+        "full_name", "gesellschafter_name", "gf_email", "gf_name", "gf_phone", "klass", "klass_mti",
+        "klass_oem", "klass_role",
+        "klass_role2", "klass_segment", "klass_taxo", "ma_count", "mti_sector", "out_reason",
+        "outreach_sent_at", "outreach_status", "owner_name", "prio", "prio_taxo", "prio_v2",
+        "prio_v2_hand", "review_comment", "review_decision", "review_set", "role_quote",
+        "scraped_text", "segment_quote", "source", "taxo2_set_at", "taxo2_set_by", "taxo_cell", "taxo_flags",
+        "taxo_set_by", "taxo_staff", "taxo_updated_at",
+    }
+)
+# Keys a Phase 2 login may PATCH (the Taxonomy view's saves and undo)
+PHASE2_PATCH_KEYS: frozenset[str] = (
+    pipeline_db.TAXO_REVIEW_FIELDS
+    | taxonomy_v2.TAXO2_FIELDS
+    | taxonomy_v2.EXTRA_FIELDS
+    | frozenset({"restore_taxo_set_by", "restore_taxo2_set_by", "restore_prio_v2_hand"})
+)
+
+
+def _phase1_users() -> frozenset[str]:
+    raw = os.environ.get("ALLEX_PHASE1_USERS", _PHASE1_USERS_DEFAULT)
+    return frozenset(u.strip() for u in raw.split(",") if u.strip())
+
+
+def scope_for(remote_user: Optional[str]) -> str:
+    """'full' (Phase 1 + 2) or 'phase2' (Taxonomy view only) for a suite login."""
+    remote = (remote_user or "").strip()
+    if not remote:
+        return "full"
+    return "full" if remote in _phase1_users() else "phase2"
+
+
+def _phase2_payload(data: dict) -> dict:
+    """The dashboard payload for a Phase 2 login: review-set firms only, Taxonomy fields only,
+    no Phase 1 aggregates (empty values of the same type, so the page never breaks)."""
+    recs = [
+        {k: v for k, v in r.items() if k in PHASE2_FIELDS}
+        for r in data.get("records", [])
+        if r.get("review_set")
+    ]
+    doms = {r.get("domain") for r in recs}
+    last = data.get("last_edited_domain") or ""
+    return {
+        "records": recs,
+        "funnel": {},
+        "klass_counts": {},
+        "d_reasons": [],
+        "source_quality": [],
+        "size_dist": [],
+        "age_dist": [],
+        "briefaktion_counts": [],
+        "outreach_breakdown": {},
+        "dropoff": {"stages": [], "total": 0},
+        "required_fields": data.get("required_fields", []),
+        "last_edited_domain": last if last in doms else "",
+        "review_research": {
+            d: v for d, v in (data.get("review_research") or {}).items() if d in doms
+        },
+    }
+
+
 def _review_research(records: list[dict]) -> dict:
     from src.pipeline.review import load_review_research
 
@@ -718,7 +793,11 @@ def _payload_json(data: dict) -> str:
 
 
 def _build_html(
-    data: dict, serve_mode: bool, logo_b64: str = "", hubspot_portal_id: int = 0
+    data: dict,
+    serve_mode: bool,
+    logo_b64: str = "",
+    hubspot_portal_id: int = 0,
+    scope: str = "full",
 ) -> str:
     """Build self-contained HTML dashboard from template file.
 
@@ -731,7 +810,8 @@ def _build_html(
     template_path = Path(__file__).parent / "templates" / _template_name()
     template = template_path.read_text(encoding="utf-8")
 
-    data_json = _payload_json(data)
+    # '<' escaped: a record value such as "</script>" must never close the inline script
+    data_json = _payload_json(data).replace("<", "\\u003c")
     logo_img = (
         f'<img class="header-logo" src="{logo_b64}" alt="ALLEX">' if logo_b64 else ""
     )
@@ -754,6 +834,8 @@ def _build_html(
             "<p>Letter template not found at src/config/letter_template.html</p>"
         )
     # Escape for JS string embedding (backslash, backtick, newlines)
+    if scope == "phase2":  # the Serienbrief template is Phase 1 material
+        letter_template_raw = ""
     letter_template_js = (
         letter_template_raw.replace("\\", "\\\\")
         .replace("`", "\\`")
@@ -763,7 +845,9 @@ def _build_html(
     version_str = f"[DEV] {DASHBOARD_VERSION}" if _USE_DEV else DASHBOARD_VERSION
     badge_text = f"{'LIVE' if serve_mode else 'STATIC'} · {version_str}"
 
-    release_notes_json = json.dumps(_parse_latest_changelog(), ensure_ascii=False)
+    release_notes_json = json.dumps(_parse_latest_changelog(), ensure_ascii=False).replace(
+        "<", "\\u003c"
+    )
 
     # BASE_PATH is injected by supervisord (e.g. "/allex"). Caddy strips the
     # prefix before proxying, so the browser must include it in every API call.
@@ -779,7 +863,6 @@ def _build_html(
             "__TAXO2_JSON__",
             json.dumps(taxonomy_v2.client_config(), ensure_ascii=False),
         )
-        .replace("__DATA_JSON__", data_json)
         .replace("__SERVE_MODE_JS__", "true" if serve_mode else "false")
         .replace("__LIVE_BADGE__", badge_text)
         .replace("__DATE_STR__", date.today().isoformat())
@@ -789,6 +872,9 @@ def _build_html(
         .replace("__LETTER_TEMPLATE__", letter_template_js)
         .replace("__RELEASE_NOTES_JSON__", release_notes_json)
         .replace("__API_BASE__", api_base)
+        .replace("__ALLEX_SCOPE__", scope)
+        # last: record values must never be read as placeholders
+        .replace("__DATA_JSON__", data_json)
     )
     return html
 
@@ -816,6 +902,37 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         self.send_header("WWW-Authenticate", 'Basic realm="ALLEX Dashboard"')
         self.send_header("Content-Length", "0")
         self.end_headers()
+
+    def _scope(self) -> str:
+        return scope_for(self.headers.get("X-Remote-User"))
+
+    def _in_review_set(self, domain: str, exact: bool = False) -> bool:
+        """The firm sits in a Phase 2 review set: exact stored domain (PATCH), or with or without
+        www. (site view, where the domain arrives normalised)."""
+        d = (domain or "").strip()
+        if exact:
+            sql, params = "domain = ?", (d,)
+        else:
+            low = d.lower()
+            bare = low[4:] if low.startswith("www.") else low
+            sql, params = "LOWER(domain) IN (?, ?)", (bare, "www." + bare)
+        try:
+            with get_connection(self.__class__._db_path) as conn:
+                row = conn.execute(
+                    f"SELECT 1 FROM company_records WHERE {sql} AND COALESCE(review_set, '') != ''",
+                    params,
+                ).fetchone()
+            return row is not None
+        except Exception as exc:  # fail closed
+            logger.warning("review-set check failed for %s: %s", domain, exc)
+            return False
+
+    def _phase2_forbid(self, what: str) -> bool:
+        """403 and True when a Phase 2 login asks for a Phase 1 surface."""
+        if self._scope() != "phase2":
+            return False
+        self._json_error(403, f"{what} is not part of the Phase 2 view")
+        return True
 
     def _actor(self, client_actor: Optional[str]) -> str:
         """Who made this change. Behind the suite, Caddy sets X-Remote-User from the basic-auth login
@@ -866,7 +983,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         elif path == "/api/me":
             # the suite login behind Caddy, null locally; the UI shows it and stops offering the toggle
             remote = (self.headers.get("X-Remote-User") or "").strip() or None
-            body = json.dumps({"user": remote}).encode("utf-8")
+            body = json.dumps({"user": remote, "scope": self._scope()}).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -877,6 +994,9 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         elif path.startswith("/api/activity"):
             qs = parse_qs(parsed.query)
             domain_filter = qs.get("domain", [None])[0]
+            if self._scope() == "phase2":  # history holds notes and letter drafts
+                self._json_error(403, "the change log is not part of the Phase 2 view")
+                return
             limit = int(qs.get("limit", ["100"])[0])
             db_path = self.__class__._db_path
             try:
@@ -912,9 +1032,11 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 warm=qs.get("warm", [""])[0] == "1",
             )
         elif path == "/api/export-leadliste":
-            self._export_leadliste(parsed)
+            if not self._phase2_forbid("the lead list export"):
+                self._export_leadliste(parsed)
         elif path == "/api/export-briefmarken":
-            self._export_briefmarken(parsed)
+            if not self._phase2_forbid("the Briefmarken export"):
+                self._export_briefmarken(parsed)
         elif path == "/api/export-vmaster":
             self._export_vmaster(parsed)
         else:
@@ -931,12 +1053,15 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._patch_company(domain)
         # /api/batch — multiple records
         elif len(parts) == 2 and parts[0] == "api" and parts[1] == "batch":
-            self._patch_batch()
+            if not self._phase2_forbid("batch editing"):
+                self._patch_batch()
         else:
             self._json_error(404, "Not found")
 
     def do_POST(self) -> None:
         if not self._check_auth():
+            return
+        if self._phase2_forbid("this action"):  # every POST is a Phase 1 tool
             return
         parsed = urlparse(self.path)
         parts = parsed.path.strip("/").split("/")
@@ -956,7 +1081,22 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._json_error(404, "Not found")
 
     def _serve_html(self) -> None:
-        if _USE_DEV:
+        if self._scope() == "phase2":
+            # built per request from the Phase 2 payload; the cached page embeds every record
+            data = _phase2_payload(
+                _load_data(
+                    self.__class__._db_path,
+                    source_filter=getattr(self.__class__, "_source_filter", None),
+                )
+            )
+            content = _build_html(
+                data,
+                serve_mode=True,
+                logo_b64=self.__class__._logo_b64,
+                hubspot_portal_id=self.__class__._hubspot_portal_id,
+                scope="phase2",
+            ).encode("utf-8")
+        elif _USE_DEV:
             # Hot-reload: re-read template from disk on every request
             data = _load_data(
                 self.__class__._db_path,
@@ -983,6 +1123,8 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 self.__class__._db_path,
                 source_filter=getattr(self.__class__, "_source_filter", None),
             )
+            if self._scope() == "phase2":
+                data = _phase2_payload(data)
             content = _payload_json(data).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -1201,6 +1343,9 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         if not known:
             self._json_error(404, "Unknown domain")
             return
+        if self._scope() == "phase2" and not self._in_review_set(known):
+            self._json_error(403, "site view: firms in a review set only")
+            return
         if page_url and path == "/api/site-proxy":
             fetch = site_frame.fetch_page(known, page_url)
         else:
@@ -1266,6 +1411,20 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._json_error(400, "Invalid JSON body")
             return
 
+        if payload is None:  # _read_body already answered (413)
+            return
+        if not isinstance(payload, dict):
+            self._json_error(400, "JSON object expected")
+            return
+        if self._scope() == "phase2":
+            extra = sorted(set(payload) - PHASE2_PATCH_KEYS)
+            if extra or not self._in_review_set(domain, exact=True):
+                self._json_error(
+                    403,
+                    "Phase 2 view: only taxonomy fields of firms in a review set"
+                    + (f" (not allowed: {', '.join(extra)})" if extra else ""),
+                )
+                return
         updates = {k: v for k, v in payload.items() if k in _WRITEBACK_FIELDS}
         if not updates:
             self._json_error(400, "No writable fields in payload")
@@ -1425,6 +1584,11 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._json_error(400, "Invalid JSON body")
             return
 
+        if payload is None:  # _read_body already answered (413)
+            return
+        if not isinstance(payload, dict) or not isinstance(payload.get("updates", {}), dict):
+            self._json_error(400, "JSON object expected")
+            return
         domains = payload.get("domains", [])
         updates = {
             k: v

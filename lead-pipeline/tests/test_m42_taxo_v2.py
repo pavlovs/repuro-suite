@@ -699,9 +699,60 @@ def test_suite_login_is_actor_and_set_by(server: str, db: Path) -> None:
         assert json.loads(r.read()) == {"user": None}
 
 
-def test_without_login_client_actor_kept(server: str, db: Path) -> None:
+def test_without_login_or_actor_falls_back_to_roman(server: str, db: Path) -> None:
     _patch(server, "dealer.de", {"review_decision": "out"})  # local run: no Caddy, no actor param
     assert _row(db, "dealer.de")["taxo2_set_by"] == "roman"  # fallback stays Roman
+
+
+def test_without_login_client_actor_kept(server: str, db: Path) -> None:
+    req = urllib.request.Request(
+        f"{server}/api/company/dealer.de?actor=flo",
+        data=json.dumps({"klass_role": "oem"}).encode(),
+        method="PATCH",
+        headers={"Content-Type": "application/json"},
+    )
+    urllib.request.urlopen(req).read()
+    assert _row(db, "dealer.de")["taxo2_set_by"] == "flo"
+    with pipeline_db.get_connection(db) as conn:
+        assert {r[0] for r in conn.execute("SELECT actor FROM activity_log WHERE domain='dealer.de'")} == {"flo"}
+
+
+def test_batch_send_actor_from_login(server: str, db: Path) -> None:
+    def post(body: dict, user: str | None = None) -> None:
+        hdr = {"Content-Type": "application/json", **({"X-Remote-User": user} if user else {})}
+        req = urllib.request.Request(f"{server}/api/batch-send", data=json.dumps(body).encode(), method="POST", headers=hdr)
+        urllib.request.urlopen(req).read()
+
+    with pipeline_db.get_connection(db) as conn:
+        conn.execute(
+            "UPDATE company_records SET briefaktion='B1', approved_for_sendout=1 WHERE domain IN ('dealer.de','other.de')"
+        )
+        conn.execute("UPDATE company_records SET briefaktion='B2', approved_for_sendout=1 WHERE domain='v1only.de'")
+    post({"batch": "B1", "actor": "roman"}, user="chris")
+    post({"batch": "B2", "actor": "flo"})
+    with pipeline_db.get_connection(db) as conn:
+        rows = dict(conn.execute("SELECT domain, actor FROM activity_log WHERE field='outreach_sent_at'").fetchall())
+    assert rows == {"dealer.de": "chris", "other.de": "chris", "v1only.de": "flo"}
+
+
+def test_vmaster_ingest_keeps_any_persons_rows(db: Path, csv_file: Path, tmp_path: Path) -> None:
+    t2.ingest_taxo_v2(csv_file, db_path=db)
+    with pipeline_db.get_connection(db) as conn:
+        conn.execute("UPDATE company_records SET klass_segment='FIT', taxo2_set_by='chris' WHERE domain='v1only.de'")
+        conn.execute("UPDATE company_records SET klass_segment='FIT', taxo2_set_by='roman' WHERE domain='dealer.de'")
+    vm = _vm_csv(
+        tmp_path / "vm.csv",
+        [
+            {"domain": "v1only.de", "name": "V1", "segment": "DEV", "role": "SER", "prio": "1"},
+            {"domain": "dealer.de", "name": "D", "segment": "DEV", "role": "SER", "prio": "1"},
+            {"domain": "other.de", "name": "O", "segment": "DEV", "role": "SER", "prio": "1"},
+        ],
+    )
+    res = t2.ingest_vmaster(vm, db_path=db)
+    assert res.kept_roman == 2
+    assert (_row(db, "v1only.de")["klass_segment"], _row(db, "v1only.de")["taxo2_set_by"]) == ("FIT", "chris")
+    assert _row(db, "dealer.de")["klass_segment"] == "FIT"
+    assert _row(db, "other.de")["taxo2_set_by"] == "vmaster"
 
 
 def test_person_rows_never_overwritten_by_ingests(db: Path, csv_file: Path) -> None:
@@ -735,3 +786,8 @@ def test_undo_restores_another_persons_set_by(server: str, db: Path) -> None:
         server, "www.service.de", {"klass_role": "oem", "restore_taxo2_set_by": "x');--"}, user="chris"
     )
     assert body["record"]["taxo2_set_by"] == "chris"  # invalid restore ignored, the editor stamps
+    for bad in ("unknown", "Roman", 5):
+        st, body = _patch_as(server, "www.service.de", {"klass_role": "asm", "restore_taxo2_set_by": bad}, user="chris")
+        assert body["record"]["taxo2_set_by"] == "chris", bad
+    st, body = _patch_as(server, "www.service.de", {"klass_role": "oem", "restore_taxo2_set_by": "vmaster"}, user="chris")
+    assert body["record"]["taxo2_set_by"] == "vmaster"

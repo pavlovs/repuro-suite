@@ -1283,6 +1283,8 @@ input, select, textarea { font: inherit; color: inherit; }
 .actor-dot.claude { background: #b87333; }
 .actor-dot.roman  { background: var(--spar); }
 .actor-dot.flo    { background: #2f7a4f; }
+.actor-dot.chris  { background: var(--warn); }
+.actor-dot.team   { background: var(--ink-2); }
 .actlog { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .actrow {
   display: grid;
@@ -5156,9 +5158,9 @@ function renderReviewActivity() {
 function renderActivityData(root, all) {
   if (!Array.isArray(all)) all = [];
   var claudeCount = all.filter(function(a){ return a.actor === 'claude'; }).length;
-  var humanCount  = all.filter(function(a){ return a.actor !== 'claude'; }).length;
   // "manual" = every person (Roman, Flo, Chris, ...), not Claude and not a server rule (m41-rule)
   function isManual(a) { return a.actor !== 'claude' && !/-rule$/.test(a.actor || ''); }
+  var humanCount  = all.filter(isManual).length;
   var filtered = activityFilter === 'all' ? all
     : activityFilter === 'manual' ? all.filter(isManual)
     : all.filter(function(a){ return a.actor === activityFilter; });

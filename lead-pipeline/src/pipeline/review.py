@@ -838,7 +838,7 @@ def vmaster_rows(
 ) -> list[dict[str, object]]:
     """One dict per record of the set, keys = VMASTER_EXPORT_COLUMNS, sorted by outcome then name.
 
-    Set by = who last set the v2 axes (roman, vmaster, m40-v2, v1-mapping) plus Roman's unclear flags;
+    Set by = who last set the v2 axes (a person's login such as roman or chris, or vmaster, m40-v2, v1-mapping) plus the unclear flags;
     Set at = the newer of the v2 stamp and the review stamp, so a decision without an axis change still dates.
     Funnel stage follows taxonomy section 3 (review.funnel_stage); an outcome Out shows "Out".
     Read-only: the DB is opened with mode=ro and must exist (no schema migration, no file created).

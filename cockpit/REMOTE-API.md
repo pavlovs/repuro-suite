@@ -44,7 +44,8 @@ Caddy handles basic auth on the public URL, so direct HTTP from your machine won
 ### Auth
 
 - **X-Remote-User: roman** → maps to principal `rd` (human role, full access)
-- **X-Remote-User: florian** → maps to principal `ff` (human role, full access)
+- **X-Remote-User: florian** → revoked 10.12.2026 (Flo left; no Caddy login, no fallback)
+- **X-Remote-User: chris** → principal `cs` (team `allex`: allex rw only; Caddy redirects every non-ALLEX path)
 - Bearer tokens in `.env` work on localhost but the remote DB may have different token hashes — use X-Remote-User instead.
 
 ### API reference

@@ -23,10 +23,11 @@
 	}
 	basic_auth @needsAuth {
 		roman {$AUTH_ROMAN_HASH}
-		florian {$AUTH_FLORIAN_HASH}
 		investor {$AUTH_INVESTOR_HASH}
 		team {$AUTH_TEAM_HASH}
+		chris {$AUTH_CHRIS_HASH}
 	}
+	# florian removed 10.12.2026 (Flo left Repuro; access revoked on Roman's call).
 
 	header {
 		X-Frame-Options DENY
@@ -89,6 +90,18 @@ a:hover{background:#0891B2;color:#fff}
 	}
 	handle @team_investor {
 		respond "Forbidden" 403
+	}
+
+	# ALLEX-only login (chris, Roman 10.12.2026): every page outside ALLEX,
+	# landing page included, redirects to /allex/. ALLEX loads /shared.css and
+	# /favicon.ico from the root. caddy adapt (2.10) sorts these named-matcher
+	# handles before the path-matched ones (checked 10.12.2026).
+	@allexonly_outside {
+		expression {http.auth.user.id} == "chris"
+		not path /allex/* /shared.css /favicon.ico
+	}
+	handle @allexonly_outside {
+		redir * /allex/ 302
 	}
 
 	handle /api/whoami {

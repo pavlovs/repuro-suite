@@ -35,7 +35,6 @@ flyctl volumes create suite_data --region fra --size 1 --app repuro-suite
 ```bash
 # Generate bcrypt hashes for basic auth (ALLEX + DEALROOM)
 caddy hash-password  # enter Roman's password, copy the hash
-caddy hash-password  # enter Flo's password, copy the hash
 ```
 
 ### 4. Set secrets
@@ -43,7 +42,6 @@ caddy hash-password  # enter Flo's password, copy the hash
 ```bash
 flyctl secrets set \
   AUTH_ROMAN_HASH='$2a$14$...' \
-  AUTH_FLORIAN_HASH='$2a$14$...' \
   --app repuro-suite
 ```
 
@@ -84,12 +82,15 @@ The Docker build context is `CLAUDE_REPURO/` (parent of suite/) so it can copy a
 
 ## Auth
 
-| Tool | Method | Roman | Flo |
-|------|--------|-------|-----|
-| ALLEX | HTTP Basic (Caddy) | roman / [password] | florian / [password] |
-| Dealroom | HTTP Basic (Caddy) | roman / [password] | florian / [password] |
-| Cockpit | Bearer token | RD token | FF token |
-| Investor Room | HTTP Basic (Caddy) | roman / [password] | `investor` user (Strada; `AUTH_INVESTOR_HASH` secret), confined to `/investor/*` |
+| Login (Caddy basic auth) | Secret | Reaches |
+|------|--------|-------|
+| `roman` | `AUTH_ROMAN_HASH` | everything (cockpit admin via `md`) |
+| `team` (Anton) | `AUTH_TEAM_HASH` | cockpit team scope, ALLEX rw, Dealroom ro; `/investor/` 403 |
+| `chris` (Christoph, since 10.12.2026) | `AUTH_CHRIS_HASH` | ALLEX only (cockpit team `allex` = allex:rw); every other path redirects to `/allex/` |
+| `investor` (Strada) | `AUTH_INVESTOR_HASH` | `/investor/*` only |
+
+`florian` removed 10.12.2026 (Flo left): no Caddy login, cockpit `ff` + `fc-agent` tokens revoked, `ff` teamless and fail-closed.
+Offboarding a cockpit user: `PATCH /api/admin/user/<id>` with `{"teams": [], "login": null, "revoke_token": true}`, remove the Caddy line + secret.
 
 ## Updating
 

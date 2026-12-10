@@ -137,7 +137,9 @@ app.mount(
 
 # --------------------------------------------------------------------------
 # auth
-_CADDY_USER_MAP = {"roman": "rd", "florian": "ff"}
+# Florian left Repuro; his suite access was revoked 10.12.2026 (no 'florian'
+# fallback, no fail-open for 'ff').
+_CADDY_USER_MAP = {"roman": "rd"}
 
 
 def _build_principal(row):
@@ -262,12 +264,14 @@ def _build_principal_v13(conn, row):
         # founders (pre-v13 rows: rd/ff, or the v12 'owner' backfill marker) so a
         # fresh/dev DB can never lock them out. Every other teamless human is
         # fail-CLOSED — otherwise removing a user's last team would escalate
-        # them to full access instead of revoking it.
+        # them to full access instead of revoking it. An offboarded user (token
+        # revoked via PATCH /api/admin/user revoke_token) never fails open.
         try:
             legacy_profile = row["profile"]
         except (IndexError, KeyError):
             legacy_profile = None
-        if row["id"] in ("rd", "ff") or legacy_profile == "owner":
+        offboarded = str(row["token_hash"] or "").startswith("revoked:")
+        if not offboarded and (row["id"] in ("rd", "ff") or legacy_profile == "owner"):
             perms_out = {m: "rw" for m in _ALL_COCKPIT_MODS}
             modules = _ALL_COCKPIT_MODS[:]
             read_only = False
@@ -2921,6 +2925,13 @@ def admin_patch_user(uid: str, payload: dict = Body(...), p=Depends(human_only))
                 )
         if "calendar_upn" in payload:
             conn.execute("UPDATE users SET calendar_upn=? WHERE id=?", (cal_upn, uid))
+        if payload.get("revoke_token"):
+            # Offboarding: the Bearer token stops resolving. The marker is never
+            # a sha256 hexdigest (colon), so no presented token can match it.
+            conn.execute(
+                "UPDATE users SET token_hash=? WHERE id=?",
+                (f"revoked:{secrets.token_hex(16)}", uid),
+            )
         db.audit(
             conn,
             p["id"],
@@ -2935,6 +2946,7 @@ def admin_patch_user(uid: str, payload: dict = Body(...), p=Depends(human_only))
                     "all_teams",
                     "teams",
                     "calendar_upn",
+                    "revoke_token",
                 )
                 if k in payload
             },

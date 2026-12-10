@@ -1047,3 +1047,90 @@ def test_module_gate_bounds_state_payload(cockpit_db, client):
     assert _ws_ids_from_state(state) == set()
     r = client.post("/api/task", json={"text": "nope"}, headers=hdrs)
     assert r.status_code == 403
+
+
+# ---------------------------------------------------------------------------
+# ALLEX-only login + offboarding (10.12.2026: Chris on ALLEX only, Flo revoked)
+# ---------------------------------------------------------------------------
+
+
+def _allex_only_user(client):
+    r = client.post(
+        "/api/admin/team",
+        json={"id": "allex", "name": "ALLEX", "permissions": {"allex": "rw"}},
+        headers=auth(),
+    )
+    assert r.status_code == 201, r.text
+    r = client.post(
+        "/api/admin/user",
+        json={"id": "cs", "name": "Christoph", "login": "chris", "teams": ["allex"]},
+        headers=auth(),
+    )
+    assert r.status_code == 201, r.text
+    return r.json()["token"]
+
+
+def _authz(client, user, module, method="GET"):
+    return client.get(
+        "/api/authz",
+        params={"module": module},
+        headers={"X-Remote-User": user, "X-Forwarded-Method": method},
+    ).status_code
+
+
+def test_authz_allex_only_user(client):
+    _allex_only_user(client)
+    assert _authz(client, "chris", "allex") == 200
+    assert _authz(client, "chris", "allex", "POST") == 200
+    assert _authz(client, "chris", "dealroom") == 403
+
+
+def test_revoke_token_kills_bearer(client):
+    token = _allex_only_user(client)
+    assert client.get("/api/state", headers=auth(token)).status_code == 200
+    r = client.patch("/api/admin/user/cs", json={"revoke_token": True}, headers=auth())
+    assert r.status_code == 200, r.text
+    assert client.get("/api/state", headers=auth(token)).status_code == 401
+
+
+def test_revoke_token_admin_only(client):
+    token = _allex_only_user(client)
+    r = client.patch(
+        "/api/admin/user/rd", json={"revoke_token": True}, headers=auth(token)
+    )
+    assert r.status_code == 403
+    assert client.get("/api/state", headers=auth()).status_code == 200
+
+
+def test_offboarded_owner_profile_fails_closed(client):
+    """Flo's prod row carries profile='owner' (v12 backfill). Teamless + revoked
+    must give nothing, not the legacy owner fail-open."""
+    from src.api import _build_principal_v13
+
+    conn = client.cockpit_conn
+    conn.execute(
+        "INSERT INTO users (id, name, role, token_hash, profile, login) "
+        "VALUES ('ff','Florian','human','x','owner','florian')"
+    )
+    conn.commit()
+
+    def ff_perms():
+        row = conn.execute("SELECT * FROM users WHERE id='ff'").fetchone()
+        return _build_principal_v13(conn, row)["perms"]
+
+    assert ff_perms()  # legacy fail-open before offboarding
+    r = client.patch("/api/admin/user/ff", json={"revoke_token": True}, headers=auth())
+    assert r.status_code == 200, r.text
+    assert ff_perms() == {}
+    assert _authz(client, "florian", "allex") == 403
+
+
+def test_florian_caddy_fallback_removed(client):
+    """Without a users.login row, X-Remote-User 'florian' resolves to nobody."""
+    conn = client.cockpit_conn
+    conn.execute(
+        "INSERT INTO users (id, name, role, token_hash) "
+        "VALUES ('ff','Florian','human','x')"
+    )
+    conn.commit()
+    assert _authz(client, "florian", "allex") == 403

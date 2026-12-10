@@ -4,6 +4,15 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.31 — 2026-12-10
+
+### Suite — logins: Chris on ALLEX only, Flo revoked
+- **`chris` login** (Christoph): Caddy basic-auth user (`AUTH_CHRIS_HASH`), cockpit user `cs` in new team `allex` (allex:rw). Caddy redirects every path outside `/allex/*`, `/shared.css`, `/favicon.ico` to `/allex/`; `/deals/` stays gated by cockpit authz.
+- **`florian` revoked**: Caddy user and `AUTH_FLORIAN_HASH` secret removed; `_CADDY_USER_MAP` fallback gone; `ff` and `fc-agent` Bearer tokens revoked; `ff` removed from `md`.
+- **Cockpit**: `PATCH /api/admin/user/{uid}` takes `revoke_token: true`; an offboarded (revoked) user never gets the legacy owner fail-open. 5 new access tests.
+
+---
+
 ## v2.1.30 — 2026-12-09
 
 ### ALLEX — Phase 2 on Fly: M39 to M42 in the image, Phase 2 master round trip

@@ -92,18 +92,29 @@ The Docker build context is `CLAUDE_REPURO/` (parent of suite/) so it can copy a
 `florian` removed 10.12.2026 (Flo left): no Caddy login, cockpit `ff` + `fc-agent` tokens revoked, `ff` teamless and fail-closed.
 Offboarding a cockpit user: `PATCH /api/admin/user/<id>` with `{"teams": [], "login": null, "revoke_token": true}`, remove the Caddy line + secret.
 
-## Updating
+## Updating: release flow (one prod line, since 10.12.2026)
 
-Redeploy after code changes:
+Two branches on GitHub (`pavlovs/repuro-suite`), nothing else:
+- `prod/team-login-2026-07-15` = exactly what runs on Fly. Every deploy is built from its tip.
+- `dev` = prod plus undeployed work. dev always contains prod (`git merge-base --is-ancestor origin/prod/team-login-2026-07-15 dev` must hold).
 
-```bash
-cd CLAUDE_REPURO
-flyctl deploy --config suite/fly.toml --dockerfile suite/Dockerfile --app repuro-suite
-```
+`master` was retired on 10.12.2026 (tag `archive/master-2026-07`). The remote `archive` (`pavlovs/REPURO`) is old read-only history.
+
+1. Check: `fly releases -a repuro-suite`, and `git fetch origin`. The newest release must match the prod branch tip; if not, find out which branch it came from before building anything.
+2. Build in a clean worktree, never in the shared OneDrive checkout (it holds other sessions' uncommitted edits): `git worktree add -b deploy/<name> <scratch>/wt-<name> origin/prod/team-login-2026-07-15`, then cherry-pick or merge the dev commits to ship.
+3. Bump `suite/VERSION` with a `suite/CHANGELOG.md` entry; bump `DASHBOARD_VERSION` in `lead-pipeline/src/pipeline/dashboard.py` when ALLEX changes. Run the module tests.
+4. Deploy from the worktree root:
+   ```bash
+   flyctl deploy --config suite/fly.toml --dockerfile suite/Dockerfile --app repuro-suite
+   ```
+   Verify on the box (hash the shipped files with `\r` stripped against the commit; `fly ssh sftp put` + `python3`).
+5. Close the loop in the same session: push the worktree HEAD to `prod/team-login-2026-07-15` (fast-forward), merge it into dev, push dev, delete the worktree and the `deploy/<name>` branch.
+
+Never deploy from an older branch or from dev's working tree: it rolls back features and logins that other sessions shipped.
 
 ## Cost
 
-- Compute: shared-cpu-1x, 512MB — ~$3-5/mo
+- Compute: shared-cpu-1x, 1 GB (`fly.toml` `[[vm]] memory`; a deploy applies it)
 - Volume 1GB: $0.15/mo
 - Auto-stop when idle, auto-start on request (~5s cold start)
 

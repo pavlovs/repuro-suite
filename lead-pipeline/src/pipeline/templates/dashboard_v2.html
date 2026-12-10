@@ -1582,6 +1582,10 @@ input, select, textarea { font: inherit; color: inherit; }
 <script>
 // ===== DATA INJECTION =====
 const SERVE_MODE = __SERVE_MODE_JS__;
+// 'phase2' for logins outside ALLEX_PHASE1_USERS (Chris, 10.12.2026): Taxonomy view only; the server
+// sends only review-set firms and refuses every Phase 1 endpoint, this just keeps the page tidy
+const ALLEX_SCOPE = '__ALLEX_SCOPE__';
+const PHASE2_ONLY = ALLEX_SCOPE === 'phase2';
 const REGION_MAPPING = __REGION_MAPPING_JSON__;
 const LETTER_TEMPLATE = `__LETTER_TEMPLATE__`;
 const HUBSPOT_PORTAL_ID = __HUBSPOT_PORTAL_ID__;
@@ -1754,7 +1758,7 @@ var queueSort = 'ready';
 var queueFilter = null; // null = show all, 'missing' / 'review' / 'gesellschafter' / 'approved'
 var hideApproached = false; // toggle: hide records with BA1-BA7 (already approached)
 var mode = 'review';
-var sub = { review: 'baprep', analyze: 'funnel', map: 'batchmap' };
+var sub = { review: PHASE2_ONLY ? 'taxo' : 'baprep', analyze: 'funnel', map: 'batchmap' };
 var activityFilter = 'all';
 var selectedBA = (function() { try { return localStorage.getItem('allex_last_ba') || ''; } catch(e) { return ''; } })();
 var leadsSearch = '';
@@ -1979,6 +1983,15 @@ var SUBNAV = {
     { id: 'batchmap', label: 'Batch-Karte', hint: 'Unternehmen auf der Deutschland-Karte' },
   ],
 };
+if (PHASE2_ONLY) {
+  SUBNAV.review = SUBNAV.review.filter(function(it) { return it.id === 'taxo'; });
+  SUBNAV.analyze = []; SUBNAV.map = [];
+  document.querySelectorAll('.side-mode').forEach(function(el) {
+    if (el.dataset.mode !== 'review') el.style.display = 'none';
+  });
+  var _suiteNav = document.querySelector('.suite-nav');
+  if (_suiteNav) _suiteNav.style.display = 'none';
+}
 
 var titleEl  = document.getElementById('top-title');   // null after M29/task-4 — decorative only
 var subEl    = document.getElementById('top-sub');     // null after M29/task-4 — decorative only
@@ -2042,6 +2055,7 @@ function renderSubnav() {
 }
 
 function renderCurrent() {
+  if (PHASE2_ONLY) { mode = 'review'; sub.review = 'taxo'; }
   if (mode === 'review') {
     if (sub.review === 'baprep')   renderReviewList();
     if (sub.review === 'taxo')     renderP2List();

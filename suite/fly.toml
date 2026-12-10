@@ -11,6 +11,8 @@ primary_region = "fra"
 [env]
   # ALLEX
   PIPELINE_DB_PATH = "/data/pipeline.db"
+  # Suite logins with the full ALLEX (Phase 1 + 2); any other login sees only the Taxonomy view
+  ALLEX_PHASE1_USERS = "roman,team"
   # DEALROOM
   DEALROOM_DB_PATH = "/data/dealroom.db"
   DEALROOM_REQUIRE_DB = "1"

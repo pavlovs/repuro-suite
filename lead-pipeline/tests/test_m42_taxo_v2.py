@@ -694,9 +694,9 @@ def test_suite_login_is_actor_and_set_by(server: str, db: Path) -> None:
         actors = {r[0] for r in conn.execute("SELECT actor FROM activity_log WHERE domain='www.service.de'")}
     assert actors == {"chris"}
     with urllib.request.urlopen(urllib.request.Request(f"{server}/api/me", headers={"X-Remote-User": "chris"})) as r:
-        assert json.loads(r.read()) == {"user": "chris"}
+        assert json.loads(r.read()) == {"user": "chris", "scope": "phase2"}
     with urllib.request.urlopen(f"{server}/api/me") as r:
-        assert json.loads(r.read()) == {"user": None}
+        assert json.loads(r.read()) == {"user": None, "scope": "full"}
 
 
 def test_without_login_or_actor_falls_back_to_roman(server: str, db: Path) -> None:
@@ -728,11 +728,11 @@ def test_batch_send_actor_from_login(server: str, db: Path) -> None:
             "UPDATE company_records SET briefaktion='B1', approved_for_sendout=1 WHERE domain IN ('dealer.de','other.de')"
         )
         conn.execute("UPDATE company_records SET briefaktion='B2', approved_for_sendout=1 WHERE domain='v1only.de'")
-    post({"batch": "B1", "actor": "roman"}, user="chris")
+    post({"batch": "B1", "actor": "roman"}, user="team")  # a full-scope login (Chris is Phase 2 only)
     post({"batch": "B2", "actor": "flo"})
     with pipeline_db.get_connection(db) as conn:
         rows = dict(conn.execute("SELECT domain, actor FROM activity_log WHERE field='outreach_sent_at'").fetchall())
-    assert rows == {"dealer.de": "chris", "other.de": "chris", "v1only.de": "flo"}
+    assert rows == {"dealer.de": "team", "other.de": "team", "v1only.de": "flo"}
 
 
 def test_vmaster_ingest_keeps_any_persons_rows(db: Path, csv_file: Path, tmp_path: Path) -> None:

@@ -1411,6 +1411,8 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._json_error(400, "Invalid JSON body")
             return
 
+        if payload is None:  # _read_body already answered (413)
+            return
         if not isinstance(payload, dict):
             self._json_error(400, "JSON object expected")
             return
@@ -1582,6 +1584,8 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._json_error(400, "Invalid JSON body")
             return
 
+        if payload is None:  # _read_body already answered (413)
+            return
         if not isinstance(payload, dict) or not isinstance(payload.get("updates", {}), dict):
             self._json_error(400, "JSON object expected")
             return

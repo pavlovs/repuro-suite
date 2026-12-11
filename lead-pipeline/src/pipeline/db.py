@@ -8,7 +8,7 @@ import re
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Generator
+from typing import Generator, Optional
 
 from src.pipeline.models import CompanyRecord
 
@@ -237,6 +237,71 @@ _OUTREACH_COLUMNS: list[tuple[str, str]] = [
     # Roman 10.12: funnel Category picked in review ('MTI', 'Hygiene', 'Other'); NULL = derived from
     # klass_segment (taxonomy_v2.effective_category)
     ("category", "TEXT"),
+    # Roman 11.12: Actionable step (Reviewed -> Actionable) for firms kept with Enrich:
+    # 'call' / 'mail' = Actionable plus the channel, 'deeper' = stays Reviewed, act_note says what to find
+    ("act_decision", "TEXT"),
+    ("act_note", "TEXT"),
+    ("act_set_by", "TEXT"),  # deciding login (server-set)
+    ("act_set_at", "TEXT"),
+    # Roman 11.12: automatic register pull for Enrich firms (register_job.py)
+    (
+        "revenue_fy",
+        "TEXT",
+    ),  # fiscal year end (YYYY-MM-DD) of revenue_tsd_eur / ma_count
+    (
+        "register_status",
+        "TEXT",
+    ),  # 'found', 'no owner listed', 'not found', 'skipped: <why>'
+    (
+        "register_json",
+        "TEXT",
+    ),  # owners, UBO, managing directors, financials by year, sources
+    # Roman 11.12: owner / managing director direct contact research (contact_job.py)
+    (
+        "contact_name",
+        "TEXT",
+    ),  # person researched (owner if a natural person, else gf_name)
+    ("contact_role", "TEXT"),  # 'Owner' / 'Managing director'
+    ("owner_email", "TEXT"),
+    ("owner_phone", "TEXT"),
+    (
+        "contact_source",
+        "TEXT",
+    ),  # site, imprint, register, pattern verified, pattern unverified
+    (
+        "contact_confidence",
+        "TEXT",
+    ),  # found on a page / confirmed by the mail server / not verifiable
+    ("contact_url", "TEXT"),  # page the address or number was found on
+    ("contact_checked_at", "TEXT"),
+    # Roman 11.12: Phase 2 funnel screen. CRM next step (free text) and its date (YYYY-MM-DD);
+    # the "Find <name>'s own mail and phone" request (server-set: when, which login). The research
+    # job itself (contact_job.py) picks up rows with contact_research_at set.
+    ("next_step", "TEXT"),
+    ("next_step_at", "TEXT"),
+    ("contact_research_at", "TEXT"),
+    ("contact_research_by", "TEXT"),
+    # Roman 11.12 (Enriched panel): who works the firm ('roman' / 'chris') and the EBITDA band picked by hand
+    ("target_owner", "TEXT"),
+    ("target_owner_src", "TEXT"),
+    # Roman 11.12 (Enriched facts editable like a CRM): revenue year typed by hand, and who set which
+    # register fact by hand ({"ma_count": {"by": "chris", "at": "..."}}); the register pull keeps those
+    ("revenue_year", "INTEGER"),
+    (
+        "field_edits",
+        "TEXT",
+    ),  # 'master' (import_target_owners) or the login that picked it in ALLEX
+    ("ebitda_band", "TEXT"),
+    # Roman 11.12 (Funnel analysis): mirror of the Phase 2 target master (import_master). Read-only
+    # copies of the master's own values, never edited in ALLEX; in_master = 1 for the master's rows.
+    ("in_master", "INTEGER"),
+    ("master_segment", "TEXT"),
+    ("master_role", "TEXT"),
+    ("master_prio", "TEXT"),
+    ("master_stage_no", "INTEGER"),
+    ("master_stage", "TEXT"),  # the master's Funnel stage text (Hold, Lost, ...)
+    ("master_approached", "TEXT"),  # 'Phase 1' or empty
+    ("master_imported_at", "TEXT"),
 ]
 
 # M41: taxonomy vocabularies (261208_Repuro_Taxonomy.md sections 1 to 3)
@@ -245,31 +310,184 @@ TAXO_PRIOS: tuple[str, ...] = ("1 Platform", "2 Add-on", "3 Review", "4 Out")
 # M41 per-firm review outcome (Roman 08.12.2026): stays on the long list, enrich for the next
 # step (owner, size: towards Actionable), or out with a reason
 REVIEW_DECISIONS: tuple[str, ...] = ("long list", "enrich", "out")
+# Out reasons (Roman 11.12.2026: a few, not 20). Segment, role and customer already say what the
+# firm does, so the reason only says why it is out. The 20 older reasons stay stored as they are and
+# count as their group (display, filters, exports); a new pick always stores the group.
 OUT_REASONS: tuple[str, ...] = (
-    "Not medtech",
-    "Contract manufacturer",
-    "Consumables / hygiene",
-    "Pharma / reagents",
-    "Therapy devices",
-    "Homecare / B2C",
-    "Implants",
-    "Lab",
-    "Dental only",
-    "Veterinary",
-    "Big imaging",
-    "Operator",
-    "Software only",
-    "Healthcare-adjacent",
-    "Abroad",
-    "Subsidiary",
-    "PE-owned",
     "Too small (under 5 staff)",
-    "No website",
-    "Duplicate",
+    "Group or PE-owned",
+    "Wrong business (not medtech, pharma, lab)",
+    "Wrong customer (B2C, dental, vet)",
+    "Abroad",
+    "No website or duplicate",
 )
+_WRONG_BUSINESS, _WRONG_CUSTOMER = OUT_REASONS[2], OUT_REASONS[3]
+OUT_REASON_GROUP: dict[str, str] = {
+    "Subsidiary": OUT_REASONS[1],
+    "PE-owned": OUT_REASONS[1],
+    "Group/PE-owned": OUT_REASONS[1],
+    "Not medtech": _WRONG_BUSINESS,
+    "Contract manufacturer": _WRONG_BUSINESS,
+    "Consumables / hygiene": _WRONG_BUSINESS,
+    "Pharma / reagents": _WRONG_BUSINESS,
+    "Therapy devices": _WRONG_BUSINESS,
+    "Implants": _WRONG_BUSINESS,
+    "Lab": _WRONG_BUSINESS,
+    "Big imaging": _WRONG_BUSINESS,
+    "Operator": _WRONG_BUSINESS,
+    "Software only": _WRONG_BUSINESS,
+    "Healthcare-adjacent": _WRONG_BUSINESS,
+    "Homecare / B2C": _WRONG_CUSTOMER,
+    "Dental only": _WRONG_CUSTOMER,
+    "Veterinary": _WRONG_CUSTOMER,
+    "No website": OUT_REASONS[5],
+    "Duplicate": OUT_REASONS[5],
+}
+
+
+def out_reason_group(value: Optional[str]) -> Optional[str]:
+    """The current Out reason for a stored value (an older detailed reason -> its group)."""
+    if not value:
+        return value
+    return OUT_REASON_GROUP.get(value.strip(), value)
+
+
 TAXO_REVIEW_FIELDS: frozenset[str] = frozenset(
     {"klass_taxo", "prio_taxo", "review_decision", "review_comment", "out_reason"}
 )
+
+# Roman 11.12: outreach_status values. The 2025 letter chain (ingest _FU_STATUS_MAP, Follow-Up view)
+# plus the Phase 2 first-contact results logged in the funnel's Actionable stage.
+OUTREACH_STATUSES: tuple[str, ...] = (
+    "sent",
+    "followup1",
+    "followup2",
+    "contact",
+    "meeting",
+    "financials",
+    "offer",
+    "deal",
+    "hold",
+    "declined",
+    # Phase 2 first contact (contact_log results)
+    "noanswer",
+    "callback",
+    "mailsent",
+    "bounced",
+)
+# Enriched panel picks (Roman 11.12): target owner and EBITDA band (NULL = not set)
+TARGET_OWNERS: tuple[str, ...] = ("roman", "chris")
+EBITDA_BANDS: tuple[str, ...] = (
+    "Under 0.5 M€",
+    "0.5 to 1 M€",
+    "1 to 3 M€",
+    "3 to 5 M€",
+    "Over 5 M€",
+)
+# Enriched facts a person may edit (PATCH); field_edits records who and when, the register pull skips them
+FACT_FIELDS: tuple[str, ...] = (
+    "ma_count",
+    "revenue_tsd_eur",
+    "revenue_year",
+    "gesellschafter_name",
+    "gesellschafter_share_pct",
+    "gesellschafter_age",
+    "gf_name",
+    "gf_phone",
+    "gf_email",
+    "street",
+    "plz_ort",
+)
+# contact_log: one row per call or mail (Actionable result, CRM entries). result -> outreach_status
+CONTACT_CHANNELS: tuple[str, ...] = ("Call", "Mail", "Letter", "Meeting", "Note")
+CONTACT_RESULT_STATUS: dict[str, Optional[str]] = {
+    "Reached": "contact",
+    "No answer": "noanswer",
+    "Call back": "callback",
+    "Not interested": "declined",
+    "Mail sent": "mailsent",
+    "Bounced": "bounced",
+    # CRM status buttons (the next step of the chain), Hold and Lost
+    "Follow-up 1 sent": "followup1",
+    "Follow-up 2 sent": "followup2",
+    "Contact made": "contact",
+    "Back in contact": "contact",
+    "Meeting agreed": "meeting",
+    "Meeting held": "meeting",
+    "Financials received": "financials",
+    "Offer sent": "offer",
+    "Hold": "hold",
+    "Lost": "declined",
+    "Note": None,  # a plain entry, status unchanged
+}
+
+_CREATE_CONTACT_LOG = """
+CREATE TABLE IF NOT EXISTS contact_log (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    domain   TEXT NOT NULL,
+    at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now')),
+    by       TEXT NOT NULL DEFAULT 'unknown',
+    channel  TEXT,
+    result   TEXT,
+    note     TEXT
+)
+"""
+
+
+def _ensure_contact_log(conn: sqlite3.Connection) -> None:
+    conn.execute(_CREATE_CONTACT_LOG)
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_contact_log_domain ON contact_log (domain)"
+    )
+
+
+def add_contact_log(
+    conn: sqlite3.Connection,
+    domain: str,
+    by: str,
+    channel: Optional[str],
+    result: Optional[str],
+    note: Optional[str],
+    at: Optional[str] = None,
+) -> int:
+    """Append one contact_log row inside an open get_connection block; returns its id."""
+    cur = conn.execute(
+        "INSERT INTO contact_log (domain, at, by, channel, result, note)"
+        " VALUES (?, COALESCE(?, strftime('%Y-%m-%dT%H:%M:%S', 'now')), ?, ?, ?, ?)",
+        (domain, at, by or "unknown", channel, result, note),
+    )
+    return int(cur.lastrowid or 0)
+
+
+def register_events_by_domain(conn: sqlite3.Connection) -> dict[str, list[dict]]:
+    """Register history rows (table register_events, written by the register pull) by domain; {} while
+    the table does not exist. Columns are read as stored; the funnel shows date and text."""
+    if not conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='register_events'"
+    ).fetchone():
+        return {}
+    out: dict[str, list[dict]] = {}
+    for r in conn.execute("SELECT * FROM register_events").fetchall():
+        d = dict(r)
+        if d.get("domain"):
+            out.setdefault(d["domain"], []).append(
+                {
+                    k: (v if isinstance(v, (str, int, float)) or v is None else str(v))
+                    for k, v in d.items()
+                }
+            )
+    return out
+
+
+def contact_log_by_domain(conn: sqlite3.Connection) -> dict[str, list[dict]]:
+    """All contact_log rows grouped by domain, oldest first."""
+    out: dict[str, list[dict]] = {}
+    for r in conn.execute(
+        "SELECT id, domain, at, by, channel, result, note FROM contact_log ORDER BY at, id"
+    ).fetchall():
+        out.setdefault(r["domain"], []).append(dict(r))
+    return out
+
 
 # M39: MTI classes (rework 23.11.2026: A light fit, B heavy fit, C unclear, D out, E plain trader)
 # and sectors. MTI_EXCLUSION_SQL = "never contacted" (reporting split and BA12 tag guard);
@@ -410,6 +628,7 @@ def ensure_schema(db_path: Path) -> None:
         conn.execute(_CREATE_TABLE)
         _migrate_schema(conn)
         _ensure_activity_log(conn)
+        _ensure_contact_log(conn)
 
 
 def upsert_company(
@@ -1237,3 +1456,359 @@ def print_fill_rates(db_path: Path, label: str = "") -> dict[str, tuple[int, int
         print(f"    {field:12s}: {filled:4d}/{tot} ({pct:5.1f}%) [{bar}]")
     print()
     return rates
+
+
+def import_target_owners(
+    xlsx: Path, db_path: Path, dry_run: bool = False
+) -> dict[str, int]:
+    """Phase 2 target master -> company_records.target_owner (Roman 11.12, master to ALLEX).
+
+    Reads sheet Targets (header row 4: Domain, Who; RD = roman, CS = chris) of a COPY of the master.
+    Idempotent; a value picked in ALLEX (target_owner_src = a login) is never overwritten, only empty
+    rows and rows the import set before. Returns counts: rows, matched, set, kept, unchanged.
+    """
+    import openpyxl
+
+    who_map = {"RD": "roman", "CS": "chris"}
+    ws = openpyxl.load_workbook(xlsx, read_only=True, data_only=True)["Targets"]
+    rows = list(ws.iter_rows(min_row=4, values_only=True))
+    head = {c: i for i, c in enumerate(rows[0]) if c}
+    wanted = {}
+    for r in rows[1:]:
+        dom, who = r[head["Domain"]], r[head["Who"]]
+        if dom and who_map.get(str(who or "").strip().upper()):
+            wanted[str(dom).strip().lower()] = who_map[str(who).strip().upper()]
+    n = {"rows": len(wanted), "matched": 0, "set": 0, "kept": 0, "unchanged": 0}
+    with get_connection(db_path) as conn:
+        for dom, who in wanted.items():
+            bare = dom[4:] if dom.startswith("www.") else dom
+            for rec in conn.execute(
+                "SELECT domain, target_owner, target_owner_src FROM company_records WHERE LOWER(domain) IN (?, ?)",
+                (bare, "www." + bare),
+            ).fetchall():
+                n["matched"] += 1
+                if rec["target_owner"] == who:
+                    n["unchanged"] += 1
+                elif rec["target_owner"] and rec["target_owner_src"] != "master":
+                    n["kept"] += 1  # picked in ALLEX: ALLEX wins
+                else:
+                    n["set"] += 1
+                    if not dry_run:
+                        conn.execute(
+                            "UPDATE company_records SET target_owner = ?, target_owner_src = 'master' WHERE domain = ?",
+                            (who, rec["domain"]),
+                        )
+                        log_activity(
+                            conn,
+                            rec["domain"],
+                            "master-import",
+                            "target_owner",
+                            rec["target_owner"],
+                            who,
+                        )
+        if dry_run:
+            conn.rollback()
+    return n
+
+
+MASTER_IMPORT_SOURCE = (
+    "master import"  # source of firms the master has and ALLEX lacked
+)
+MASTER_IMPORT_SET = "Master import"  # their review set (a batch of its own, never the default vMaster set)
+
+
+def master_domain(raw: object) -> str:
+    """A master Domain cell as ALLEX stores it: lower case, no scheme, no www., no trailing slash.
+    '' for an empty cell or 'n/a'."""
+    d = str(raw or "").strip().lower()
+    for pre in ("https://", "http://"):
+        if d.startswith(pre):
+            d = d[len(pre) :]
+    d = d.split("/")[0].strip()
+    if d.startswith("www."):
+        d = d[4:]
+    return "" if d in ("", "n/a", "na", "-") or "." not in d else d
+
+
+def _master_no_domain_key(name: str) -> str:
+    """Stable ALLEX domain key for a master row without a domain: 'nodomain-<name slug>'."""
+    import unicodedata
+
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    slug = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
+    return "nodomain-" + (slug or "unnamed")
+
+
+def import_master(xlsx: Path, db_path: Path, dry_run: bool = False) -> dict[str, int]:
+    """Phase 2 target master -> ALLEX (Roman 11.12, Funnel analysis). Reads a COPY of the master.
+
+    Sheet Targets, header row 4. Per master row: Segment, Role, Prio, Stage no., Funnel stage and
+    Approached go into the read-only mirror columns master_*; in_master = 1. Who goes to
+    target_owner unless a login picked an owner in ALLEX (same rule as import_target_owners).
+    Domains are matched without scheme, www. and trailing slash. A master row ALLEX lacks (or one
+    without a domain) becomes a record: source 'master import', review set 'Master import',
+    segment, role and prio from the master; a row without a domain gets the key
+    'nodomain-<name>'. Every other record of a review set gets in_master = 0. Nothing a person set
+    in ALLEX is overwritten. Idempotent: a second run changes nothing.
+
+    Returns counts: rows, matched, created, mirror_changed, owner_set, owner_kept, duplicates, not_in_master
+    (review-set records outside the master), in_master (records flagged after the run).
+    """
+    import hashlib
+    from datetime import datetime
+
+    import openpyxl
+
+    ws = openpyxl.load_workbook(xlsx, read_only=True, data_only=True)["Targets"]
+    sheet = list(ws.iter_rows(min_row=4, values_only=True))
+    head = {str(c).strip(): i for i, c in enumerate(sheet[0]) if c}
+
+    def cell(line: tuple, col: str) -> object:
+        v = line[head[col]] if col in head and head[col] < len(line) else None
+        return v.strip() if isinstance(v, str) else v
+
+    who_map = {"RD": "roman", "CS": "chris"}
+    now = datetime.now().isoformat(timespec="seconds")
+    n = {
+        k: 0
+        for k in (
+            "rows",
+            "matched",
+            "created",
+            "mirror_changed",
+            "owner_set",
+            "owner_kept",
+            "not_in_master",
+            "in_master",
+            "duplicates",
+        )
+    }
+    mirror_cols = (
+        "master_segment",
+        "master_role",
+        "master_prio",
+        "master_stage_no",
+        "master_stage",
+        "master_approached",
+    )
+    with get_connection(db_path) as conn:
+        by_dom = {
+            (r["domain"] or "").lower(): r["domain"]
+            for r in conn.execute("SELECT domain FROM company_records").fetchall()
+        }
+        seen: set[str] = set()
+        for line in sheet[1:]:
+            name = cell(line, "Name")
+            if not any(v not in (None, "") for v in line) or not (
+                name or cell(line, "Domain")
+            ):
+                continue
+            n["rows"] += 1
+            stage_no = cell(line, "Stage no.")
+            try:
+                stage_no = int(stage_no) if stage_no not in (None, "") else None
+            except (TypeError, ValueError):
+                stage_no = None
+            mirror = {
+                "master_segment": cell(line, "Segment") or None,
+                "master_role": cell(line, "Role") or None,
+                "master_prio": cell(line, "Prio") or None,
+                "master_stage_no": stage_no,
+                "master_stage": cell(line, "Funnel stage") or None,
+                "master_approached": cell(line, "Approached") or None,
+            }
+            who = who_map.get(str(cell(line, "Who") or "").upper())
+            dom = master_domain(cell(line, "Domain"))
+            key = dom or _master_no_domain_key(str(name or ""))
+            rec_dom = by_dom.get(key) or by_dom.get("www." + key)
+            if rec_dom and rec_dom.lower() in seen:
+                # the master lists the firm twice: the second row is a record of its own
+                # ('master-dup<No.>-<domain>'), so ALLEX still holds every master row
+                log.warning(
+                    "import_master: %s twice in the master (row %s)",
+                    key,
+                    cell(line, "No."),
+                )
+                n["duplicates"] += 1
+                key = f"master-dup{cell(line, 'No.')}-{key}"
+                rec_dom = by_dom.get(key)
+            if rec_dom:
+                n["matched"] += 1
+            else:
+                n["created"] += 1
+                rec_dom = key
+                prio = mirror["master_prio"]
+                out_reason = cell(line, "Out reason")
+                new = {
+                    "id": hashlib.md5(key.encode()).hexdigest()[:12],
+                    "domain": key,
+                    "full_name": str(name or key),
+                    "profile_id": "master_import",
+                    "source": MASTER_IMPORT_SOURCE,
+                    "ingested_at": now,
+                    "review_set": MASTER_IMPORT_SET,
+                    "city": cell(line, "City") or None,
+                    "klass_segment": mirror["master_segment"],
+                    "klass_role": mirror["master_role"],
+                    "customer": cell(line, "Customer") or None,
+                    "prio_v2": prio,
+                    # reviewed on the master and out there: Out in ALLEX too, so the firm leaves the long list
+                    "review_decision": "out"
+                    if prio == "4 Out" and (stage_no or 0) >= 2
+                    else None,
+                    "out_reason": out_reason if out_reason in OUT_REASONS else None,
+                    "taxo2_set_by": "master",
+                }
+                if not dry_run:
+                    conn.execute(
+                        f"INSERT INTO company_records ({', '.join(new)}) VALUES ({', '.join('?' * len(new))})",
+                        list(new.values()),
+                    )
+                    log_activity(
+                        conn, key, "master-import", "created", None, str(name or key)
+                    )
+                by_dom[key] = key
+            seen.add(rec_dom.lower())
+            cur = conn.execute(
+                "SELECT in_master, target_owner, target_owner_src, "
+                + ", ".join(mirror_cols)
+                + " FROM company_records WHERE domain = ?",
+                (rec_dom,),
+            ).fetchone()
+            upd: dict[str, object] = {}
+            if (
+                cur is None
+                or any(cur[c] != mirror[c] for c in mirror_cols)
+                or cur["in_master"] != 1
+            ):
+                n["mirror_changed"] += 1
+                upd.update(mirror, in_master=1, master_imported_at=now)
+            if who and (cur is None or cur["target_owner"] != who):
+                if (
+                    cur is not None
+                    and cur["target_owner"]
+                    and cur["target_owner_src"] != "master"
+                ):
+                    n["owner_kept"] += 1  # picked in ALLEX: ALLEX wins
+                else:
+                    n["owner_set"] += 1
+                    upd.update(target_owner=who, target_owner_src="master")
+                    if not dry_run:
+                        log_activity(
+                            conn,
+                            rec_dom,
+                            "master-import",
+                            "target_owner",
+                            cur["target_owner"] if cur else None,
+                            who,
+                        )
+            if upd and not dry_run:
+                conn.execute(
+                    f"UPDATE company_records SET {', '.join(k + ' = ?' for k in upd)} WHERE domain = ?",
+                    [*upd.values(), rec_dom],
+                )
+        for r in conn.execute(
+            "SELECT domain, in_master FROM company_records WHERE COALESCE(review_set, '') != '' OR in_master = 1"
+        ).fetchall():
+            if r["domain"].lower() in seen:
+                continue
+            n["not_in_master"] += 1
+            if r["in_master"] != 0 and not dry_run:
+                conn.execute(
+                    "UPDATE company_records SET in_master = 0 WHERE domain = ?",
+                    (r["domain"],),
+                )
+        n["in_master"] = conn.execute(
+            "SELECT COUNT(*) FROM company_records WHERE in_master = 1"
+        ).fetchone()[0]
+        if dry_run:
+            conn.rollback()
+    return n
+
+
+FUNNEL_NOTES_SINCE = "2026-12-11"  # the funnel's one Notes field went live
+
+
+def master_writeback(
+    master_xlsx: Path, db_path: Path
+) -> list[tuple[str, str, object, object]]:
+    """ALLEX -> Phase 2 target master (Roman 11.12, the other half of import_target_owners). Read only.
+
+    For every master row (sheet Targets, header row 4) whose domain is in ALLEX: Funnel stage from the
+    ALLEX decisions (review.funnel_stage plus the contact log: a logged call or mail = at least Letter
+    Sent; Reached = Contact Made, meeting = Initial meeting done, Financials, Hold, Lost; an Out firm =
+    Reviewed with "Out: <reason>" in Notes), Who from target_owner (RD / CS), Notes from the ALLEX Notes
+    field (manual_note). A firm never moves backwards on the master (only Hold, Lost and Out may).
+
+    Returns the diff [(domain, column, old, new)]. Writing it into the master goes through the Office
+    server on a copy (openpyxl would destroy the master's formatting); the live master stays Roman's.
+    """
+    import openpyxl
+
+    from src.pipeline import review as rv
+
+    ws = openpyxl.load_workbook(master_xlsx, read_only=True, data_only=True)["Targets"]
+    sheet = list(ws.iter_rows(min_row=4, values_only=True))
+    head = {str(c).strip(): i for i, c in enumerate(sheet[0]) if c}
+    order = {name: i + 1 for i, name in enumerate(rv.FUNNEL_STAGES)}
+    with get_connection(db_path) as conn:
+        rows = {
+            (r["domain"] or "").lower(): dict(r)
+            for r in conn.execute(
+                "SELECT * FROM company_records WHERE COALESCE(review_set, '') != ''"
+            ).fetchall()
+        }
+        logs = contact_log_by_domain(conn)
+        # Notes go back only when edited in the funnel (Phase 1 notes in manual_note stay in ALLEX)
+        noted = {
+            r[0]
+            for r in conn.execute(
+                "SELECT DISTINCT domain FROM activity_log WHERE field = 'manual_note' AND changed_at >= ?",
+                (FUNNEL_NOTES_SINCE,),
+            )
+        }
+    diff: list[tuple[str, str, object, object]] = []
+    for line in sheet[1:]:
+        dom = line[head["Domain"]]
+        if not dom:
+            continue
+        d = str(dom).strip().lower()
+        r = rows.get(d) or rows.get(d[4:] if d.startswith("www.") else "www." + d)
+        if not r:
+            continue
+        no, name = rv.funnel_stage(r)
+        if logs.get(r["domain"]) and no is not None and no < 4:
+            no, name = 4, rv.FUNNEL_STAGES[3]
+        out = no is None and name == "" and r.get("review_decision") == "out"
+        new: dict[str, object] = {}
+        cur_stage = str(line[head["Funnel stage"]] or "").strip()
+        if out:
+            new["Funnel stage"] = rv.FUNNEL_STAGES[
+                1
+            ]  # Out = Reviewed + Prio 4 Out, as the master counts it
+        elif name in ("Hold", "Lost"):
+            new["Funnel stage"] = name
+        elif no and cur_stage not in ("Hold", "Lost") and order.get(cur_stage, 0) < no:
+            new["Funnel stage"] = name
+        who = {"roman": "RD", "chris": "CS"}.get(r.get("target_owner") or "")
+        if who:
+            new["Who"] = who
+        notes = str(line[head["Notes"]] or "").strip()
+        mine = (r.get("manual_note") or "").strip() if r["domain"] in noted else ""
+        merged = notes
+        if mine and mine not in notes:
+            merged = (
+                mine
+                if notes and notes in mine
+                else " | ".join(x for x in (notes, mine) if x)
+            )
+        if out:
+            tag = "Out: " + (out_reason_group(r.get("out_reason")) or "no reason given")
+            if tag not in merged:
+                merged = " | ".join(x for x in (merged, tag) if x)
+        if merged != notes:
+            new["Notes"] = merged
+        for col, val in new.items():
+            if col in head and (line[head[col]] or "") != (val or ""):
+                diff.append((str(dom), col, line[head[col]], val))
+    return diff

@@ -4,6 +4,45 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.37 — 2026-12-11
+
+ALLEX dashboard v2.1.53. First deploy of the v2.1.35 and v2.1.36 entries below as well. Code only: no data import, no write-back to the master; new columns are added empty on start.
+
+### ALLEX — Funnel analysis (mock R5, Roman 11.12.2026)
+- New rail item **Funnel analysis** (after the fit rules, Phase 2 logins too): stage strip All firms / Long list / Reviewed / Enriched / Actionable, then Letter sent / Contact made / Meeting held / Offer sent (Target 5); one role x segment matrix for the selected stage, each cell the count and "x% of n" of the previous stage, thesis fit 3/4 shading from the taxonomy matrix; owner switch All / Roman / Chris; Out, Hold, Lost, Approached in Phase 1 and the ALLEX firms outside the master as plain figures. Fixed 1040 px block, identical table size on every stage. A cell click opens those firms in the funnel.
+- `db.import_master`: Phase 2 target master (copy) -> mirror columns `in_master`, `master_*` and `target_owner`; master rows ALLEX lacked become records (source `master import`). On the demo copy: 1,755 master rows = 1,741 matched + 13 created + 1 duplicate master row (werth-systems.com twice); 95 review-set firms are not in the master. Counts equal the master's KPI summary (1,755 / 772 / 139 / 23 / 15; Out 873, Hold 4, Lost 18, Phase 1 88).
+
+### ALLEX — Phase 2 funnel screen (the approved mock R2 on live data, Roman 11.12.2026)
+- **Funnel is the landing page** (rail: Funnel, (i) fit rules, Analyze, Map, then Phase I Review). Replaces the rejected four-step Taxonomy build (step tabs, sub-tabs, key legend, "Export to vMaster / all" are gone). Left: batch (review set) dropdown, Longlist / Enriched / Actionable / CRM with the firms waiting in each, firm list (name, codes, decision word). Middle: the website. Right: the stage's panel, decision at the bottom. Phase 2 logins (Chris) see the same funnel and the fit rules.
+- **Longlist**: Category, Segment, Role, Role 2, Customer as one-line code buttons (no key hints), one Notes field, flag row (size, ownership from the website research), thesis and research fit with red flags; Long list / Enrich / Out with the Out reason.
+- **Enriched**: city, region, source, Target owner (Roman / Chris, `target_owner`), flag row (size, ownership, owner age with succession at 60+, contact), staff, revenue, EBITDA band (estimate from revenue or staff x 225 k€ at an assumed 8 % margin, a pick is stored as `ebitda_band`), owner with an Ownership tree (owners and shares, people behind a holding, the part not listed), owner age and Family in strong green, managing director tagged "Is the owner" / "Same family as owner", phone, mail, "Find <name>'s own mail and phone" (stores `contact_research_at` / `_by` for the contact job), address, register, register history (empty until the register pull fills `register_events`), Notes, fit. Suggestion (extract2 rules: known group or PE Out, under 5 staff Out, research fit 1 Out, no owner or a holding Dig deeper, no contact Dig deeper, phone Call, else Mail) outlined, never a decision; Call / Mail (to Actionable), Dig deeper only when the data is not enough, Out with "Group or PE-owned" preselected for a known group or PE owner.
+- **Actionable**: who to reach (managing director, else the owner), phone or mail first, notes; a result (Reached, No answer, Call back, Not interested; Mail sent, Bounced) writes a `contact_log` row and the outreach status and moves the firm to CRM; By Roman / Chris; Undo deletes the row and restores the status.
+- **CRM**: per batch, grouped by status; the log (2025 letters, follow-ups, comment, every logged call or mail), Log a call or mail, next step and date (`next_step`, `next_step_at`), next-step-of-the-chain / Hold / Lost buttons (log row + status).
+- **Roman's review 11.12 (15:4x)**: Longlist head has one fixed height (picks always start at the same y), no Phase I / MTI line, the 2025 letter only as an "Approached" flag. Enriched facts edit inline like a CRM (Staff, Revenue in M€ and year, Owner and share, Owner age, Managing director, Phone, Mail, Address; click, Enter or blur saves, Escape cancels; validated: numbers, age 18 to 100, share 0 to 100); a fact set by hand is marked "by hand" and recorded in `field_edits` (who, when) so the register pull keeps it; new column `revenue_year`. Register addresses display in title case with umlauts (Marienhuette -> Marienhütte, KOENIGS WUSTERHAUSEN -> Königs Wusterhausen; Neue, Feuerweg, Michael stay); stored values unchanged.
+- **Website pane works like a browser**: every site loads through the server proxy (also sites that refuse framing), links within the site load in the pane, a back arrow and the current path sit in the site bar, Open follows the page, other sites and forms open in a new tab; no page picker.
+- **Storage**: table `contact_log` (id, domain, at, by, channel, result, note), POST `/api/contact-log`, DELETE `/api/contact-log/<id>` (undo of the newest row); columns `next_step`, `next_step_at`, `contact_research_at`, `contact_research_by`, `target_owner`, `target_owner_src`, `ebitda_band`; `manual_note` is the one Notes field (prefilled with the master Notes); `outreach_status` validated (2025 chain plus noanswer, callback, mailsent, bounced). Phase 2 logins may write these funnel fields and the log, not the Phase I letter fields.
+- **Master link**: `db.import_target_owners` (master Who RD / CS into `target_owner`, idempotent, never over an ALLEX pick); `db.master_writeback` (read-only diff of Funnel stage, Who, Notes for the Office-server write into the master).
+
+## v2.1.35 — 2026-12-11 (shipped with v2.1.37)
+
+### ALLEX — Out reasons and site pages in the Taxonomy view (ALLEX dashboard v2.1.51)
+- **Out reasons: 6 instead of 20** (Roman 11.12.2026): Too small (under 5 staff), Group or PE-owned, Wrong business (not medtech, pharma, lab), Wrong customer (B2C, dental, vet), Abroad, No website or duplicate. Segment, role and customer already say what a firm does; the reason only says why it is out. The 20 older reasons stay stored as they are (no data change) and count as their group in the dropdown, the review and vMaster exports and the hard-reason prio rule; a pick or a PATCH with an older reason stores the group. Hard reasons (4 Out from the reason alone, for imported rows without an Out decision): the older hard values plus Group or PE-owned, Wrong customer and Abroad; "Operator" now falls under Wrong business, which is not hard (a pick in the view always sets Out, so nothing changes there).
+- **Pages of a site**: the website bar gets "Pages (n)", the site's own pages from its homepage (Impressum, contact, about / team, services first; files, other sites, shop and account links left out). About a third of the sites block embedding and show as a static copy without scripts, where hamburger and dropdown menus never open, so subpages were out of reach; a pick loads the page in the frame (static copy or live site) and "Neu öffnen" follows it. Links a browser would read differently from the server (backslash, user info such as `evil.com\@firm.de`) are refused in the list and in the static copy's own links.
+
+---
+
+## v2.1.36 — 2026-12-11 (shipped with v2.1.37)
+
+### ALLEX — Actionable step in the Taxonomy view (ALLEX dashboard v2.1.52)
+- **One funnel, one screen** (Roman 11.12.2026): a funnel bar over the website shows every stage of the master with the firms at that stage (Long list, Reviewed, Actionable, Letter, follow-ups, Contact, Meeting, Financials, Offer, LOI, Deal; then Out, Hold, Lost). Long list opens the Review step, Reviewed opens the new Actionable step (`a` switches); contact data and outreach will open from their stages. The left list keeps its width in every step.
+- **Actionable step**: the firms kept with Enrich and not yet approached (firms with a 2025 letter wait in the bar for the outreach step). List: Firm, Staff, Owner age, Next (your decision, or the suggestion dashed); click a header to sort; own filters (segment, thesis fit, research fit, staff size, owner age, owner type, suggestion, step). Right panel: a suggested next step with its reasons (Out for PE, group, under 5 staff or research fit 1; Dig deeper for an unknown owner, a company owner, or research fit 2 / 3+ red flags; Call for an owner 60+ with a phone; else Mail), then Staff, Revenue, Owner, Owner age (green at 60+) and type (Family green, Holding, PE), Contact (GF, phone from the register or the website, mail), Fit (thesis, research, red flags). One decision per firm: Call `c`, Mail `m` (both = stage Actionable plus the channel), Dig deeper `d` (stays Reviewed; type what to find, Enter; no paid lookup), Out `o` (Prio 4 Out with a reason). `r` opens the website research with red flags and quotes, all owners, people behind a holding, annual accounts and register purpose. Chris sees and uses it too.
+- **Register sidecar**: `/data/review_register.json` from the enrichment session is read like `review_research.json`; financials show only for firms whose owner check is `interesting`.
+- **Stage Reviewed**: the funnel follows the master's 13 stages; any review outcome means Reviewed; Actionable is set by hand only (no longer derived from Prio 1/2 + owner + 5 staff).
+- **vMaster export**: an Out firm exports as stage Reviewed with Prio 4 Out (the master's convention; its KPI rows drop Prio 4 Out); new columns Staff, Revenue (M EUR), Owner, Channel, Next step (appended).
+- `merge_fly_db.py` carries the Actionable step when Fly's `act_set_at` is newer.
+
+---
+
 ## v2.1.34 — 2026-12-10
 
 ### ALLEX — Phase 2-only logins (ALLEX dashboard v2.1.50)
@@ -79,6 +118,20 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
   filter — a non-admin saw ALL founders' loose fundraising/investor tasks
   (Strada, escrow, FDD). Now a non-admin sees a standalone task only if they
   created it or own it. Applied to `/api/state` + `/api/export`.
+- Follow-up deploy 23.07 (Fly v119): quick-add and the task drawer hide done or past-deadline deliverables (c953ee2).
+
+### Not live: Cockpit WS4a, per-task model tier (on dev only)
+Committed on dev under this version number on 22.07. Migration 16 reached the live DB (`tasks.model` exists on Fly, checked 10.12.2026), but the code is not in the live image: live is built from the prod branch, which never had it.
+- **`model` field on tasks** (sonnet/haiku/opus/fable, DEFAULT sonnet): the
+  runner reads `task.model` and spawns the executing subagent on that tier.
+  `sonnet` = default/mechanical; `haiku` = bulk fan-out; `opus`/`fable` =
+  deal-judgment (analysis/negotiation/legal/investor-grade).
+- Server validates on enqueue (422 on unknown tier); queue endpoint returns
+  `model` field per task; migration 16 (additive ALTER TABLE ADD COLUMN).
+- Plugin: `cockpit_client.py add --model <tier>` argument; loop.md + run.md
+  updated with model-aware execution routing (plugin v0.7.0 — distribution
+  pending per convention).
+- SPEC-agentic-workflow.md §3a updated; cockpit CLAUDE.md schema docs updated.
 
 ---
 
@@ -100,6 +153,31 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
   (new runner lanes); `PATCH /api/admin/user/{uid}` supports name/initials.
 - Data (post-deploy): `team` user → Anton (AN); team perms +`week` +`agents`;
   agent user `ac-agent` (represents `team`) for Anton's runner lane.
+- Deployed from `prod/team-login-2026-07-15` (a4c4e1d) — dev's un-signed-off
+  calendar module stays out of prod.
+
+---
+
+## v2.1.27 + team-login — 2026-07-15 (config-only cherry-pick deploy)
+
+Deployed from `prod/team-login-2026-07-15` (= v109 commit 36b19cc + cherry-pick
+b8d1a4f) — NOT a dev merge; all post-07-08 dev work (calendar module, dealroom
+v2, boardroom ACT1) remains unshipped pending sign-off.
+
+### Suite (Caddy)
+- **`team` basic-auth user** (`AUTH_TEAM_HASH` Fly secret) — third suite login
+  for team@repuro.de. Cockpit principal `team` via teams layer: workstreams rw
+  (M&A + Standalone only; Holding workstreams assigned to `md` = hidden),
+  overview/timeline ro, allex rw, dealroom ro. New space `s-3 Standalone`.
+- **Security**: `/allex/` + `/deals/` reverse_proxy now overwrite
+  `X-Remote-User` (client-set header could impersonate an owner once a backend
+  trusts it — dealroom v2 owner-gating). `team` is 403'd from `/investor/` at
+  the proxy (boardroom serves the admin draft view to any non-investor
+  identity — needs a proper fix before a 4th login).
+- Incident note: first attempt deployed from master (v2.1.24) and transiently
+  rolled back the investor-room week lifecycle for ~25 min (00:30 CET);
+  repaired by the cherry-pick deploy above. Root cause: prod had been deployed
+  from dev on 07-08 (v107–v109) without merging master — master is stale.
 
 ---
 
@@ -133,7 +211,7 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
   frozen edits injected as `__FROZEN_EDITS` — published pages make no live
   API calls. Schema v3 migration; 33 new tests.
 - Weekly content 07 Jul 2026 (Fox/Mantis DD status, Mouse LOI, decisions).
-- Volume check before this deploy: `/data/investor.db` live with data
+- Volume check before this deploy: investor.db live with data
   (WAL-persisted inline edits), served by prod, litestream-replicated since
   v2.1.22 — investor mode needed no infra change, code ships with the image.
 
@@ -241,7 +319,7 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 - dealroom_sync never drops cockpit-owned mirror rows; prod deps pinned (~=).
 
 ### Suite — backup hardening
-- litestream replicates investor.db; entrypoint restores missing DBs from S3
+- litestream replicates the investor DB; entrypoint restores missing DBs from S3
   before replication starts (fresh volume can no longer overwrite backups
   with empty DBs).
 
@@ -376,7 +454,7 @@ injection works on both 2.10 and 2.11. The `caddy:2.10-alpine` pin stays
 ## v2.1.11 — 2026-06-17
 
 ### Infrastructure — Deploy consolidation
-- **Per-module Dockerfiles/fly.tomls removed** — `cockpit/Dockerfile`, `cockpit/fly.toml`, `lead-pipeline/Dockerfile`, `lead-pipeline/fly.toml` deleted; `suite/` is now the single deploy artefact
+- **Per-module Dockerfiles/fly.tomls removed** — per-module Dockerfiles and fly.tomls (cockpit, lead-pipeline) deleted; `suite/` is now the single deploy artefact
 - **MODULES.md** — module registry added to `suite/` documenting ports, routes, DB paths, and adding-a-module convention
 - **Suite landing page** — `suite/static/index.html` replaced with `Repuro Suite.html` (renamed)
 - **lead-pipeline/ai/CHANGELOG.md removed** — changelog consolidated into `suite/CHANGELOG.md`

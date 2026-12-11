@@ -252,6 +252,22 @@ def _extract_impressum_owner(text: str) -> Optional[str]:
     return None
 
 
+# The one OpenRegister client (src/pipeline/openregister_client.py). When set, the autocomplete and
+# owners calls below go through its cache, credit cap and dry run instead of plain httpx.
+_OR_CLIENT = None
+
+
+def set_openregister_client(client: "object | None") -> None:
+    """Route this module's OpenRegister calls through ``client`` (None = plain httpx, uncached)."""
+    global _OR_CLIENT
+    _OR_CLIENT = client
+
+
+def _or_dry_run() -> bool:
+    """True while a dry-run client is active: skip the (free but slow) imprint fetches too."""
+    return bool(getattr(_OR_CLIENT, "dry_run", False))
+
+
 def _openregister_headers() -> dict:
     return {"Authorization": f"Bearer {settings.OPENREGISTER_API_KEY}"}
 
@@ -293,18 +309,26 @@ def _openregister_autocomplete(
     """
     url = f"{settings.OPENREGISTER_BASE_URL}/v1/autocomplete/company"
     try:
-        resp = httpx.get(
-            url,
-            params={"query": full_name},
-            headers=_openregister_headers(),
-            timeout=10,
-        )
-        if resp.status_code != 200:
-            logger.warning(
-                "OpenRegister autocomplete HTTP %d for %r", resp.status_code, full_name
+        if _OR_CLIENT is not None:  # cached, capped, dry-run aware (register_job)
+            data = _OR_CLIENT.autocomplete(full_name)
+            if data is None:
+                return None
+            results = data.get("results", [])
+        else:
+            resp = httpx.get(
+                url,
+                params={"query": full_name},
+                headers=_openregister_headers(),
+                timeout=10,
             )
-            return None
-        results = resp.json().get("results", [])
+            if resp.status_code != 200:
+                logger.warning(
+                    "OpenRegister autocomplete HTTP %d for %r",
+                    resp.status_code,
+                    full_name,
+                )
+                return None
+            results = resp.json().get("results", [])
         if not results:
             return None
 
@@ -356,6 +380,9 @@ def _openregister_owners(company_id: str) -> Optional[list[dict]]:
     Returns list of owner dicts or None on error.
     """
     url = f"{settings.OPENREGISTER_BASE_URL}/v1/company/{company_id}/owners"
+    if _OR_CLIENT is not None:  # cached, capped, dry-run aware (register_job)
+        data = _OR_CLIENT.owners(company_id)
+        return None if data is None else data.get("owners", [])
     try:
         resp = httpx.get(
             url,
@@ -658,7 +685,7 @@ def _autocomplete_waterfall(
             scraped = kb.get_scraped_text(domain)
             if scraped:
                 text_sources.append(scraped)
-        impressum = fetch_impressum_text(domain)
+        impressum = None if _or_dry_run() else fetch_impressum_text(domain)
         if impressum:
             text_sources.append(impressum)
         for src_text in text_sources:
@@ -742,7 +769,7 @@ def _enrich_ownership_openregister(
         """Try extracting owner from impressum page (0 API credits)."""
         for text in [
             kb.get_scraped_text(domain) if kb else None,
-            fetch_impressum_text(domain),
+            None if _or_dry_run() else fetch_impressum_text(domain),
         ]:
             if not text:
                 continue
@@ -808,6 +835,7 @@ def _enrich_ownership_openregister(
         if ubo and ubo.get("gesellschafter_name"):
             ubo["gesellschafter_share_pct"] = result.get("gesellschafter_share_pct")
             ubo["source"] = "openregister_ubo"
+            ubo["company_id"] = company_id  # the firm's own id (financials, HRB), not the holding's
             ubo["all_gesellschafter"] = result.get("all_gesellschafter")
             logger.info(
                 "UBO resolved: %s -> %s (via %s)",

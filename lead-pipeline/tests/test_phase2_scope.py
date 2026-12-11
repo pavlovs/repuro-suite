@@ -129,8 +129,10 @@ def test_data_and_page_for_chris(server: str) -> None:
         ("GET", "/api/site-mode?domain=phase1only.de", None),
         ("PATCH", "/api/batch", {"domains": ["www.phase2.de"], "updates": {"prio": "Prio 1"}}),
         ("PATCH", "/api/company/phase1only.de", {"klass_role": "OEM"}),
-        ("PATCH", "/api/company/www.phase2.de", {"gf_email": "x@y.de"}),
-        ("PATCH", "/api/company/www.phase2.de", {"klass_role": "OEM", "outreach_status": "sent"}),
+        ("PATCH", "/api/company/www.phase2.de", {"anrede": "Frau"}),  # letter fields stay Phase 1 (gf_* are funnel facts since 11.12)
+        # the funnel (11.12) lets a Phase 2 login write outreach_status; letter fields stay Phase 1
+        ("PATCH", "/api/company/www.phase2.de", {"klass_role": "OEM", "compliment_draft": "x"}),
+        ("POST", "/api/contact-log", {"domain": "phase1only.de", "channel": "Call", "result": "Reached"}),
         ("POST", "/api/batch-send", {"batch": "BA5"}),
         ("POST", "/api/ingest-domain", {"domain": "evil.de"}),
         ("POST", "/api/compliment/www.phase2.de", {}),
@@ -173,7 +175,7 @@ def test_phase2_fields_cover_taxonomy_view(db: Path) -> None:
         return s[st: next((x for x in order if x > st), len(s))]
 
     seen: set[str] = set()
-    todo = [n for n in defs if re.match(r"(renderP2|p2|t2|P2|_p2|_t2)", n)]
+    todo = [n for n in defs if re.match(r"(renderP2|p2|t2|P2|_p2|_t2|renderFunnelAnalysis|fa[A-Z])", n)]
     while todo:
         n = todo.pop()
         if n in seen:

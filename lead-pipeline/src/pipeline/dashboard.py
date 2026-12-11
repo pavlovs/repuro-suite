@@ -35,7 +35,7 @@ _USE_V2: bool = False
 _USE_V1: bool = False
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.50"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.53"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -58,6 +58,8 @@ _WRITEBACK_FIELDS = frozenset(
         "followup2_at",
         "followup_comment",
         "gf_email",
+        # Roman 11.12: Phase 2 Contact step (the GF / owner's phone for a call)
+        "gf_phone",
         "compliment_draft",
         "compliment_2",
         # M17: approval gate + letter fields
@@ -113,6 +115,22 @@ _WRITEBACK_FIELDS = frozenset(
         "prio_v2",
         # Roman 10.12: Category (MTI / Hygiene / Other) picked in review, checked in taxonomy_v2
         "category",
+        # Roman 11.12: Actionable step (call / mail / deeper + note); act_set_by / act_set_at are server-set
+        "act_decision",
+        "act_note",
+        # Roman 11.12: Phase 2 funnel screen. CRM next step and date; the contact research request
+        # (contact_research_by is server-set together with it)
+        "next_step",
+        "next_step_at",
+        "contact_research_at",
+        "target_owner",
+        "ebitda_band",
+        # Enriched facts edited by hand (Roman 11.12); field_edits is server-set
+        "ma_count",
+        "revenue_tsd_eur",
+        "revenue_year",
+        "gesellschafter_share_pct",
+        "gesellschafter_age",
     }
 )
 
@@ -148,6 +166,16 @@ def _check_taxo_value(updates: dict) -> Optional[str]:
             return f"{fld} must be one of {', '.join(allowed)} or empty (got {v!r})"
         cand = v.strip().upper() if fld == "klass_taxo" else v.strip()
         match = next((a for a in allowed if a.lower() == cand.lower()), None)
+        if match is None and fld == "out_reason":
+            # an older detailed reason (stale page, import): stored as its group
+            match = next(
+                (
+                    g
+                    for old, g in pipeline_db.OUT_REASON_GROUP.items()
+                    if old.lower() == cand.lower()
+                ),
+                None,
+            )
         if match is None:
             return f"{fld} must be one of {', '.join(allowed)} or empty (got {v!r})"
         updates[fld] = match
@@ -418,8 +446,11 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
             for k, v in d.items():
                 if v is not None and not isinstance(v, (str, int, float, bool)):
                     d[k] = str(v)
-            # Raw website text stays in the DB for the pipeline stages; the dashboard only shows an excerpt
+            # Raw website text stays in the DB for the pipeline stages; the dashboard only shows an excerpt.
+            # Review-set firms get the first phone number of the full text (Roman 11.12: Actionable needs it)
             if d.get("scraped_text"):
+                if d.get("review_set"):
+                    d["site_phone"] = site_phone(d["scraped_text"])
                 d["scraped_text"] = d["scraped_text"][
                     : settings.DASHBOARD_SCRAPED_EXCERPT_CHARS
                 ]
@@ -603,8 +634,19 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
     except Exception:
         pass
 
+    # Roman 11.12: Phase 2 funnel contact log (Actionable results, CRM entries), by domain
+    try:
+        with get_connection(db_path) as conn3:
+            contact_log = pipeline_db.contact_log_by_domain(conn3)
+            register_events = pipeline_db.register_events_by_domain(conn3)
+    except sqlite3.Error as exc:
+        logger.warning("contact_log / register_events read failed: %s", exc)
+        contact_log, register_events = {}, {}
+
     return {
         "records": records,
+        "contact_log": contact_log,
+        "register_events": register_events,
         "funnel": funnel,
         "klass_counts": klass_counts,
         "d_reasons": d_reasons,
@@ -618,6 +660,8 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
         "last_edited_domain": last_edited_domain,
         # M41: research.db evidence for review-set records (read-only; {} when research.db is absent)
         "review_research": _review_research(records),
+        # Roman 11.12: register sidecar (owners, people behind a holding, financials) for review-set firms
+        "review_register": _review_register(records),
     }
 
 
@@ -635,23 +679,257 @@ _PHASE1_USERS_DEFAULT = "roman,team"
 # other Phase 1 stamps stay on the server.
 PHASE2_FIELDS: frozenset[str] = frozenset(
     {
-        "briefaktion", "category", "city", "customer", "domain", "followup1_at", "followup2_at",
-        "full_name", "gesellschafter_name", "gf_email", "gf_name", "gf_phone", "klass", "klass_mti",
-        "klass_oem", "klass_role",
-        "klass_role2", "klass_segment", "klass_taxo", "ma_count", "mti_sector", "out_reason",
-        "outreach_sent_at", "outreach_status", "owner_name", "prio", "prio_taxo", "prio_v2",
-        "prio_v2_hand", "review_comment", "review_decision", "review_set", "role_quote",
-        "scraped_text", "segment_quote", "source", "taxo2_set_at", "taxo2_set_by", "taxo_cell", "taxo_flags",
-        "taxo_set_by", "taxo_staff", "taxo_updated_at",
+        "briefaktion",
+        "category",
+        "city",
+        "customer",
+        "domain",
+        "followup1_at",
+        "followup2_at",
+        "full_name",
+        "gesellschafter_name",
+        "gf_email",
+        "gf_name",
+        "gf_phone",
+        "klass",
+        "klass_mti",
+        "klass_oem",
+        "klass_role",
+        "klass_role2",
+        "klass_segment",
+        "klass_taxo",
+        "ma_count",
+        "mti_sector",
+        "out_reason",
+        "outreach_sent_at",
+        "outreach_status",
+        "owner_name",
+        "prio",
+        "prio_taxo",
+        "prio_v2",
+        "prio_v2_hand",
+        "review_comment",
+        "review_decision",
+        "review_set",
+        "role_quote",
+        "scraped_text",
+        "segment_quote",
+        "source",
+        "taxo2_set_at",
+        "taxo2_set_by",
+        "taxo_cell",
+        "taxo_flags",
+        "taxo_set_by",
+        "taxo_staff",
+        "taxo_updated_at",
+        # Actionable panel (Roman 11.12): the decision, register owners and size
+        "act_decision",
+        "act_note",
+        "act_set_at",
+        "act_set_by",
+        "all_gesellschafter",
+        "enriched_at",
+        "gesellschafter_age",
+        "gesellschafter_share_pct",
+        "hrb_number",
+        "is_pe_backed",
+        "is_subsidiary",
+        "ownership_reason",
+        "parent_owners",
+        "rechtsform",
+        "revenue_tsd_eur",
+        "site_phone",
+        # Contact and Outreach steps (Roman 11.12): the Phase 1 contact and outreach fields
+        "anrede",
+        "followup_comment",
+        # Funnel screen (Roman 11.12): one Notes field per firm, CRM 2025 comment, next step,
+        # contact research request and what the register job stored
+        "manual_note",
+        "outreach_comment",
+        "next_step",
+        "next_step_at",
+        "contact_research_at",
+        "contact_research_by",
+        "revenue_fy",
+        "contact_name",
+        "contact_role",
+        "owner_email",
+        "owner_phone",
+        # Enriched panel (Roman 11.12): target owner, EBITDA band, address, region; record id (log rows)
+        "target_owner",
+        "ebitda_band",
+        "street",
+        "plz_ort",
+        "region",
+        "id",
+        "revenue_year",
+        "field_edits",
+        # Funnel analysis (Roman 11.12): the master mirror (db.import_master), read only
+        "in_master",
+        "master_segment",
+        "master_role",
+        "master_prio",
+        "master_stage_no",
+        "master_stage",
+        "master_approached",
     }
 )
-# Keys a Phase 2 login may PATCH (the Taxonomy view's saves and undo)
+# Contact and CRM fields a later Phase 2 step will write (the Phase 1 contact and outreach columns).
+# NOT in PHASE2_PATCH_KEYS: Chris's write access to them is Roman's call when the step is wired
+# (test_phase2_scope keeps them refused for a Phase 2 login until then).
+PHASE2_CRM_FIELDS: frozenset[str] = frozenset(
+    {
+        "owner_name",
+        "anrede",
+        "gf_phone",
+        "gf_email",
+        "outreach_sent_at",
+        "outreach_status",
+        "followup1_at",
+        "followup2_at",
+        "followup_comment",
+    }
+)
+# Funnel screen fields (Roman 11.12): Notes, CRM status buttons and follow-up dates, next step, the
+# contact research request. A Phase 2 login works the whole funnel, so it may write these too.
+PHASE2_FUNNEL_FIELDS: frozenset[str] = frozenset(
+    {
+        "manual_note",
+        "outreach_status",
+        "followup1_at",
+        "followup2_at",
+        "next_step",
+        "next_step_at",
+        "contact_research_at",
+        "target_owner",
+        "ebitda_band",
+    }
+) | frozenset(pipeline_db.FACT_FIELDS)  # Enriched facts edited inline (Roman 11.12)
+# Keys a Phase 2 login may PATCH (the funnel's saves and undo)
 PHASE2_PATCH_KEYS: frozenset[str] = (
     pipeline_db.TAXO_REVIEW_FIELDS
     | taxonomy_v2.TAXO2_FIELDS
     | taxonomy_v2.EXTRA_FIELDS
+    | taxonomy_v2.ACT_FIELDS
+    | PHASE2_FUNNEL_FIELDS
     | frozenset({"restore_taxo_set_by", "restore_taxo2_set_by", "restore_prio_v2_hand"})
 )
+
+
+def _fit_rules() -> dict:
+    """The thesis-fit rules as stored (profiles/taxonomy_v2.json) for the funnel's fit rules screen."""
+    c = taxonomy_v2.config()
+    return {
+        k: c.get(k)
+        for k in (
+            "version",
+            "matrix",
+            "platform_min_staff",
+            "one_axis_missing_prio",
+            "soft_flags",
+            "soft_flags_without_segment_evidence",
+            "hard_out_reasons",
+        )
+    }
+
+
+_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _check_funnel_value(updates: dict, actor: str) -> Optional[str]:
+    """Validate and normalise the funnel fields in place; None when fine, else the error.
+
+    outreach_status: a db.OUTREACH_STATUSES value or empty (NULL). next_step_at / follow-up dates:
+    YYYY-MM-DD or empty. Notes and next step: text. contact_research_at: any truthy value asks for
+    the research (server stamps now and the login into contact_research_at / _by), empty clears both.
+    """
+    if "outreach_status" in updates:
+        v = updates["outreach_status"]
+        v = v.strip() if isinstance(v, str) else v
+        if v in (None, ""):
+            updates["outreach_status"] = None
+        elif v not in pipeline_db.OUTREACH_STATUSES:
+            return f"outreach_status must be one of {', '.join(pipeline_db.OUTREACH_STATUSES)} or empty"
+        else:
+            updates["outreach_status"] = v
+    for f in ("next_step_at", "followup1_at", "followup2_at"):
+        if f in updates:
+            v = updates[f]
+            if v in (None, ""):
+                updates[f] = None
+            elif not isinstance(v, str) or not _ISO_DATE_RE.match(v.strip()[:10]):
+                return f"{f} must be a date YYYY-MM-DD or empty"
+            elif f == "next_step_at":
+                updates[f] = v.strip()[:10]
+    for f in ("next_step", "manual_note"):
+        if f in updates:
+            v = updates[f]
+            if v is not None and not isinstance(v, str):
+                return f"{f} must be text"
+            if v is not None and len(v) > 5000:
+                return f"{f} is too long"
+            updates[f] = (v or "").strip() or None
+    if "target_owner" in updates:
+        v = updates["target_owner"]
+        v = v.strip().lower() if isinstance(v, str) else v
+        if v in (None, ""):
+            updates["target_owner"] = None
+        elif v not in pipeline_db.TARGET_OWNERS:
+            return f"target_owner must be one of {', '.join(pipeline_db.TARGET_OWNERS)} or empty"
+        else:
+            updates["target_owner"] = v
+        updates["target_owner_src"] = (
+            actor  # picked in ALLEX: the master import never overwrites it
+        )
+    if "ebitda_band" in updates:
+        v = updates["ebitda_band"]
+        if v in (None, "", "Not set"):
+            updates["ebitda_band"] = None
+        elif v not in pipeline_db.EBITDA_BANDS:
+            return f"ebitda_band must be one of {', '.join(pipeline_db.EBITDA_BANDS)} or empty"
+    nums = {
+        "ma_count": (0, 100000, int),
+        "revenue_tsd_eur": (0, 10_000_000, float),
+        "revenue_year": (1990, 2100, int),
+        "gesellschafter_share_pct": (0, 100, float),
+        "gesellschafter_age": (18, 100, int),
+    }
+    for f, (lo, hi, typ) in nums.items():
+        if f in updates:
+            v = updates[f]
+            if v in (None, ""):
+                updates[f] = None
+                continue
+            try:
+                n = float(str(v).replace(",", "."))
+            except ValueError:
+                return f"{f} must be a number"
+            if not lo <= n <= hi:
+                return f"{f} must be between {lo} and {hi}"
+            updates[f] = int(round(n)) if typ is int else n
+    for f in (
+        "gesellschafter_name",
+        "gf_name",
+        "gf_phone",
+        "gf_email",
+        "street",
+        "plz_ort",
+    ):
+        if f in updates:
+            v = updates[f]
+            if v is not None and (not isinstance(v, str) or len(v) > 300):
+                return f"{f} must be text"
+            updates[f] = (v or "").strip() or None
+    if "contact_research_at" in updates:
+        if updates["contact_research_at"]:
+            updates["contact_research_at"] = datetime.now(timezone.utc).strftime(
+                "%Y-%m-%dT%H:%M:%S"
+            )
+            updates["contact_research_by"] = actor
+        else:
+            updates["contact_research_at"] = None
+            updates["contact_research_by"] = None
+    return None
 
 
 def _phase1_users() -> frozenset[str]:
@@ -693,7 +971,46 @@ def _phase2_payload(data: dict) -> dict:
         "review_research": {
             d: v for d, v in (data.get("review_research") or {}).items() if d in doms
         },
+        "review_register": {
+            d: v for d, v in (data.get("review_register") or {}).items() if d in doms
+        },
+        "contact_log": {
+            d: v for d, v in (data.get("contact_log") or {}).items() if d in doms
+        },
+        "register_events": {
+            d: v for d, v in (data.get("register_events") or {}).items() if d in doms
+        },
     }
+
+
+_SITE_PHONE_RE = None
+
+
+def site_phone(text: Optional[str]) -> Optional[str]:
+    """First phone number after a Telefon / Tel. / Fon / Phone label in website text, or None."""
+    import re
+
+    global _SITE_PHONE_RE
+    if _SITE_PHONE_RE is None:
+        _SITE_PHONE_RE = re.compile(
+            r"(?:Telefon|Tel\.?|Fon|Phone)\s*[:.]?\s*((?:\+|00)?\d[\d /().\-]{5,}\d)",
+            re.I,
+        )
+    m = _SITE_PHONE_RE.search(text or "")
+    if not m or len(re.sub(r"\D", "", m.group(1))) < 6:
+        return None
+    return " ".join(m.group(1).split())[:40]
+
+
+def _review_register(records: list[dict]) -> dict:
+    from src.pipeline.review import load_review_register
+
+    doms = [r["domain"] for r in records if r.get("review_set") and r.get("domain")]
+    try:
+        return load_review_register(doms) if doms else {}
+    except Exception as exc:  # a read-only extra; never break the dashboard
+        logger.warning("review register lookup failed: %s", exc)
+        return {}
 
 
 def _review_research(records: list[dict]) -> dict:
@@ -845,9 +1162,9 @@ def _build_html(
     version_str = f"[DEV] {DASHBOARD_VERSION}" if _USE_DEV else DASHBOARD_VERSION
     badge_text = f"{'LIVE' if serve_mode else 'STATIC'} · {version_str}"
 
-    release_notes_json = json.dumps(_parse_latest_changelog(), ensure_ascii=False).replace(
-        "<", "\\u003c"
-    )
+    release_notes_json = json.dumps(
+        _parse_latest_changelog(), ensure_ascii=False
+    ).replace("<", "\\u003c")
 
     # BASE_PATH is injected by supervisord (e.g. "/allex"). Caddy strips the
     # prefix before proxying, so the browser must include it in every API call.
@@ -860,9 +1177,14 @@ def _build_html(
             json.dumps(list(pipeline_db.OUT_REASONS), ensure_ascii=False),
         )
         .replace(
+            "__OUT_REASON_GROUP_JSON__",
+            json.dumps(pipeline_db.OUT_REASON_GROUP, ensure_ascii=False),
+        )
+        .replace(
             "__TAXO2_JSON__",
             json.dumps(taxonomy_v2.client_config(), ensure_ascii=False),
         )
+        .replace("__FIT_RULES_JSON__", json.dumps(_fit_rules(), ensure_ascii=False))
         .replace("__SERVE_MODE_JS__", "true" if serve_mode else "false")
         .replace("__LIVE_BADGE__", badge_text)
         .replace("__DATE_STR__", date.today().isoformat())
@@ -1058,10 +1380,91 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         else:
             self._json_error(404, "Not found")
 
+    def do_DELETE(self) -> None:
+        """DELETE /api/contact-log/<id> {restore: {outreach_status, followup1_at, followup2_at}}: undo
+        of the newest log row of a firm (the funnel's Undo after a logged result)."""
+        if not self._check_auth():
+            return
+        parts = urlparse(self.path).path.strip("/").split("/")
+        if not (
+            len(parts) == 3
+            and parts[:2] == ["api", "contact-log"]
+            and parts[2].isdigit()
+        ):
+            self._json_error(404, "Not found")
+            return
+        try:
+            payload = self._read_body()
+        except (json.JSONDecodeError, ValueError):
+            self._json_error(400, "Invalid JSON body")
+            return
+        if payload is None:
+            return
+        restore = payload.get("restore") if isinstance(payload, dict) else None
+        restore = {
+            k: v
+            for k, v in (restore if isinstance(restore, dict) else {}).items()
+            if k in ("outreach_status", "followup1_at", "followup2_at")
+        }
+        actor = self._actor(parse_qs(urlparse(self.path).query).get("actor", [None])[0])
+        err = _check_funnel_value(restore, actor)
+        if err:
+            self._json_error(400, err)
+            return
+        row_id = int(parts[2])
+        try:
+            with get_connection(self.__class__._db_path) as conn:
+                row = conn.execute(
+                    "SELECT domain FROM contact_log WHERE id = ?", (row_id,)
+                ).fetchone()
+                if row is None:
+                    self._json_error(404, "log entry not found")
+                    return
+                domain = row["domain"]
+                if self._scope() == "phase2" and not self._in_review_set(
+                    domain, exact=True
+                ):
+                    self._json_error(403, "Phase 2 view: only firms in a review set")
+                    return
+                newest = conn.execute(
+                    "SELECT id FROM contact_log WHERE domain = ? ORDER BY at DESC, id DESC LIMIT 1",
+                    (domain,),
+                ).fetchone()
+                if newest["id"] != row_id:
+                    self._json_error(
+                        409, "only the newest entry of a firm can be undone"
+                    )
+                    return
+                conn.execute("DELETE FROM contact_log WHERE id = ?", (row_id,))
+                log_activity(conn, domain, actor, "contact_log", f"#{row_id}", None)
+                for f, v in restore.items():
+                    old = conn.execute(
+                        f"SELECT {f} FROM company_records WHERE domain = ?", (domain,)
+                    ).fetchone()
+                    if old is not None and old[0] != v:
+                        conn.execute(
+                            f"UPDATE company_records SET {f} = ? WHERE domain = ?",
+                            (v, domain),
+                        )
+                        log_activity(conn, domain, actor, f, old[0], v)
+        except sqlite3.Error as exc:
+            logger.warning("contact-log undo failed for #%s: %s", row_id, exc)
+            self._json_error(503, "Database busy, please retry")
+            return
+        body = b'{"ok": true}'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_POST(self) -> None:
         if not self._check_auth():
             return
-        if self._phase2_forbid("this action"):  # every POST is a Phase 1 tool
+        if urlparse(self.path).path.rstrip("/") == "/api/contact-log":
+            self._post_contact_log()  # the funnel's call / mail log: Phase 2 logins too
+            return
+        if self._phase2_forbid("this action"):  # every other POST is a Phase 1 tool
             return
         parsed = urlparse(self.path)
         parts = parsed.path.strip("/").split("/")
@@ -1347,29 +1750,47 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._json_error(403, "site view: firms in a review set only")
             return
         if page_url and path == "/api/site-proxy":
-            fetch = site_frame.fetch_page(known, page_url)
+            # a site that allows framing needs no browser render (fast); one that refuses it does
+            home = site_frame.fetch_site(known)
+            fetch = site_frame.fetch_page(known, page_url, render=home.mode != "direct")
         else:
             fetch = site_frame.fetch_site(known, priority=1 if warm else 0)
+            if path == "/api/site-proxy" and fetch.mode == "direct":
+                # Roman 11.12: every site through the proxy, so a click inside it loads the page in the pane
+                page_url = fetch.url or f"https://{known}/"
+                if (
+                    fetch.html
+                ):  # the home page as fetched (also when it redirected to another host)
+                    fetch = site_frame.SiteFetch(
+                        "proxy", page_url, "direct", html=fetch.html
+                    )
+                else:
+                    fetch = site_frame.fetch_page(known, page_url, render=False)
         if path == "/api/site-mode":
             body = json.dumps(
                 {
                     "mode": fetch.mode,
                     "url": fetch.url or f"https://{known}/",
                     "reason": fetch.reason,
+                    # the site's own pages for the page picker (menus of the static copy need scripts)
+                    "pages": [{"label": lb, "url": u} for lb, u in fetch.pages],
                 },
                 ensure_ascii=False,
             ).encode("utf-8")
             ctype = "application/json; charset=utf-8"
         else:
             if fetch.mode != "proxy":
-                if not page_url:
+                if not page_url and fetch.mode != "error":
                     self._json_error(409, f"site mode is {fetch.mode}, not proxy")
                     return
                 import html as _h
 
-                link = _h.escape(page_url)
+                link = _h.escape(page_url or f"https://{known}/")
+                # Roman 11.12: a site that blocks our server (e.g. http 403) still loads directly in the pane;
+                # the message stays as the fallback when the site also refuses framing
                 body = (
-                    '<p style="font:14px Arial,sans-serif;padding:24px">Page could not be loaded here '
+                    f'<meta http-equiv="refresh" content="0;url={link}">'
+                    '<p id="site-blocked" style="font:14px Arial,sans-serif;padding:24px">Page could not be loaded here '
                     f'({_h.escape(fetch.reason)}). <a href="{link}" target="_blank" rel="noopener">Open in a new tab</a></p>'
                 ).encode("utf-8")
             else:
@@ -1440,12 +1861,35 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             return
 
         actor = self._actor(parse_qs(urlparse(self.path).query).get("actor", [None])[0])
+        funnel_err = _check_funnel_value(updates, actor)
+        if funnel_err:
+            self._json_error(400, funnel_err)
+            return
+        funnel_patch = bool(PHASE2_FUNNEL_FIELDS & updates.keys())
+        facts = [f for f in pipeline_db.FACT_FIELDS if f in updates]
+        if facts:  # a person set these register facts: the register pull keeps them (field_edits)
+            try:
+                with get_connection(self.__class__._db_path) as conn:
+                    row = conn.execute(
+                        "SELECT field_edits FROM company_records WHERE domain = ?",
+                        (domain,),
+                    ).fetchone()
+                edits = json.loads(row[0]) if row and row[0] else {}
+                if not isinstance(edits, dict):
+                    edits = {}
+            except (sqlite3.Error, ValueError):
+                edits = {}
+            stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+            for f in facts:
+                edits[f] = {"by": actor, "at": stamp}
+            updates["field_edits"] = json.dumps(edits, ensure_ascii=False)
         db_path = self.__class__._db_path
         taxo_patch = bool(
             (
                 pipeline_db.TAXO_REVIEW_FIELDS
                 | taxonomy_v2.TAXO2_FIELDS
                 | taxonomy_v2.EXTRA_FIELDS
+                | taxonomy_v2.ACT_FIELDS
             )
             & updates.keys()
         )
@@ -1474,6 +1918,10 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             rule_err = rule_err or taxonomy_v2.apply_v2_rules(
                 updates, dict(cur_row), taxonomy_v2.human_set_by(actor)
             )
+            # Roman 11.12: Actionable fields last (an outcome change above may clear them)
+            rule_err = rule_err or taxonomy_v2.apply_act_rules(
+                updates, dict(cur_row), taxonomy_v2.human_set_by(actor)
+            )
             if rule_err:
                 self._json_error(400, rule_err)
                 return
@@ -1485,13 +1933,24 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             restore2 = payload.get(
                 "restore_taxo2_set_by"
             )  # M42 undo: provenance and hand flag of the v2 prio
-            if isinstance(restore2, str) and (
-                restore2 in taxonomy_v2.SYSTEM_SET_BY
-                or taxonomy_v2.human_set_by(restore2) == restore2
+            if (
+                isinstance(restore2, str)
+                and (
+                    restore2 in taxonomy_v2.SYSTEM_SET_BY
+                    or taxonomy_v2.human_set_by(restore2) == restore2
+                )
             ):  # an ingest marker or a person's login (undo may restore another person's decision)
                 updates["taxo2_set_by"] = restore2
             if payload.get("restore_prio_v2_hand") in (0, 1):
                 updates["prio_v2_hand"] = payload["restore_prio_v2_hand"]
+            if not updates:  # nothing changed (e.g. the same Actionable step again)
+                body = b'{"ok": true, "record": null}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
         set_clause = ", ".join(f"{k} = ?" for k in updates)
         values = list(updates.values()) + [domain]
         last_exc: Exception = RuntimeError("no attempts made")
@@ -1522,6 +1981,11 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                                 "taxo2_set_at",
                                 "taxo_cell",
                                 "prio_v2_hand",
+                                "act_set_by",
+                                "act_set_at",
+                                "contact_research_by",
+                                "target_owner_src",
+                                "field_edits",
                             ):
                                 continue  # M41: bookkeeping, not an edit
                             if str(old_val) != str(new_val):
@@ -1540,14 +2004,18 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 if (
-                    taxo_patch
+                    taxo_patch or funnel_patch
                 ):  # send the stored review state back, so a stale page re-syncs
                     with get_connection(db_path) as conn:
                         rec = conn.execute(
                             "SELECT klass_taxo, prio_taxo, review_decision, out_reason, review_comment,"
                             " taxo_set_by, taxo_updated_at, klass_segment, klass_role, klass_role2, customer,"
                             " prio_v2, prio_v2_hand, taxo_cell, taxo_flags, taxo2_set_by, taxo2_set_at,"
-                            " category"
+                            " category, act_decision, act_note, act_set_by, act_set_at,"
+                            " manual_note, outreach_status, followup1_at, followup2_at, next_step,"
+                            " next_step_at, contact_research_at, contact_research_by, target_owner, ebitda_band,"
+                            " ma_count, revenue_tsd_eur, revenue_year, gesellschafter_name, gesellschafter_share_pct,"
+                            " gesellschafter_age, gf_name, gf_phone, gf_email, street, plz_ort, field_edits"
                             " FROM company_records WHERE domain = ?",
                             (domain,),
                         ).fetchone()
@@ -1576,6 +2044,113 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         logger.exception("DB write error: %s", last_exc)
         self._json_error(500, "Internal server error")
 
+    def _post_contact_log(self) -> None:
+        """POST /api/contact-log {domain, channel, result, note, by} (Roman 11.12, funnel screen).
+
+        Writes one contact_log row and, in the same transaction, the outreach_status the result stands
+        for (db.CONTACT_RESULT_STATUS; "Note" keeps the status) plus the follow-up date for a
+        follow-up result. An Actionable result therefore moves the firm to CRM. Review-set firms only
+        for a Phase 2 login. by = who made the call (the screen's Roman / Chris toggle), else the login.
+        """
+        try:
+            payload = self._read_body()
+        except (json.JSONDecodeError, ValueError):
+            self._json_error(400, "Invalid JSON body")
+            return
+        if payload is None:
+            return
+        if not isinstance(payload, dict):
+            self._json_error(400, "JSON object expected")
+            return
+        domain = payload.get("domain")
+        channel = payload.get("channel") or None
+        result = payload.get("result")
+        note = payload.get("note")
+        by = payload.get("by")
+        if not isinstance(domain, str) or not domain.strip():
+            self._json_error(400, "domain missing")
+            return
+        if channel is not None and channel not in pipeline_db.CONTACT_CHANNELS:
+            self._json_error(
+                400, f"channel must be one of {', '.join(pipeline_db.CONTACT_CHANNELS)}"
+            )
+            return
+        if result not in pipeline_db.CONTACT_RESULT_STATUS:
+            self._json_error(
+                400,
+                f"result must be one of {', '.join(pipeline_db.CONTACT_RESULT_STATUS)}",
+            )
+            return
+        if note is not None and (not isinstance(note, str) or len(note) > 5000):
+            self._json_error(400, "note must be text")
+            return
+        actor = self._actor(parse_qs(urlparse(self.path).query).get("actor", [None])[0])
+        if not isinstance(by, str) or not re.fullmatch(
+            r"[A-Za-z][A-Za-z .-]{0,39}", by.strip()
+        ):
+            by = actor
+        domain = domain.strip()
+        if self._scope() == "phase2" and not self._in_review_set(domain, exact=True):
+            self._json_error(403, "Phase 2 view: only firms in a review set")
+            return
+        status = pipeline_db.CONTACT_RESULT_STATUS[result]
+        today = date.today().isoformat()
+        try:
+            with get_connection(self.__class__._db_path) as conn:
+                cur = conn.execute(
+                    "SELECT outreach_status, followup1_at, followup2_at FROM company_records WHERE domain = ?",
+                    (domain,),
+                ).fetchone()
+                if cur is None:
+                    self._json_error(404, f"Domain not found: {domain}")
+                    return
+                row_id = pipeline_db.add_contact_log(
+                    conn,
+                    domain,
+                    by.strip(),
+                    channel,
+                    result,
+                    (note or "").strip() or None,
+                )
+                upd: dict = {}
+                if status and status != cur["outreach_status"]:
+                    upd["outreach_status"] = status
+                if result == "Follow-up 1 sent" and not cur["followup1_at"]:
+                    upd["followup1_at"] = today
+                if result == "Follow-up 2 sent" and not cur["followup2_at"]:
+                    upd["followup2_at"] = today
+                for f, v in upd.items():
+                    conn.execute(
+                        f"UPDATE company_records SET {f} = ? WHERE domain = ?",
+                        (v, domain),
+                    )
+                    log_activity(conn, domain, actor, f, cur[f], v)
+                entry = dict(
+                    conn.execute(
+                        "SELECT id, domain, at, by, channel, result, note FROM contact_log WHERE id = ?",
+                        (row_id,),
+                    ).fetchone()
+                )
+                rec = dict(
+                    conn.execute(
+                        "SELECT outreach_status, followup1_at, followup2_at FROM company_records WHERE domain = ?",
+                        (domain,),
+                    ).fetchone()
+                )
+        except sqlite3.Error as exc:
+            logger.warning("contact-log write failed for %s: %s", domain, exc)
+            self._json_error(503, "Database busy, please retry")
+            return
+        logger.info("POST /api/contact-log %s: %s (%s)", domain, result, by)
+        body = json.dumps(
+            {"ok": True, "entry": entry, "record": rec}, ensure_ascii=False
+        ).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def _patch_batch(self) -> None:
         """PATCH /api/batch — apply same field updates to multiple domains."""
         try:
@@ -1586,7 +2161,9 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
 
         if payload is None:  # _read_body already answered (413)
             return
-        if not isinstance(payload, dict) or not isinstance(payload.get("updates", {}), dict):
+        if not isinstance(payload, dict) or not isinstance(
+            payload.get("updates", {}), dict
+        ):
             self._json_error(400, "JSON object expected")
             return
         domains = payload.get("domains", [])
@@ -1603,8 +2180,13 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._json_error(400, oem_err)
             return
         if (
-            taxonomy_v2.TAXO2_FIELDS | taxonomy_v2.EXTRA_FIELDS
-        ) & updates.keys():  # M42: v2 fields (and Category) need the per-row rules
+            (
+                taxonomy_v2.TAXO2_FIELDS
+                | taxonomy_v2.EXTRA_FIELDS
+                | taxonomy_v2.ACT_FIELDS
+            )
+            & updates.keys()
+        ):  # M42: v2 fields (Category, Actionable) need the per-row rules
             self._json_error(
                 400, "taxonomy v2 fields are set per firm (PATCH /api/company/<domain>)"
             )
@@ -1612,6 +2194,9 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
 
         db_path = self.__class__._db_path
         set_clause = ", ".join(f"{k} = ?" for k in updates)
+        batch_actor = self._actor(
+            parse_qs(urlparse(self.path).query).get("actor", [None])[0]
+        )
         last_exc: Exception = RuntimeError("no attempts made")
         for attempt in range(5):
             try:
@@ -1622,6 +2207,34 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                             f"UPDATE company_records SET {set_clause} WHERE domain = ?",
                             values,
                         )
+                        if (
+                            "review_decision" in updates
+                            and updates["review_decision"] != "enrich"
+                        ):  # leaving Enrich leaves the Actionable step (as the per-firm PATCH)
+                            old_act = conn.execute(
+                                "SELECT act_decision FROM company_records WHERE domain = ?",
+                                (domain,),
+                            ).fetchone()
+                            if old_act and old_act[0]:
+                                conn.execute(
+                                    "UPDATE company_records SET act_decision = NULL, act_set_by = ?,"
+                                    " act_set_at = ? WHERE domain = ?",
+                                    (
+                                        taxonomy_v2.human_set_by(batch_actor),
+                                        datetime.now(timezone.utc).strftime(
+                                            "%Y-%m-%dT%H:%M:%S"
+                                        ),
+                                        domain,
+                                    ),
+                                )
+                                log_activity(
+                                    conn,
+                                    domain,
+                                    batch_actor,
+                                    "act_decision",
+                                    old_act[0],
+                                    None,
+                                )
                 logger.info(
                     "PATCH /api/batch: updated %d records, fields=%s",
                     len(domains),

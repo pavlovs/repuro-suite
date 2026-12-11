@@ -424,12 +424,11 @@ def test_unclear_customer_is_exclusive(server: str, db: Path) -> None:
 
 def test_view_unclear_and_role2_row() -> None:
     tpl = (Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html").read_text(encoding="utf-8")
-    assert "unclearOpt('klass_segment')" in tpl and "unclearOpt('klass_role')" in tpl
+    assert 'data-v="UNCLEAR" title="Not clear from the site">Unclear</button>' in tpl  # Segment / Role Unclear
     assert "else if (c === 'Unclear') cs = ['Unclear'];" in tpl  # chip exclusive both ways
     assert "x !== 'Unclear'" in tpl
-    assert "Role 2, optional" in tpl and 'data-f="klass_role2" data-v=""' in tpl
+    assert "line('Role 2', codeRow(T2.roles, 'klass_role2', true), true)" in tpl and 'data-v="">None</button>' in tpl
     assert 'id="p2-role2"' not in tpl  # the small dropdown is gone
-    assert "? segment unclear" in tpl and "# role unclear" in tpl
 
 
 # --- vMaster: the shared Target funnel vMaster as review set -------------------------------------------------
@@ -524,24 +523,26 @@ def test_export_vmaster_columns_csv_xlsx_and_scope(db: Path, csv_file: Path, tmp
     assert list(rows[0]) == list(rv.VMASTER_EXPORT_COLUMNS) == [
         "Domain", "Name", "Segment", "Role", "Role 2", "Customer", "Prio", "Funnel stage",
         "Review decision", "Out reason", "Comment", "Set by", "Set at", "Category",
+        "Staff", "Revenue (M EUR)", "Owner", "Channel", "Next step",
     ]
     d = rows[0]
     assert (d["Segment"], d["Role"], d["Role 2"], d["Customer"], d["Prio"]) == ("POC", "DST", "SER", "Hospital", "2 Add-on")
-    assert (d["Funnel stage"], d["Review decision"], d["Comment"], d["Set by"]) == ("Long list", "Enrich", "call", "vmaster")
+    assert (d["Funnel stage"], d["Review decision"], d["Comment"], d["Set by"]) == ("Reviewed", "Enrich", "call", "vmaster")
     assert d["Set at"] == rv._local_hhmm("2099-12-10T09:30:00")  # review stamp (UTC) newer than the v2 stamp (ingest = now), shown local
     s = rows[1]
-    assert (s["Funnel stage"], s["Review decision"], s["Out reason"]) == ("Out", "Out", "Lab")  # prio_v2 as stored (rules run in PATCH)
+    # master convention (Roman 11.12): Out = stage Reviewed, Prio 4 Out, Out reason
+    assert (s["Funnel stage"], s["Review decision"], s["Out reason"]) == ("Reviewed", "Out", "Wrong business (not medtech, pharma, lab)")  # prio_v2 as stored (rules run in PATCH); older reason -> its group
     assert len(rv.vmaster_rows("vMaster", db_path=db, reviewed_only=False)) == 3
     # csv by suffix
     out_csv = tmp_path / "vm_out.csv"
     assert rv.export_vmaster("vMaster", out_csv, db_path=db) == 2
     lines = out_csv.read_text(encoding="utf-8-sig").splitlines()
-    assert lines[0] == ";".join(rv.VMASTER_EXPORT_COLUMNS) and lines[1].startswith("dealer.de;dealer.de;POC;DST;SER;Hospital;2 Add-on;Long list;Enrich;;call;vmaster;" + rv._local_hhmm("2099-12-10T09:30:00"))  # existing rows keep their name
+    assert lines[0] == ";".join(rv.VMASTER_EXPORT_COLUMNS) and lines[1].startswith("dealer.de;dealer.de;POC;DST;SER;Hospital;2 Add-on;Reviewed;Enrich;;call;vmaster;" + rv._local_hhmm("2099-12-10T09:30:00"))  # existing rows keep their name
     # xlsx by suffix: header at B2, same style as the M41 export
     out_x = tmp_path / "vm_out.xlsx"
     assert rv.export_vmaster("vMaster", out_x, db_path=db, reviewed_only=False) == 3
     ws = openpyxl.load_workbook(out_x).active
-    assert [ws.cell(2, j).value for j in range(2, 16)] == list(rv.VMASTER_EXPORT_COLUMNS)
+    assert [ws.cell(2, j).value for j in range(2, 2 + len(rv.VMASTER_EXPORT_COLUMNS))] == list(rv.VMASTER_EXPORT_COLUMNS)
     assert ws.cell(3, 2).value == "dealer.de" and ws.cell(3, 2).hyperlink.target == "https://dealer.de"
     assert ws.cell(5, 10).value is None  # unreviewed row: decision empty, not ""
     assert ws.cell(2, 2).font.name == rv.EXPORT_FONT and ws.freeze_panes == "D3"
@@ -567,9 +568,10 @@ def test_export_vmaster_endpoint(server: str, db: Path, tmp_path: Path) -> None:
     assert (ws.cell(3, 2).value, ws.cell(3, 10).value, ws.cell(3, 13).value) == ("dealer.de", "Long list", "roman")
 
 
-def test_view_has_export_link() -> None:
+def test_view_has_no_export_link() -> None:
+    """Roman 11.12: no "Export to vMaster / all" on the funnel; the endpoint stays (test above)."""
     tpl = (Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html").read_text(encoding="utf-8")
-    assert 'href="api/export-vmaster?set=' in tpl  # relative path: Fly serves ALLEX under /allex and "Export to vMaster" in tpl
+    assert "api/export-vmaster" not in tpl and "Export to vMaster" not in tpl
 
 
 # Roman 10.12: Category (MTI / Hygiene / Other) picked in review, else derived from the segment
@@ -652,10 +654,9 @@ def test_category_migrates_old_schema(tmp_path: Path) -> None:
 def test_view_category_on_segment_line() -> None:
     tpl = (Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html").read_text(encoding="utf-8")
     for marker in (
-        "'<div><div class=\"p2-label\"><span>Segment</span>' + catHtml + '</div>",  # no own row
-        "function t2Cat(r)",
-        "else if (k === 'h') { e.preventDefault(); p2SetCategory('Hygiene'); }",
-        "'prio_v2', 'category'];",  # undo covers it
+        "line('Category', cat)",  # its own line, first (Roman 11.12)
+        "p2SetFields(r, { category: r.category === b.dataset.cat ? '' : b.dataset.cat })",  # picking it again clears it
+        "'prio_v2', 'category', ",  # undo covers it
     ):
         assert marker in tpl, marker
     assert 'data-f="fit_manual"' not in tpl and "p2ChipGroup(" not in tpl  # the rejected 09.12 build stays gone

@@ -7,7 +7,8 @@
 Rules (PLAN-M41 "Fly live patch", handoff 09.12.2026):
 - Fly-newer review edits win: a Fly row whose taxo_updated_at is newer than the local one brings its M41
   review fields (klass_taxo, prio_taxo, review_decision, out_reason, review_comment, taxo_set_by,
-  taxo_updated_at) verbatim; the same for taxonomy v2 fields when Fly's taxo2_set_at is newer.
+  taxo_updated_at) verbatim; the same for taxonomy v2 fields when Fly's taxo2_set_at is newer, and for the
+  Actionable step (act_decision, act_note, act_set_by, act_set_at) when Fly's act_set_at is newer.
 - review_set travels with the review fields (a firm moved into another set on Fly moves locally too).
 - Fly-only activity_log rows are copied; the newest Fly-only row per (domain, field) sets that field
   locally to Fly's current value (Roman's Phase I hand edits on Fly), unless a local log row for the
@@ -54,6 +55,8 @@ V2_FIELDS = (
     "taxo2_set_by",
     "taxo2_set_at",
 )
+# Roman 11.12: Actionable step, travels when Fly's act_set_at is newer
+ACT_FIELDS = ("act_decision", "act_note", "act_set_by", "act_set_at")
 LOG_KEY = ("domain", "actor", "field", "old_value", "new_value", "changed_at")
 
 
@@ -142,6 +145,11 @@ def merge(fly_path: Path, local_path: Path, apply: bool = False) -> dict:
         ):
             upd.update({c: f[c] for c in V2_FIELDS if c in common})
             rep["changes"]["v2 edits (Fly newer)"] += 1
+        if "act_set_at" in common and (f.get("act_set_at") or "") > (
+            cur.get("act_set_at") or ""
+        ):
+            upd.update({c: f[c] for c in ACT_FIELDS if c in common})
+            rep["changes"]["Actionable steps (Fly newer)"] += 1
         if upd:
             updates.append((dom, upd))
     # activity_log: Fly-only rows, newest per (domain, field) applied
@@ -164,6 +172,7 @@ def merge(fly_path: Path, local_path: Path, apply: bool = False) -> dict:
             or dom not in local_rows
             or fld in REVIEW_FIELDS
             or fld in V2_FIELDS
+            or fld in ACT_FIELDS
         ):
             continue
         if local_latest.get((dom, fld), "") >= (r["changed_at"] or ""):

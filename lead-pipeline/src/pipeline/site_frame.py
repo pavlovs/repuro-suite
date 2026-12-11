@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Optional
 import html as _html
 import queue
+from html.parser import HTMLParser
 from concurrent.futures import Future
 from urllib.parse import quote, urljoin, urlparse
 
@@ -51,6 +52,7 @@ class SiteFetch:
     html: str = ""
     fetched_at: float = 0.0
     ttl: int = 0  # 0 = CACHE_TTL_SEC
+    pages: tuple[tuple[str, str], ...] = ()  # (label, url) of the site's own pages, see page_links
 
 
 _cache: dict[str, SiteFetch] = {}
@@ -336,8 +338,12 @@ def _fetch(domain: str, priority: int = 0) -> SiteFetch:
                 if reason:
                     rendered = render_dom(final, priority)
                     # no render (busy / no browser): raw copy, kept only briefly so a later visit renders
-                    return SiteFetch("proxy", final, reason, html=rendered or html, ttl=0 if rendered else 60)
-                return SiteFetch("direct", final, "")
+                    return SiteFetch(
+                        "proxy", final, reason, html=rendered or html, ttl=0 if rendered else 60,
+                        pages=page_links(rendered or html, final, domain),
+                    )
+                # the home HTML is kept: the pane shows every site as a copy through the proxy (11.12)
+                return SiteFetch("direct", final, "", html=html, pages=page_links(html, final, domain))
             except httpx.HTTPError as exc:
                 last_err = type(exc).__name__
                 err = repr(exc).upper()
@@ -347,14 +353,142 @@ def _fetch(domain: str, priority: int = 0) -> SiteFetch:
     return SiteFetch("error", "", last_err or "unreachable")
 
 
+def _ambiguous_url(url: str) -> bool:
+    """Browsers read a backslash as a slash and drop user info, Python does not: in
+    'https://evil.com\\@firm.de/' Python sees the host firm.de, a browser opens evil.com. Such URLs are refused."""
+    if "\\" in url or any(ord(ch) < 32 for ch in url):
+        return True
+    try:
+        return "@" in urlparse(url).netloc
+    except ValueError:
+        return True
+
+
 def same_site(url: str, domain: str) -> bool:
     host = (urlparse(url).hostname or "").lower()
     return host == domain or host.endswith("." + domain)
 
 
-def fetch_page(domain: str, url: str) -> SiteFetch:
-    """A page inside a proxied site (link clicked in the static copy): rendered, cached per URL."""
-    if not url.startswith(("http://", "https://")) or not same_site(url, domain):
+# pages Roman opens first when judging a firm: who owns and runs it, how to reach it, what it does
+_PAGE_FIRST = (
+    re.compile(r"impressum|imprint|legal notice", re.I),
+    re.compile(r"kontakt|contact|ansprechpartner", re.I),
+    re.compile(r"über uns|ueber.uns|uber.uns|about|unternehmen|firma|wir über|team|geschichte|historie", re.I),
+    re.compile(r"leistung|service|produkt|sortiment|portfolio|angebot", re.I),
+)
+_ASSET_RE = re.compile(
+    r"\.(?:pdf|jpe?g|png|gif|svg|webp|zip|docx?|xlsx?|pptx?|mp4|mp3|ics|vcf)$", re.I
+)
+# shop and account plumbing: never what Roman is looking for
+_PAGE_SKIP = re.compile(
+    r"passwort|password|registrier|\bregister\b|anmelden|login|log-in|logout|abmelden|mein.konto|my.account|"
+    r"warenkorb|\bcart\b|checkout|\bkasse\b|wunschzettel|wunschliste|wishlist|merkzettel|\bcompare\b",
+    re.I,
+)
+MAX_PAGES = 60
+
+
+class _LinkParser(HTMLParser):
+    """<a href> with its visible text (title / aria-label / img alt when the link has no text)."""
+
+    _SKIP = {"script", "style", "noscript", "template", "svg"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.links: list[tuple[str, str]] = []
+        self._href: Optional[str] = None
+        self._text: list[str] = []
+        self._alt = ""
+        self._skip = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, Optional[str]]]) -> None:
+        a = {k.lower(): (v or "") for k, v in attrs}
+        if tag in self._SKIP:
+            self._skip += 1
+        elif tag == "a":
+            self._close()
+            self._href = a.get("href", "")
+            self._text = []
+            self._alt = a.get("title") or a.get("aria-label") or ""
+        elif tag == "img" and self._href is not None and not self._alt:
+            self._alt = a.get("alt", "")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self._SKIP:
+            self._skip = max(0, self._skip - 1)
+        elif tag == "a":
+            self._close()
+
+    def handle_data(self, data: str) -> None:
+        if self._href is not None and not self._skip:
+            self._text.append(data)
+
+    def _close(self) -> None:
+        if self._href is not None:
+            label = " ".join("".join(self._text).split()) or " ".join(self._alt.split())
+            self.links.append((self._href, label))
+        self._href = None
+
+    def close(self) -> None:
+        super().close()
+        self._close()
+
+
+def page_links(html: str, base_url: str, domain: str) -> tuple[tuple[str, str], ...]:
+    """The site's own pages linked from this page, as (label, url): home first, then Impressum, contact,
+    about / team, services, then the rest in page order; one entry per URL and per label, files skipped.
+
+    For the page picker in the site view: menus of the static copy need scripts and do not open there."""
+    if not html or not base_url:
+        return ()
+    parser = _LinkParser()
+    try:
+        parser.feed(html)
+        parser.close()
+    except Exception:  # noqa: BLE001 - broken markup: whatever was parsed so far
+        pass
+    home = urljoin(base_url, "/")
+    seen_url = {home.rstrip("/").lower()}
+    seen_label = {"startseite", "home"}
+    found: list[tuple[str, str]] = []
+    for href, label in parser.links:
+        href = (href or "").strip()
+        if not href or href.startswith(("#", "mailto:", "tel:", "javascript:", "data:")):
+            continue
+        if _ambiguous_url(href):
+            continue
+        url = urljoin(base_url, href).split("#", 1)[0]
+        if (
+            _ambiguous_url(url)
+            or not _port_ok(url)
+            or not same_site(url, domain)
+            or _ASSET_RE.search(urlparse(url).path)
+        ):
+            continue
+        label = label[:60].strip()
+        key_url, key_label = url.rstrip("/").lower(), label.lower()
+        if len(label) < 2 or key_url in seen_url or key_label in seen_label:
+            continue
+        if _PAGE_SKIP.search(f"{label} {urlparse(url).path}"):
+            continue
+        seen_url.add(key_url)
+        seen_label.add(key_label)
+        found.append((label, url))
+
+    def rank(item: tuple[int, tuple[str, str]]) -> tuple[int, int]:
+        i, (label, url) = item
+        text = f"{label} {urlparse(url).path}"
+        first = next((k for k, rx in enumerate(_PAGE_FIRST) if rx.search(text)), len(_PAGE_FIRST))
+        return first, i
+
+    ordered = [p for _, p in sorted(enumerate(found), key=rank)]
+    return (("Startseite", home),) + tuple(ordered[: MAX_PAGES - 1])
+
+
+def fetch_page(domain: str, url: str, render: bool = True) -> SiteFetch:
+    """A page inside a proxied site (link clicked in the copy), cached per URL. render=False: the plain
+    HTML (sites that allow framing need no browser render, and it keeps the pane fast)."""
+    if not url.startswith(("http://", "https://")) or _ambiguous_url(url) or not same_site(url, domain):
         return SiteFetch("error", "", "not a page of this site")
     if not _port_ok(url):
         return SiteFetch("error", "", "not a web port")
@@ -366,7 +500,7 @@ def fetch_page(domain: str, url: str) -> SiteFetch:
         hit = _page_cache.get(url)
         if hit and now - hit.fetched_at < CACHE_TTL_SEC:
             return hit
-    final, dom = _renderer.render(url)
+    final, dom = _renderer.render(url) if render else ("", "")
     if not dom:
         try:
             with httpx.Client(follow_redirects=True, timeout=FETCH_TIMEOUT_SEC, verify=False,
@@ -386,6 +520,7 @@ def fetch_page(domain: str, url: str) -> SiteFetch:
     return res
 
 
+_FORM_ACTION_RE = re.compile(r"""<form\b([^>]*?)\saction\s*=\s*(["'])(.*?)\2""", re.I | re.S)
 _A_HREF_RE = re.compile(r"""<a\b([^>]*?)\shref\s*=\s*(["'])(.*?)\2""", re.I | re.S)
 
 
@@ -397,12 +532,19 @@ def _rewrite_links(html: str, base_url: str, domain: str, proxy_prefix: str) -> 
         if not href or href.startswith(("#", "mailto:", "tel:", "javascript:", "data:")):
             return m.group(0)
         absolute = urljoin(base_url, href)
-        if same_site(absolute, domain) and proxy_prefix:
+        if same_site(absolute, domain) and proxy_prefix and not _ambiguous_url(absolute):
             target = f"{proxy_prefix}?domain={quote(domain)}&url={quote(absolute, safe='')}"
             return f'<a target="_self"{attrs} href="{_html.escape(target)}"'
         return f'<a target="_blank" rel="noopener"{attrs} href="{_html.escape(absolute)}"'
 
-    return _A_HREF_RE.sub(sub, html)
+    html = _A_HREF_RE.sub(sub, html)
+
+    # forms (search, contact) post to the site itself: open in a new tab, never through the proxy
+    def form(m: re.Match) -> str:
+        action = _html.unescape(m.group(3)).strip()
+        return f'<form target="_blank"{m.group(1)} action="{_html.escape(urljoin(base_url, action))}"'
+
+    return _FORM_ACTION_RE.sub(form, html)
 
 
 _SCRIPT_RE = re.compile(r"<script\b[^>]*>.*?</script\s*>", re.I | re.S)
@@ -442,7 +584,7 @@ def proxy_html(fetch: SiteFetch, domain: str = "", proxy_prefix: str = "") -> st
     banner = (
         '<div style="position:fixed;bottom:0;left:0;right:0;z-index:2147483647;padding:4px 10px;'
         'font:12px Arial,sans-serif;background:rgba(0,0,0,.72);color:white">'
-        "Static copy (the site blocks embedding): no scripts; links inside the site open here, other sites in a new tab</div>"
+        "Copy of the site without scripts: links inside the site open here, other sites in a new tab</div>"
     )
     if _HEAD_RE.search(html):
         html = _HEAD_RE.sub(lambda m: m.group(0) + base, html, count=1)

@@ -199,7 +199,7 @@ def test_patch_validation_normalizes_and_marks_manual() -> None:
         "SER",
         "2 Add-on",
         "long list",
-        "Not medtech",
+        "Wrong business (not medtech, pharma, lab)",  # an older reason is stored as its group (11.12.2026)
     )
     assert u["taxo_set_by"] == "manual" and u["taxo_updated_at"]
     assert _check_taxo_value({"klass_taxo": "XYZ"})
@@ -215,14 +215,29 @@ def test_patch_validation_normalizes_and_marks_manual() -> None:
     "rec,expected",
     [
         ({"prio_taxo": "3 Review"}, (1, "Long list")),
-        (
+        (  # Roman 11.12: Actionable is never derived from owner + staff any more
             {"prio_taxo": "2 Add-on", "gesellschafter_name": "A", "ma_count": 5},
-            (2, "Actionable"),
-        ),
-        (
-            {"prio_taxo": "2 Add-on", "gesellschafter_name": "A", "ma_count": 4},
             (1, "Long list"),
         ),
+        ({"prio_taxo": "2 Add-on", "review_decision": "long list"}, (2, "Reviewed")),
+        ({"prio_taxo": "2 Add-on", "review_decision": "enrich"}, (2, "Reviewed")),
+        (
+            {"prio_taxo": "2 Add-on", "review_decision": "enrich", "act_decision": "deeper"},
+            (2, "Reviewed"),
+        ),
+        (
+            {"prio_taxo": "2 Add-on", "review_decision": "enrich", "act_decision": "call"},
+            (3, "Actionable"),
+        ),
+        (
+            {"prio_taxo": "2 Add-on", "review_decision": "enrich", "act_decision": "mail"},
+            (3, "Actionable"),
+        ),
+        (  # a step left over on a firm that is no longer Enrich does not count
+            {"prio_taxo": "2 Add-on", "review_decision": "long list", "act_decision": "call"},
+            (2, "Reviewed"),
+        ),
+        ({"prio_taxo": "4 Out", "review_decision": "out"}, (None, "")),
         (
             {"prio_taxo": "3 Review", "gesellschafter_name": "A", "ma_count": 50},
             (1, "Long list"),
@@ -230,7 +245,7 @@ def test_patch_validation_normalizes_and_marks_manual() -> None:
         ({"prio_taxo": "4 Out"}, (None, "")),
         (
             {"prio_taxo": "4 Out", "briefaktion": "BA9"},
-            (3, "Letter Sent"),
+            (4, "Letter Sent"),
         ),  # approached: never out of the funnel
         (
             {
@@ -238,7 +253,7 @@ def test_patch_validation_normalizes_and_marks_manual() -> None:
                 "briefaktion": "BA2",
                 "followup2_at": "2025-01-01",
             },
-            (5, "Follow-Up 2 Sent"),
+            (6, "Follow-Up 2 Sent"),
         ),
         (
             {
@@ -246,7 +261,7 @@ def test_patch_validation_normalizes_and_marks_manual() -> None:
                 "briefaktion": "BA2",
                 "outreach_status": "meeting",
             },
-            (8, "Initial meeting done"),
+            (9, "Initial meeting done"),
         ),
         ({"prio_taxo": "3 Review", "outreach_status": "declined"}, (None, "Lost")),
         ({"prio_taxo": "3 Review", "outreach_status": "hold"}, (None, "Hold")),
@@ -266,7 +281,7 @@ def test_funnel_matrix_cumulative() -> None:
     ]
     m = rv.funnel_matrix(recs)
     assert m["Long list"]["SER"] == 2 and m["Long list"]["Total"] == 2
-    assert m["Actionable"]["SER"] == 1 and m["Letter Sent"]["SER"] == 1
+    assert m["Reviewed"]["SER"] == 1 and m["Actionable"]["SER"] == 1 and m["Letter Sent"]["SER"] == 1
     assert m["Out (Prio)"]["OTH"] == 1 and m["Lost"]["DST"] == 1
     assert m["Follow-Up Sent"]["Total"] == 0
 
@@ -299,7 +314,7 @@ def test_export_layout_and_routing(db: Path, csv_file: Path, tmp_path: Path) -> 
     sent = rows["www.sent-firm.de"]
     assert (
         sent["Out reason"] is None
-        and "Out: Not medtech" in sent["Notes"]
+        and "Out: Wrong business (not medtech, pharma, lab)" in sent["Notes"]
         and sent["Funnel stage"] == "Letter Sent"
     )
     new = rows["new-firm.de"]
@@ -309,11 +324,11 @@ def test_export_layout_and_routing(db: Path, csv_file: Path, tmp_path: Path) -> 
         new["Category"],
         new["Funnel stage"],
         new["Stage no."],
-    ) == ("Lab", "4 Out", "Other", None, None)
+    ) == ("Wrong business (not medtech, pharma, lab)", "4 Out", "Other", None, None)
     assert new["Source"] == rv.SOURCE_LABEL_WEB
     enr = rows["untagged.de"]
     assert (
-        enr["Notes"].startswith("check owner | Next: enrich") and enr["Stage no."] == 1
+        enr["Notes"].startswith("check owner | Next: enrich") and enr["Stage no."] == 2
     )
     assert ws.cell(row=3, column=4).hyperlink is not None
 
@@ -351,7 +366,7 @@ def test_page_placeholders_filled() -> None:
     html = _build_html({"records": []}, serve_mode=False)
     assert "__OUT_REASONS_JSON__" not in html and "__CI_TOKENS__" not in html
     assert '"Consumables / hygiene"' in html
-    assert "id: 'taxo'" in html and "#taxonomy" in html
+    assert 'data-mode="funnel"' in html and "__FIT_RULES_JSON__" not in html  # the funnel is the landing page (11.12)
     css = _ci_tokens_style()
     assert css == "" or (
         "--ci-brand" in css and ".btn" not in css
@@ -438,38 +453,33 @@ def test_ingest_never_steals_from_other_set_unless_move(
     )
 
 
-# Regression guard for the Taxonomy view: every feature Roman accepted or asked for on 08.12.2026 stays in
-# the template. A rework that drops one fails here before it reaches him (see PLAN-M41 regression list).
+# Regression guard for the Phase 2 funnel (Roman 11.12.2026, the approved mock R2 replaced the four-step
+# Taxonomy build): every feature he accepted stays in the template. A rework that drops one fails here.
 ACCEPTED_TAXONOMY_FEATURES = {
-    "website open by default (his main source)": "function p2SiteOn() { return p2.site !== false; }",
-    "website full height, card narrow on the right": ".p2-stage.with-site .p2-record { width: 420px; flex-shrink: 0; border-left",
-    "card rendered after the website (right side)": '\'<div id="record-preview" class="record-right"></div>\' : \'\') + \'<div class="p2-record" id="record"></div>',
-    "sites that block framing shown as static copy": "ifr.src = 'api/site-proxy?domain='",
-    "left nav pane closed on the Taxonomy view": "if (sub.review !== 'taxo') appEl.classList.add('panel-open');",
-    # M42 (Roman 09.12): the v1 code keys 1-8 became Segment 1-5 and Role 6-0
-    "segment and role keys 1-5 / 6-0": "else if (dm && T2_KEY_SEG[dm[1]])",
-    # Roman 10.12: prio is not set in review (thesis fit now, prio after Enrich); red flags readable on demand
-    "red flag count on the card opens the flags": 'id="p2-flaglink"',
-    "outcome keys l / e / o": "else if (k === 'o') { e.preventDefault(); p2Decide('out'); }",
-    "j / arrows navigation": "if (k === 'j' || k === 'ArrowDown' || k === 'ArrowRight')",
-    "out reason with own type-ahead and Enter": "p2.typeBuf",
-    "counter reviewed n of N, once": "Reviewed <strong>' + done + '</strong> of <strong>' + all.length",
-    "Phase I class incl. MTI class on the card": "'MTI ' + r.klass_mti",
-    "owner and staff on the card": "owner ? 'Owner ' + owner : ''",
-    "fit line on the card": "p2FitHtml(fit)",
-    # Roman 10.12: filters are multi-select dropdowns (one button each, checkboxes inside)
-    "filters segment / role / thesis fit / flag / outcome / source / research fit, multi-select": "ms('fit', 'All research fits'",
-    "staff up top from any source": "function p2StaffText(r, f)",
-    "research behind r, off by default": "if (p2.research) {",
-    "funnel table behind f, off by default": "if (!p2.funnelOpen) {",
-    "Taxonomy in the side nav, no switch in the queue": "{ id: 'taxo',     label: 'Taxonomy'",
-    "funnel table styled": ".p2-ftable th, .p2-ftable td {",
-    "outcome buttons and reason picker move to the next firm": "var next = (cur >= 0 && cur < rows.length - 1) ? rows[cur + 1] : null;",
+    "funnel is the landing page": "var mode = 'funnel';",
+    "rail: Funnel, then (i) fit rules": 'data-mode="funnel" title="Funnel"',
+    "fit rules screen behind (i)": 'data-mode="rules" title="How the fits are decided"',
+    "list | website | 420 px panel": "grid-template-columns: 330px 1fr 420px",
+    "batch dropdown on top": '<select class="batch" id="pf-batch" title="Batch"></select>',
+    "four stages with counts": "{ id: 'longlist', label: 'Longlist' }, { id: 'enriched', label: 'Enriched' }, { id: 'actionable', label: 'Actionable' }, { id: 'crm', label: 'CRM' }",
+    "selected stage in CI teal with a bar": ".pf .funnel button.on::after",
+    "rows: name left, codes right, decision word": "'<span class=\"c\">' + p2Esc(codes) + tail + '</span></div>'",
+    "longlist order Category, Segment, Role, Role 2, Customer": "line('Category', cat) + line('Segment', codeRow(T2.segments, 'klass_segment')) + line('Role', codeRow(T2.roles, 'klass_role')) +",
+    "one Notes field above the fit section": "p2NotesField(v) +\n      '<div class=\"fitblock\">' + top + '</div>'",
+    "reviewed n of N note": "' of ' + all.length + ' reviewed</div>'",
+    "every site through the proxy (clickable like a browser)": "ifr.src = SERVE_MODE ? p2ProxyUrl(dom) : direct;",
+    "copy sandboxed: no scripts, no top navigation": "ifr.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');",
+    "back arrow and path in the site bar": "function p2SiteBack()",
     "keys work after clicking into the website": "card.focus({ preventScroll: true })",
     "undo (u / Ctrl+Z / button)": "function p2Undo()",
-    "live sites sandboxed without top navigation, full permission set": "'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals",
-    "site loads only into its own firm's frame": "if (!ifr.isConnected || panel.getAttribute('data-domain') !== dom) return;",
-    "deep link #taxonomy": "location.hash || '').toLowerCase() === '#taxonomy'",
+    "j / arrows navigation": "if (k === 'j' || k === 'ArrowDown') { e.preventDefault(); p2Move(1); return; }",
+    "segment and role keys 1-5 / 6-0 (no hints on the buttons)": "if (dm && !e.shiftKey && T2_KEY_SEG[dm[1]])",
+    "2025 letter as a flag in the Longlist head": "<span class=\"fl\"><span>Approached</span>",
+    "owner and staff on the card": "ownerLl ? 'Owner ' + p2Esc(ownerLl) : ''",
+    "suggestion outlined, never a decision": "(!d && sugg === o[0] ? ' sugg-on' : '')",
+    "Dig deeper only when the data is not enough": "var thin = s.act === 'Dig deeper' || d === 'Dig deeper';",
+    "contact research button": "s own mail and phone</button>'",
+    "Phase 2 logins see the funnel only": "if (el.dataset.mode !== 'funnel' && el.dataset.mode !== 'rules' && el.dataset.mode !== 'analysis') el.style.display = 'none';",  # + Funnel analysis (Roman 11.12)
 }
 
 
@@ -487,6 +497,9 @@ def test_taxonomy_view_keeps_accepted_feature(feature: str) -> None:
         "p2SwitchHtml" not in tpl
     )  # the Phase I / Phase 2 switch Roman rejected stays gone
     assert "<span>Prio</span>" not in tpl  # the Prio picker Roman removed (10.12) stays gone
+    # the rejected four-step build (11.12): step tabs, sub-tabs, key legend, export link stay gone
+    for gone in ("p2-steps", "p2-tabs", "class=\"p2-keys\"", "Export to vMaster", "id: 'taxo'"):
+        assert gone not in tpl, gone
 
 
 def test_site_frame_detects_blocking_and_sanitizes() -> None:

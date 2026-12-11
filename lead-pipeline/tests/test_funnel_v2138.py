@@ -461,6 +461,35 @@ def test_actionable_flow_markup_and_crm_next_steps() -> None:
     assert "(p2General(v.email) || !v.email || !v.phone ? '<div class=\"reach-find\">'" in tpl
     assert "Research verdict" in tpl and "Why it fits" not in tpl
     assert "id=\"pf-filter-more\"" in tpl and "ms('reg', 'Register'" in tpl
-    assert "Approached in Phase 1 (' + p1.length + ')" in tpl
+    assert "Approached in Phase 1 (' + (p2Ui.p1Open" in tpl
     assert "grid-template-columns: repeat(4, 1fr)" in tpl
     assert "Then three caps apply" not in tpl and "Hard rules first" not in tpl
+
+
+def test_red_flags_undo_exact_and_pe_verdict() -> None:
+    got = _node_undo(
+        "var a = { domain: 'a.de', review_set: 'S', red_flags: null, full_name: 'A' }; DATA.records = [a]; pf.batch = 'S';"
+        "p2SetFields(a, { red_flags: 'one' }); p2Undo(); var backNull = a.red_flags;"
+        "var b = { domain: 'b.de', review_set: 'S', red_flags: '', full_name: 'B' }; DATA.records = [b];"
+        "p2SetFields(b, { red_flags: 'two' }); p2Undo(); var backEmpty = b.red_flags;"
+        "DATA.review_research = { 'p.de': { fit: { fit: 3, ownership: 'pe' } }, 'f.de': { fit: { fit: 3, ownership: 'subsidiary' } } };"
+        "var vp = p2View({ domain: 'p.de', gesellschafter_name: 'Some Capital GmbH', full_name: 'P' }), vf = p2View({ domain: 'f.de', gesellschafter_name: 'Anna Muster', full_name: 'F' });"
+        "console.log(JSON.stringify({ backNull: backNull, backEmpty: backEmpty, pe: [vp.ownership, vp.suggestion.act], fam: vf.ownership }));"
+    )
+    assert got["backNull"] is None and got["backEmpty"] == ""
+    assert got["pe"] == ["PE", "Out"] and got["fam"] == "Family"  # a register person beats the website verdict
+
+
+def test_phase2_login_edits_red_flags_and_sees_them(server: str, db: Path) -> None:  # noqa: F811
+    import json as _json
+    import urllib.request
+    from tests.test_m42_taxo_v2 import _patch_as
+    _review_firm(db)
+    st, body = _patch_as(server, "dealer.de", {"red_flags": "Chris flag"}, "chris", "chris")
+    assert st == 200, body
+    assert body["record"]["red_flags"] == "Chris flag"
+    req = urllib.request.Request(server + "/api/data", headers={"X-Remote-User": "chris"})
+    with urllib.request.urlopen(req) as resp:
+        recs = _json.loads(resp.read())["records"]
+    assert [r for r in recs if r["domain"] == "dealer.de"][0]["red_flags"] == "Chris flag"
+    assert _patch(server, "dealer.de", {"red_flags": 5})[0] == 400

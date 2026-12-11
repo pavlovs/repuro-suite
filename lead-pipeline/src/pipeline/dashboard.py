@@ -2018,7 +2018,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                             " taxo_set_by, taxo_updated_at, klass_segment, klass_role, klass_role2, customer,"
                             " prio_v2, prio_v2_hand, taxo_cell, taxo_flags, taxo2_set_by, taxo2_set_at,"
                             " category, act_decision, act_note, act_set_by, act_set_at,"
-                            " manual_note, outreach_status, followup1_at, followup2_at, next_step,"
+                            " manual_note, red_flags, outreach_status, followup1_at, followup2_at, next_step,"
                             " next_step_at, contact_research_at, contact_research_by, target_owner, ebitda_band,"
                             " ma_count, revenue_tsd_eur, revenue_year, gesellschafter_name, gesellschafter_share_pct,"
                             " gesellschafter_age, gf_name, gf_phone, gf_email, street, plz_ort, field_edits"

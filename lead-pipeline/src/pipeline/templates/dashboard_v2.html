@@ -2380,7 +2380,7 @@ function p2Set() {  // the picked batches (an array; Roman 11.12: one or more), 
   var pref = sets.filter(function(x) { return /^vMaster/i.test(x); }); if (!pref.length) pref = sets;
   return pref.length ? [pref[pref.length - 1]] : [];
 }
-function p2SetLabel() { var s = p2Set(); return s === P2_ALL ? 'All batches' : s.join(', '); }
+function p2SetLabel() { var s = p2Set(); return s === P2_ALL ? 'All batches' : s.length ? s.join(', ') : 'No batches'; }
 function p2Stage() { return P2_STAGE_DEFS.some(function(s) { return s.id === pf.stage; }) ? pf.stage : 'enriched'; }
 function p2SetRows() {  // the batch (or every review set), or the firms of a Funnel analysis cell (pf.only, any batch)
   if (pf.only) { var only = {}; pf.only.doms.forEach(function(d) { only[d] = 1; }); return (DATA.records || []).filter(function(r) { return only[r.domain]; }); }
@@ -2732,6 +2732,7 @@ function renderP2Filters() {
     ms('flag', 'Flags', 'flags', Object.keys(flagCounts).sort().map(function(x) { return [x, x, x + ' (' + flagCounts[x] + ')']; })) +
     ms('src', 'Source', 'sources', [['allex', 'ALLEX', 'ALLEX (' + cnt(function(r) { return !p2IsWeb(r); }) + ')'], ['web', 'Web', 'Web discovery (' + cnt(p2IsWeb) + ')']]) +
     '<select data-f="sort"><option value="prio">Sort: thesis fit, then research fit</option><option value="fit"' + (pf.sort === 'fit' ? ' selected' : '') + '>Sort: research fit, high first</option><option value="name"' + (pf.sort === 'name' ? ' selected' : '') + '>Sort: name</option></select>';
+  if (['seg', 'role', 'flag', 'src'].some(function(k) { return p2Arr(k).length > 0; })) p2Ui.filterMore = true;  // a set filter is never hidden
   el.innerHTML = first + (p2Ui.filterMore ? more : '') +
     '<button type="button" class="filter-link more-link" id="pf-filter-more">' + (p2Ui.filterMore ? 'Fewer filters' : 'More filters') + '</button>' +
     (p2FilterOn() ? '<button type="button" class="filter-link more-link" id="pf-filter-clear">Clear filters</button>' : '');
@@ -2797,9 +2798,9 @@ function renderP2Queue() {
     if (other.length) html += '<div class="group">Other<span>' + other.length + '</span></div>' + other.map(function(r) { return p2RowHtml(id, r, cur); }).join('');
   } else if (id === 'longlist' && !pf.only) {
     html += rows.filter(p2InFunnel).map(function(r) { return p2RowHtml(id, r, cur); }).join('');
-    var p1 = p2Phase1Rows();
-    if (p1.length) html += '<div class="list-foot"><button type="button" class="filter-link" id="pf-p1">Approached in Phase 1 (' + p1.length + ') · ' + (p2Ui.p1Open ? 'hide' : 'show') + '</button></div>' +
-      rows.filter(function(r) { return !p2InFunnel(r); }).map(function(r) { return p2RowHtml(id, r, cur); }).join('');
+    var p1 = p2Phase1Rows(), p1Shown = rows.filter(function(r) { return !p2InFunnel(r); });
+    if (p1.length) html += '<div class="list-foot"><button type="button" class="filter-link" id="pf-p1">Approached in Phase 1 (' + (p2Ui.p1Open && (p2Search || p2FilterOn()) ? p1Shown.length + ' of ' + p1.length : p1.length) + ') · ' + (p2Ui.p1Open ? 'hide' : 'show') + '</button></div>' +
+      p1Shown.map(function(r) { return p2RowHtml(id, r, cur); }).join('');
   } else {
     html += rows.map(function(r) { return p2RowHtml(id, r, cur); }).join('');
   }
@@ -3073,9 +3074,9 @@ function p2PanelEnriched(r) {
     '<dt>Staff</dt><dd>' + p2Ed(r, 'ma_count', v.staff || '<span class="none">Unknown</span>', r.ma_count || v.staff, 'num') + '</dd>' +
     '<dt>Revenue</dt><dd>' + p2Ed(r, 'revenue_tsd_eur', v.revenue_m_eur ? v.revenue_m_eur.toFixed(1) + ' M€' : '<span class="none">Not in the register</span>', v.revenue_m_eur, 'money') +
       (v.revenue_m_eur ? ' <span class="none">(' + p2Ed(r, 'revenue_year', v.revenue_fy ? p2Esc(String(v.revenue_fy).slice(0, 4)) : 'year', v.revenue_fy ? String(v.revenue_fy).slice(0, 4) : '', 'num') + ')</span>' : '') + '</dd>' +
-    '<dt>EBITDA band</dt><dd>' + (function() { var est = p2EbitdaEstimate(v), cur = r.ebitda_band || (est ? est.band : 'Not set');
+    '<dt>EBITDA band</dt><dd>' + (function() { var est = p2EbitdaEstimate(v), solid = !!(+r.ma_count || +r.revenue_tsd_eur), cur = r.ebitda_band || (est && solid ? est.band : 'Not set');
       return '<select class="bandsel" id="pf-bandsel">' + P2_BANDS.map(function(b) { return '<option' + (cur === b ? ' selected' : '') + '>' + p2Esc(b) + '</option>'; }).join('') + '</select>' +
-        (r.ebitda_band || !est || !(+r.ma_count || +r.revenue_tsd_eur) ? '' : '<div class="est">' + p2Esc(est.basis.replace(/^.*= /, '')) + ' est.</div>'); })() + '</dd>' +
+        (r.ebitda_band || !est || !solid ? '' : '<div class="est">' + p2Esc(est.basis.replace(/^.*= /, '')) + ' est.</div>'); })() + '</dd>' +
     '<dt>Owner</dt><dd>' + owner + (v.owner ? ' <button class="linkbtn" id="pf-treebtn" style="font-size:12px">' + (tree ? 'Hide ownership' : 'Ownership') + '</button>' : '') + (tree ? p2OwnerTree(v) : '') + '</dd>' +
     '<dt>Owner age</dt><dd>' + age + '</dd>' +
     '<dt>Ownership</dt><dd>' + own + '</dd>' +
@@ -3509,7 +3510,11 @@ function p2Tool(t) {
   else if (t === 'site') { pf.site = pf.site === false; p2Persist(); var fr = document.getElementById('pf-frame'); if (fr) fr.removeAttribute('data-d'); renderP2List(); }
   else if (t === 'evidence') { p2Ui.evidence = !p2Ui.evidence; renderP2Record(); }
   else if (t === 'funnel') { p2Ui.funnel = !p2Ui.funnel; renderP2Record(); }
-  else if (t === 'deeper' && r) { p2SetFields(r, { act_decision: 'deeper', act_note: r.act_note || p2View(r).suggestion.why }); }  // back to Enriched with the question
+  else if (t === 'deeper' && r) {  // back to Enriched with the question: the notes typed here, else what was stored
+    var ta = document.getElementById('pf-callnote'), q = ta && ta.value.trim();
+    delete p2Ui.drafts[r.domain];
+    p2SetFields(r, { act_decision: 'deeper', act_note: q || r.act_note || 'What to find out before the call' });
+  }
   else if (t === 'draft' && r) { var v = p2View(r); if (v.email) window.open('mailto:' + encodeURIComponent(v.email).replace(/%40/g, '@'), '_blank'); else showToast('No mail address for this firm', 'err', 2000); }
 }
 function p2Move(delta) {
@@ -3581,6 +3586,7 @@ document.addEventListener('keydown', function(e) {
   }
   if (k === 'a' && (id === 'enriched' || id === 'actionable')) { var t = document.getElementById('pf-research'); if (t) { e.preventDefault(); t.click(); } return; }
   if (id === 'actionable' && k === 't') { e.preventDefault(); p2Tool('draft'); return; }
+  if (id === 'actionable' && k === 'd') { e.preventDefault(); p2Tool('deeper'); return; }
   if (id === 'crm' && k === 'l') { e.preventDefault(); var al = document.getElementById('pf-addlog'); if (al) al.click(); return; }
   if (btn) { e.preventDefault(); btn.click(); }
 });

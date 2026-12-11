@@ -869,9 +869,7 @@ def _check_funnel_value(updates: dict, actor: str) -> Optional[str]:
             if v is not None and len(v) > 5000:
                 return f"{f} is too long"
             if f == "manual_note" and v is not None:
-                updates[f] = (
-                    v.strip()
-                )  # '' stays '': an emptied note is not NULL (review_comment stays hidden)
+                updates[f] = v.strip()  # '' stays '': an emptied note is not NULL (review_comment stays hidden)
             else:
                 updates[f] = (v or "").strip() or None
     if "target_owner" in updates:

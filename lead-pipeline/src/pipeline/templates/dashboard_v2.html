@@ -2539,7 +2539,7 @@ function p2Decided(id, r) {  // decided at this stage (the firm may sit in a lat
 }
 // the stage tab: "<open> open · <done> done" of the batch (Roman 11.12)
 function p2Tally(id) {
-  var rows = pf.only ? p2SetRows() : p2FunnelRows();
+  var rows = p2FunnelRows();  // a cell's firms too: a Phase 1 approached firm has no stage and no count
   var open = rows.filter(function(r) { return p2InStage(id, r) && p2Open(id, r); }).length;
   var done = rows.filter(function(r) { return p2Decided(id, r); }).length;
   return { open: open, done: done };
@@ -2574,7 +2574,7 @@ function p2SortCmp(a, b) {
 }
 function p2StageAll(id) {  // the firms listed on the stage (box ticked: open ones), plus the ones decided here this session
   var keep = p2Keep[id] || {};
-  if (pf.only) return p2SetRows().sort(id === 'crm' ? p2CrmCmp : p2SortCmp);  // a cell's firms: listed on every stage
+  if (pf.only) return p2FunnelRows().sort(id === 'crm' ? p2CrmCmp : p2SortCmp);  // a cell's firms: listed on every stage, Phase 1 approached ones never
   var openOnly = p2OpenOnlyOn(id);
   return p2FunnelRows().filter(function(r) {
     if (keep[r.domain]) return true;
@@ -2653,7 +2653,7 @@ function renderP2Batch() {
   var el = document.getElementById('pf-batch'), cur = p2Set();
   el.innerHTML = '<option value="' + P2_ALL + '"' + (cur === P2_ALL ? ' selected' : '') + '>All batches</option>' +
     p2Sets().map(function(b) { return '<option value="' + p2Esc(b) + '"' + (b === cur ? ' selected' : '') + '>' + p2Esc(b) + '</option>'; }).join('');
-  el.onchange = function() { delete pf.only; pf.batch = el.value; pf.sel = {}; pf.selPos = {}; p2Keep = {}; p2Persist(); el.blur(); renderP2List(); };
+  el.onchange = function() { delete pf.only; pf.batch = el.value; pf.sel = {}; pf.selPos = {}; p2Keep = {}; p2OpenOnly = {}; p2Persist(); el.blur(); renderP2List(); };
 }
 // the filter options of the Taxonomy review list (Roman 11.12: "the same filter options as before"): segment,
 // role, thesis fit, flags, outcome, source, research fit as multi-selects with counts, plus the sort
@@ -2763,7 +2763,7 @@ function renderP2Queue() {
   var oo = document.getElementById('pf-openonly');
   if (oo) oo.onchange = function() { p2OpenOnly[id] = oo.checked; renderP2Filters(); renderP2Queue(); renderP2Record(); };
   var oc = document.getElementById('pf-only-clear');
-  if (oc) oc.onclick = function() { delete pf.only; pf.sel = {}; pf.selPos = {}; p2Keep = {}; renderP2List(); };
+  if (oc) oc.onclick = function() { delete pf.only; pf.sel = {}; pf.selPos = {}; p2Keep = {}; p2OpenOnly = {}; renderP2List(); };
   el.querySelectorAll('.qitem').forEach(function(q) { q.onclick = function() { p2Select(q.dataset.d); renderP2Queue(); renderP2Record(); }; });
   var a = el.querySelector('.active'); if (a) a.scrollIntoView({ block: 'nearest' });
 }
@@ -3351,7 +3351,14 @@ function p2Undo() {
     upd.restore_prio_v2_hand = u.prev.prio_v2_hand ? 1 : 0;
     P2_UNDO_FIELDS.forEach(function(f) { r[f] = upd[f] || null; });
   }
-  P2_UNDO_FUNNEL.forEach(function(f) { if (!p2Same(u.prev[f], r[f])) { upd[f] = u.prev[f] == null || u.prev[f] === '' ? null : u.prev[f]; r[f] = upd[f]; } });
+  P2_UNDO_FUNNEL.forEach(function(f) {
+    if (f === 'manual_note') {  // a NULL note (seeded by the review comment) differs from an emptied one: put back exactly what was there
+      var pv = u.prev[f] == null ? null : String(u.prev[f]), cv = r[f] == null ? null : String(r[f]);
+      if (pv !== cv) { upd[f] = pv; r[f] = pv; }
+      return;
+    }
+    if (!p2Same(u.prev[f], r[f])) { upd[f] = u.prev[f] == null || u.prev[f] === '' ? null : u.prev[f]; r[f] = upd[f]; }
+  });
   if (!Object.keys(upd).length) { showToast('Nothing to undo', 'info', 1200); return; }
   pf.stage = u.stage; pf.sel[u.stage] = r.domain; p2Persist();
   p2Rerender();
@@ -6279,10 +6286,11 @@ function faCellRows(role, seg) {
   });
 }
 function faOpenCell(role, seg) {
-  var rows = faCellRows(role, seg);
-  if (!rows.length) return;
+  // the cell's firms that belong in the funnel (Phase 1 approached firms have no stage: the All firms cell holds them)
+  var doms = faCellRows(role, seg).map(function(d) { return d.domain; }).filter(function(dm) { var rec = p2Rec(dm); return rec && p2InFunnel(rec); });
+  if (!doms.length) return;
   var who = { roman: 'Roman', chris: 'Chris' }[faSt.who];
-  pf.only = { label: [faSt.sel, role || 'all roles', seg || 'all segments', who].filter(Boolean).join(', '), doms: rows.map(function(d) { return d.domain; }) };
+  pf.only = { label: [faSt.sel, role || 'all roles', seg || 'all segments', who].filter(Boolean).join(', '), doms: doms };
   pf.stage = FA_P2_STAGE[faSt.sel] || 'crm';
   pf.sel[pf.stage] = null; if (pf.selPos) pf.selPos[pf.stage] = 0;
   p2Keep = {};

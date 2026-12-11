@@ -52,9 +52,7 @@ class SiteFetch:
     html: str = ""
     fetched_at: float = 0.0
     ttl: int = 0  # 0 = CACHE_TTL_SEC
-    pages: tuple[
-        tuple[str, str], ...
-    ] = ()  # (label, url) of the site's own pages, see page_links
+    pages: tuple[tuple[str, str], ...] = ()  # (label, url) of the site's own pages, see page_links
 
 
 _cache: dict[str, SiteFetch] = {}
@@ -100,9 +98,7 @@ class _Renderer:
     WORKERS = 2
 
     def __init__(self) -> None:
-        self._q: "queue.PriorityQueue[tuple[int, int, str, Future]]" = (
-            queue.PriorityQueue()
-        )
+        self._q: "queue.PriorityQueue[tuple[int, int, str, Future]]" = queue.PriorityQueue()
         self._seq = 0
         self._started = False
         self._start_lock = threading.Lock()
@@ -114,9 +110,7 @@ class _Renderer:
                 return
             self._started = True
             for i in range(self.WORKERS):
-                threading.Thread(
-                    target=self._work, name=f"site-render-{i}", daemon=True
-                ).start()
+                threading.Thread(target=self._work, name=f"site-render-{i}", daemon=True).start()
 
     def _work(self) -> None:
         try:
@@ -148,17 +142,11 @@ class _Renderer:
 
     @staticmethod
     def _render(browser: object, url: str) -> str:
-        ctx = browser.new_context(
-            user_agent=USER_AGENT,
-            locale="de-DE",
-            viewport={"width": 1280, "height": 900},
-        )  # type: ignore[attr-defined]
+        ctx = browser.new_context(user_agent=USER_AGENT, locale="de-DE", viewport={"width": 1280, "height": 900})  # type: ignore[attr-defined]
         try:
             page = ctx.new_page()
 
-            def guard(
-                route: object,
-            ) -> None:  # every request the page makes: public hosts only (no SSRF)
+            def guard(route: object) -> None:  # every request the page makes: public hosts only (no SSRF)
                 req_url = route.request.url  # type: ignore[attr-defined]
                 if req_url.startswith(("data:", "blob:", "about:")) or (
                     _port_ok(req_url) and _host_ok(urlparse(req_url).hostname or "")
@@ -183,9 +171,7 @@ class _Renderer:
         finally:
             ctx.close()
 
-    def render(
-        self, url: str, timeout: float = 30.0, priority: int = 0
-    ) -> tuple[str, str]:
+    def render(self, url: str, timeout: float = 30.0, priority: int = 0) -> tuple[str, str]:
         """(final url, DOM) or ('', '') when no browser is available or the page failed.
 
         priority 0 = the firm on screen, 1 = background warm-up (served after every priority-0 job)."""
@@ -237,9 +223,7 @@ def _is_public_host(host: str) -> bool:
         return False
     for info in infos:
         ip = ipaddress.ip_address(info[4][0])
-        if (
-            not ip.is_global or ip.is_multicast
-        ):  # private, loopback, link-local, CGNAT 100.64/10, reserved
+        if not ip.is_global or ip.is_multicast:  # private, loopback, link-local, CGNAT 100.64/10, reserved
             return False
     return True
 
@@ -255,9 +239,7 @@ _WEB_PORTS = (80, 443)
 def _port_ok(url: str) -> bool:
     try:
         parsed = urlparse(url)
-        return parsed.scheme in ("http", "https") and (
-            parsed.port is None or parsed.port in _WEB_PORTS
-        )
+        return parsed.scheme in ("http", "https") and (parsed.port is None or parsed.port in _WEB_PORTS)
     except ValueError:  # malformed port
         return False
 
@@ -357,21 +339,11 @@ def _fetch(domain: str, priority: int = 0) -> SiteFetch:
                     rendered = render_dom(final, priority)
                     # no render (busy / no browser): raw copy, kept only briefly so a later visit renders
                     return SiteFetch(
-                        "proxy",
-                        final,
-                        reason,
-                        html=rendered or html,
-                        ttl=0 if rendered else 60,
+                        "proxy", final, reason, html=rendered or html, ttl=0 if rendered else 60,
                         pages=page_links(rendered or html, final, domain),
                     )
                 # the home HTML is kept: the pane shows every site as a copy through the proxy (11.12)
-                return SiteFetch(
-                    "direct",
-                    final,
-                    "",
-                    html=html,
-                    pages=page_links(html, final, domain),
-                )
+                return SiteFetch("direct", final, "", html=html, pages=page_links(html, final, domain))
             except httpx.HTTPError as exc:
                 last_err = type(exc).__name__
                 err = repr(exc).upper()
@@ -401,10 +373,7 @@ def same_site(url: str, domain: str) -> bool:
 _PAGE_FIRST = (
     re.compile(r"impressum|imprint|legal notice", re.I),
     re.compile(r"kontakt|contact|ansprechpartner", re.I),
-    re.compile(
-        r"über uns|ueber.uns|uber.uns|about|unternehmen|firma|wir über|team|geschichte|historie",
-        re.I,
-    ),
+    re.compile(r"über uns|ueber.uns|uber.uns|about|unternehmen|firma|wir über|team|geschichte|historie", re.I),
     re.compile(r"leistung|service|produkt|sortiment|portfolio|angebot", re.I),
 )
 _ASSET_RE = re.compile(
@@ -484,9 +453,7 @@ def page_links(html: str, base_url: str, domain: str) -> tuple[tuple[str, str], 
     found: list[tuple[str, str]] = []
     for href, label in parser.links:
         href = (href or "").strip()
-        if not href or href.startswith(
-            ("#", "mailto:", "tel:", "javascript:", "data:")
-        ):
+        if not href or href.startswith(("#", "mailto:", "tel:", "javascript:", "data:")):
             continue
         if _ambiguous_url(href):
             continue
@@ -511,9 +478,7 @@ def page_links(html: str, base_url: str, domain: str) -> tuple[tuple[str, str], 
     def rank(item: tuple[int, tuple[str, str]]) -> tuple[int, int]:
         i, (label, url) = item
         text = f"{label} {urlparse(url).path}"
-        first = next(
-            (k for k, rx in enumerate(_PAGE_FIRST) if rx.search(text)), len(_PAGE_FIRST)
-        )
+        first = next((k for k, rx in enumerate(_PAGE_FIRST) if rx.search(text)), len(_PAGE_FIRST))
         return first, i
 
     ordered = [p for _, p in sorted(enumerate(found), key=rank)]
@@ -523,11 +488,7 @@ def page_links(html: str, base_url: str, domain: str) -> tuple[tuple[str, str], 
 def fetch_page(domain: str, url: str, render: bool = True) -> SiteFetch:
     """A page inside a proxied site (link clicked in the copy), cached per URL. render=False: the plain
     HTML (sites that allow framing need no browser render, and it keeps the pane fast)."""
-    if (
-        not url.startswith(("http://", "https://"))
-        or _ambiguous_url(url)
-        or not same_site(url, domain)
-    ):
+    if not url.startswith(("http://", "https://")) or _ambiguous_url(url) or not same_site(url, domain):
         return SiteFetch("error", "", "not a page of this site")
     if not _port_ok(url):
         return SiteFetch("error", "", "not a web port")
@@ -542,13 +503,9 @@ def fetch_page(domain: str, url: str, render: bool = True) -> SiteFetch:
     final, dom = _renderer.render(url) if render else ("", "")
     if not dom:
         try:
-            with httpx.Client(
-                follow_redirects=True,
-                timeout=FETCH_TIMEOUT_SEC,
-                verify=False,
-                event_hooks={"request": [_check_request]},
-                headers={"User-Agent": USER_AGENT, "Accept-Language": "de,en;q=0.8"},
-            ) as client:
+            with httpx.Client(follow_redirects=True, timeout=FETCH_TIMEOUT_SEC, verify=False,
+                              event_hooks={'request': [_check_request]},
+                              headers={"User-Agent": USER_AGENT, "Accept-Language": "de,en;q=0.8"}) as client:
                 resp = client.get(url)
             final, dom = str(resp.url), resp.text[:MAX_BYTES]
             if resp.status_code >= 400:
@@ -563,9 +520,7 @@ def fetch_page(domain: str, url: str, render: bool = True) -> SiteFetch:
     return res
 
 
-_FORM_ACTION_RE = re.compile(
-    r"""<form\b([^>]*?)\saction\s*=\s*(["'])(.*?)\2""", re.I | re.S
-)
+_FORM_ACTION_RE = re.compile(r"""<form\b([^>]*?)\saction\s*=\s*(["'])(.*?)\2""", re.I | re.S)
 _A_HREF_RE = re.compile(r"""<a\b([^>]*?)\shref\s*=\s*(["'])(.*?)\2""", re.I | re.S)
 
 
@@ -574,23 +529,13 @@ def _rewrite_links(html: str, base_url: str, domain: str, proxy_prefix: str) -> 
 
     def sub(m: re.Match) -> str:
         attrs, href = m.group(1), _html.unescape(m.group(3)).strip()
-        if not href or href.startswith(
-            ("#", "mailto:", "tel:", "javascript:", "data:")
-        ):
+        if not href or href.startswith(("#", "mailto:", "tel:", "javascript:", "data:")):
             return m.group(0)
         absolute = urljoin(base_url, href)
-        if (
-            same_site(absolute, domain)
-            and proxy_prefix
-            and not _ambiguous_url(absolute)
-        ):
-            target = (
-                f"{proxy_prefix}?domain={quote(domain)}&url={quote(absolute, safe='')}"
-            )
+        if same_site(absolute, domain) and proxy_prefix and not _ambiguous_url(absolute):
+            target = f"{proxy_prefix}?domain={quote(domain)}&url={quote(absolute, safe='')}"
             return f'<a target="_self"{attrs} href="{_html.escape(target)}"'
-        return (
-            f'<a target="_blank" rel="noopener"{attrs} href="{_html.escape(absolute)}"'
-        )
+        return f'<a target="_blank" rel="noopener"{attrs} href="{_html.escape(absolute)}"'
 
     html = _A_HREF_RE.sub(sub, html)
 

@@ -352,3 +352,47 @@ def test_no_helper_sentences_in_the_funnel_screens() -> None:
         encoding="utf-8"
     )
     assert "How the fits are decided" in tpl  # the fit-rules lookup screen stays
+
+
+# --- undo of a Notes edit puts back exactly the stored value (review finding 1); Phase 1 firms in a cell (finding 2)
+def _node_undo(js: str) -> object:
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    html = _build_html({"records": []}, serve_mode=False)
+    undo = html[html.index("var P2_UNDO_FIELDS = ") : html.index("// one contact_log row (+ the status it stands for)")]
+    prelude = (
+        "var DATA = { records: [], review_research: {}, review_register: {}, contact_log: {} };"
+        "function escapeHtml(s) { return String(s == null ? '' : s); }"
+        "var location = { search: '' }; var localStorage = { getItem: function() { return null; }, setItem: function() {} };"
+        "function URLSearchParams() { return { get: function() { return null; } }; }"
+        "var mode = 'funnel', activeIdx = 0, SERVE_MODE = false; function getActor() { return 'roman'; } function persistViewState() {}"
+        "var document = { getElementById: function() { return null; }, querySelectorAll: function() { return []; }, activeElement: null, addEventListener: function() {} };"
+        "function showToast() {} function patchCompany() { return Promise.resolve({}); } function renderP2Queue() {} function renderP2Record() {}"
+    )
+    out = subprocess.run([node], input=prelude + _block() + undo + js, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def test_undo_of_a_notes_edit_restores_null_or_empty_exactly() -> None:
+    got = _node_undo(
+        "var a = { domain: 'a.de', review_set: 'S', review_comment: 'old', manual_note: null }; DATA.records = [a]; pf.batch = 'S';"
+        "p2SetFields(a, { manual_note: '' }); var cleared = [a.manual_note, p2NotesText(a)];"
+        "p2Undo(); var back = [a.manual_note, p2NotesText(a)];"
+        "var b = { domain: 'b.de', review_set: 'S', review_comment: 'old', manual_note: '' }; DATA.records = [b];"
+        "p2SetFields(b, { manual_note: 'mine' }); p2Undo(); var emptied = [b.manual_note, p2NotesText(b)];"
+        "console.log(JSON.stringify({ cleared: cleared, back: back, emptied: emptied }));"
+    )
+    assert got["cleared"] == ["", ""]          # the seed is gone once the note is emptied
+    assert got["back"] == [None, "old"]        # undo puts the NULL back: the seed shows again
+    assert got["emptied"] == ["", ""]          # undo of a typed note puts '' back, never NULL
+
+
+def test_phase1_firm_in_an_analysis_cell_is_not_listed_or_counted() -> None:
+    got = _run(
+        "pf.only = { label: 'All firms', doms: ['p1.de', 'b.de', 'o.de'] };"
+        "console.log(JSON.stringify({ ll: p2Tally('longlist'), rows: p2StageAll('longlist').map(function(r) { return r.domain; }).sort() }));"
+    )
+    # pf.only lists every cell firm on every stage, except a Phase 1 approached one: no stage, no count
+    assert got["ll"] == {"open": 1, "done": 1} and got["rows"] == ["b.de", "o.de"]

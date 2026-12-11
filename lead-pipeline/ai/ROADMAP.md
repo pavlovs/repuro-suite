@@ -1,7 +1,7 @@
 
 # Repuro Lead Pipeline — Roadmap
 
-Last updated: 2026-12-11 (Phase 2 funnel screen: the approved mock R2 wired on live data, contact_log, next step, target owner, EBITDA band, website pane through the proxy, master link; before: Out reasons 20 -> 6, Actionable step, stage Reviewed, 13 master stages).
+Last updated: 2026-12-11 evening (v2.1.38, dashboard v2.1.54: All batches in the batch dropdown, one stage per firm, stage tabs open · done, Phase 1 approached firms out of the funnel, CRM = Phase 2 contacts, funnel analysis as the first page of Review, No register match as one state, notes authoritative once set; see suite/CHANGELOG.md. Earlier that day: Phase 2 funnel screen: the approved mock R2 wired on live data, contact_log, next step, target owner, EBITDA band, website pane through the proxy, master link; before: Out reasons 20 -> 6, Actionable step, stage Reviewed, 13 master stages).
 
 ---
 

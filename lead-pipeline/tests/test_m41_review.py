@@ -485,7 +485,7 @@ ACCEPTED_TAXONOMY_FEATURES = {
     "rail: Funnel, then (i) fit rules": 'data-mode="funnel" title="Funnel"',
     "fit rules screen behind (i)": 'data-mode="rules" title="How the fits are decided"',
     "list | website | 420 px panel": "grid-template-columns: 330px 1fr 420px",
-    "batch dropdown on top": '<select class="batch" id="pf-batch" title="Batch"></select>',
+    "batch dropdown on top": '<div class="batch ms" id="pf-batch"></div>',
     "four stages with counts": "{ id: 'longlist', label: 'Longlist' }, { id: 'enriched', label: 'Enriched' }, { id: 'actionable', label: 'Actionable' }, { id: 'crm', label: 'CRM' }",
     "selected stage in CI teal with a bar": ".pf .funnel button.on::after",
     "rows: name left, codes right, decision word": "'<span class=\"c\">' + p2Esc(codes) + tail + '</span></div>'",

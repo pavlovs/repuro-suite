@@ -292,6 +292,7 @@ _OUTREACH_COLUMNS: list[tuple[str, str]] = [
         "TEXT",
     ),  # 'master' (import_target_owners) or the login that picked it in ALLEX
     ("ebitda_band", "TEXT"),
+    ("red_flags", "TEXT"),  # Roman 11.12: red flags as edited in the funnel, one per line; NULL = the research list
     # Roman 11.12 (Funnel analysis): mirror of the Phase 2 target master (import_master). Read-only
     # copies of the master's own values, never edited in ALLEX; in_master = 1 for the master's rows.
     ("in_master", "INTEGER"),

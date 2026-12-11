@@ -125,6 +125,7 @@ _WRITEBACK_FIELDS = frozenset(
         "contact_research_at",
         "target_owner",
         "ebitda_band",
+        "red_flags",
         # Enriched facts edited by hand (Roman 11.12); field_edits is server-set
         "ma_count",
         "revenue_tsd_eur",
@@ -758,6 +759,7 @@ PHASE2_FIELDS: frozenset[str] = frozenset(
         # Enriched panel (Roman 11.12): target owner, EBITDA band, address, region; record id (log rows)
         "target_owner",
         "ebitda_band",
+        "red_flags",
         "street",
         "plz_ort",
         "region",
@@ -803,6 +805,7 @@ PHASE2_FUNNEL_FIELDS: frozenset[str] = frozenset(
         "contact_research_at",
         "target_owner",
         "ebitda_band",
+        "red_flags",
     }
 ) | frozenset(pipeline_db.FACT_FIELDS)  # Enriched facts edited inline (Roman 11.12)
 # Keys a Phase 2 login may PATCH (the funnel's saves and undo)
@@ -861,14 +864,14 @@ def _check_funnel_value(updates: dict, actor: str) -> Optional[str]:
                 return f"{f} must be a date YYYY-MM-DD or empty"
             elif f == "next_step_at":
                 updates[f] = v.strip()[:10]
-    for f in ("next_step", "manual_note"):
+    for f in ("next_step", "manual_note", "red_flags"):
         if f in updates:
             v = updates[f]
             if v is not None and not isinstance(v, str):
                 return f"{f} must be text"
             if v is not None and len(v) > 5000:
                 return f"{f} is too long"
-            if f == "manual_note" and v is not None:
+            if f in ("manual_note", "red_flags") and v is not None:
                 updates[f] = v.strip()  # '' stays '': an emptied note is not NULL (review_comment stays hidden)
             else:
                 updates[f] = (v or "").strip() or None

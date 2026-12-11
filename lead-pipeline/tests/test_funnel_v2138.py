@@ -312,7 +312,7 @@ def test_analysis_is_the_first_page_of_review_without_a_rail_item() -> None:
 
 def test_batch_dropdown_tabs_and_box_markup() -> None:
     tpl = TPL.read_text(encoding="utf-8")
-    assert ">All batches</option>" in tpl and "var P2_ALL = '*';" in tpl
+    assert "> All batches</label>" in tpl and "var P2_ALL = '*';" in tpl
     assert "'<span class=\"w\"> open</span><small>' + t.done + ' done</small></span></button>'" in tpl
     assert "'Not yet reviewed' : 'Not yet decided'" in tpl
     for s in (
@@ -396,3 +396,71 @@ def test_phase1_firm_in_an_analysis_cell_is_not_listed_or_counted() -> None:
     )
     # pf.only lists every cell firm on every stage, except a Phase 1 approached one: no stage, no count
     assert got["ll"] == {"open": 1, "done": 1} and got["rows"] == ["b.de", "o.de"]
+
+
+# --- Roman's points of 11.12 (evening): marks, Phase 1 list, several batches, editable red flags, the Actionable flow
+def test_manual_work_marks_and_register_filter() -> None:
+    recs = [
+        {"domain": "h.de", "review_set": "S", "review_decision": "enrich", "gesellschafter_name": "Muster Holding GmbH", "full_name": "H"},
+        {"domain": "f.de", "review_set": "S", "review_decision": "enrich", "gesellschafter_name": "Anna Muster", "full_name": "F"},
+        {"domain": "n.de", "review_set": "S", "review_decision": "enrich", "enriched_at": "2026-12-11T14:52:01", "full_name": "N"},
+        {"domain": "w.de", "review_set": "S", "review_decision": "enrich", "full_name": "W"},
+    ]
+    got = _node(
+        "DATA.records = " + json.dumps(recs) + "; pf.batch = 'S'; var R = {}; DATA.records.forEach(function(r) { R[r.domain] = r; });"
+        "var states = ['h.de', 'f.de', 'n.de', 'w.de'].map(function(d) { return p2RegState(R[d]); });"
+        "var words = ['h.de', 'f.de', 'n.de'].map(function(d) { return p2Word('enriched', R[d]); });"
+        "pf.f = { reg: ['holding', 'nomatch'] }; var rows = p2Rows('enriched').map(function(r) { return r.domain; }).sort();"
+        "console.log(JSON.stringify({ states: states, words: words, rows: rows }));"
+    )
+    assert got["states"] == ["holding", "found", "nomatch", "waiting"]
+    assert got["words"] == ["Holding, owner unknown", "", "No register match"]
+    assert got["rows"] == ["h.de", "n.de"]
+
+
+def test_phase1_firms_listed_on_request_and_several_batches() -> None:
+    got = _run(
+        "var before = p2StageAll('longlist').map(function(r) { return r.domain; });"
+        "p2Ui.p1Open = true; var after = p2StageAll('longlist').map(function(r) { return r.domain; });"
+        "var p1 = p2Phase1Rows().map(function(r) { return r.domain; }).sort();"
+        "pf.batch = ['S', 'T']; var two = p2SetRows().length, label = p2SetLabel();"
+        "pf.batch = ['gone']; var fallback = p2SetLabel();"
+        "console.log(JSON.stringify({ before: before, after: after, p1: p1, two: two, label: label, fallback: fallback }));"
+    )
+    assert got["before"] == ["b.de"] and got["after"] == ["b.de", "m.de", "p1.de"] and got["p1"] == ["m.de", "p1.de"]
+    assert got["two"] == len(RECS) and got["label"] == "S, T"
+    assert got["fallback"] == "T"  # the newest set when the stored one is gone (no vMaster set in the test data)
+
+
+def test_red_flags_edited_list_wins_and_group_rule_from_the_website() -> None:
+    got = _node(
+        "DATA.review_research = { 'g.de': { fit: { fit: 3, red_flags: ['Research flag'], ownership: 'subsidiary' } } };"
+        "var g = { domain: 'g.de', review_set: 'S', gesellschafter_name: 'United MedTec Holding GmbH', full_name: 'G' };"
+        "var e = { domain: 'e.de', review_set: 'S', red_flags: 'Mine 1\\nMine 2\\n', full_name: 'E' };"
+        "var vg = p2View(g), ve = p2View(e);"
+        "console.log(JSON.stringify({ gown: vg.ownership, ggroup: vg.group, gsugg: vg.suggestion, eflags: ve.red_flags }));"
+    )
+    assert got["gown"] == "Group" and got["ggroup"] == "a group (per the website)"
+    assert got["gsugg"] == {"act": "Out", "why": "Group-owned per the website"}
+    assert got["eflags"] == ["Mine 1", "Mine 2"]
+
+
+def test_red_flags_stored_as_typed_and_empty_stays_empty(server: str, db: Path) -> None:  # noqa: F811
+    _review_firm(db)
+    st, body = _patch(server, "dealer.de", {"red_flags": "Flag a\nFlag b"})
+    assert st == 200 and _row(db, "dealer.de")["red_flags"] == "Flag a\nFlag b"
+    st, body = _patch(server, "dealer.de", {"red_flags": ""})
+    assert st == 200 and _row(db, "dealer.de")["red_flags"] == ""
+
+
+def test_actionable_flow_markup_and_crm_next_steps() -> None:
+    tpl = TPL.read_text(encoding="utf-8")
+    assert 'data-ch="call"' in tpl and 'data-ch="mail"' in tpl and "['Dig deeper', 'd', 'deeper']" in tpl
+    assert "else if (t === 'deeper' && r)" in tpl
+    assert "noanswer: ['Reached', 'r']" in tpl and "callback: ['Reached', 'r']" in tpl and "contact: ['Meeting agreed', 'm']" in tpl
+    assert "(p2General(v.email) || !v.email || !v.phone ? '<div class=\"reach-find\">'" in tpl
+    assert "Research verdict" in tpl and "Why it fits" not in tpl
+    assert "id=\"pf-filter-more\"" in tpl and "ms('reg', 'Register'" in tpl
+    assert "Approached in Phase 1 (' + p1.length + ')" in tpl
+    assert "grid-template-columns: repeat(4, 1fr)" in tpl
+    assert "Then three caps apply" not in tpl and "Hard rules first" not in tpl

@@ -1,0 +1,354 @@
+"""Roman's funnel fixes of 11.12.2026 (v2.1.38, dashboard v2.1.54): "All batches" in the batch dropdown, the
+review list's filter controls and the "Not yet reviewed" box, stage tabs "<open> open · <done> done", each
+firm in exactly one stage (Longlist = every firm that did not go to Enrich), Phase 1 approached firms out of
+the funnel (proof only: a sent date, a Phase 1 status or the master; a batch tag alone is nothing), CRM =
+Phase 2 contacts only, the funnel analysis as the first page of Review, "No register match" as one state,
+notes authoritative once set, no helper sentences."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from src.pipeline import site_frame as sf
+from src.pipeline.dashboard import _build_html
+from tests.test_m42_taxo_v2 import _patch, csv_file, db, server  # noqa: F401  (fixtures)
+from tests.test_m43_actionable import _review_firm, _row
+
+TPL = (
+    Path(__file__).resolve().parents[1]
+    / "src"
+    / "pipeline"
+    / "templates"
+    / "dashboard_v2.html"
+)
+
+
+# --- node harness on the funnel's own code (the data layer, no DOM)
+def _block() -> str:
+    html = _build_html({"records": []}, serve_mode=False)
+    a = html.index("// ===== PHASE 2 FUNNEL")
+    parts = [html[a : html.index("// --- render: the whole funnel view", a)]]
+    for start, end in (
+        ("function p2NotesText(r)", "function p2NotesField(v)"),
+        ("function p2General(mail)", "function p2Translit("),
+        ("function p2NameTokens(n)", "// firm -> owners with shares"),
+        ("function p2SizeFlag(n)", "// EBITDA band estimate"),
+    ):
+        parts.append(html[html.index(start) : html.index(end)])
+    return "\n".join(parts)
+
+
+def _node(js: str) -> object:
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    prelude = (
+        "var DATA = { records: [], review_research: {}, review_register: {}, contact_log: {} };"
+        "function escapeHtml(s) { return String(s == null ? '' : s); }"
+        "var location = { search: '' }; var localStorage = { getItem: function() { return null; }, setItem: function() {} };"
+        "function URLSearchParams() { return { get: function() { return null; } }; }"
+        "var mode = 'funnel', activeIdx = 0; function getActor() { return 'roman'; } function persistViewState() {}"
+    )
+    out = subprocess.run(
+        [node],
+        input=prelude + _block() + js,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+RECS = [
+    # Phase 1 approached with proof: a sent date and a 2025 status -> not in the funnel at all
+    {
+        "domain": "p1.de",
+        "review_set": "S",
+        "review_decision": "long list",
+        "briefaktion": "BA3",
+        "outreach_sent_at": "2025-05-01",
+        "outreach_status": "followup1",
+        "full_name": "P1",
+    },
+    # the master says Phase 1 -> out as well
+    {
+        "domain": "m.de",
+        "review_set": "S",
+        "master_approached": "Phase 1",
+        "full_name": "M",
+    },
+    # a batch tag alone is not approached: the firm stays in the funnel
+    {
+        "domain": "tag.de",
+        "review_set": "S",
+        "review_decision": "enrich",
+        "briefaktion": "BA9",
+        "gesellschafter_name": "X",
+        "full_name": "Tag",
+    },
+    {
+        "domain": "a.de",
+        "review_set": "S",
+        "review_decision": "enrich",
+        "gesellschafter_name": "X",
+        "full_name": "A",
+    },
+    {"domain": "b.de", "review_set": "S", "full_name": "B"},
+    {
+        "domain": "c.de",
+        "review_set": "S",
+        "review_decision": "enrich",
+        "gesellschafter_name": "X",
+        "act_decision": "call",
+        "full_name": "C",
+    },
+    {"domain": "o.de", "review_set": "S", "review_decision": "out", "full_name": "O"},
+    # register pull done, nothing found: one state, still open for a decision
+    {
+        "domain": "n.de",
+        "review_set": "S",
+        "review_decision": "enrich",
+        "enriched_at": "2026-12-11T14:52:01",
+        "full_name": "N",
+    },
+    # still waiting for the register pull
+    {
+        "domain": "w.de",
+        "review_set": "S",
+        "review_decision": "enrich",
+        "full_name": "W",
+    },
+    # another batch
+    {
+        "domain": "t1.de",
+        "review_set": "T",
+        "klass_segment": "DEV",
+        "klass_role": "DST",
+        "full_name": "T1",
+    },
+    {
+        "domain": "t2.de",
+        "review_set": "T",
+        "review_decision": "out",
+        "klass_segment": "MIT",
+        "full_name": "T2",
+    },
+]
+
+
+def _run(js: str) -> object:
+    return _node(
+        "DATA.records = "
+        + json.dumps(RECS)
+        + "; pf.batch = 'S'; var R = {}; DATA.records.forEach(function(r) { R[r.domain] = r; });"
+        + js
+    )
+
+
+def test_each_firm_sits_in_one_stage_and_phase1_firms_are_out() -> None:
+    got = _run(
+        "console.log(JSON.stringify({"
+        " stages: ['p1.de', 'tag.de', 'a.de', 'b.de', 'c.de', 'o.de', 'n.de', 'w.de'].map(function(d) { return p2StageOf(R[d]); }),"
+        " inFunnel: ['p1.de', 'm.de', 'tag.de', 'b.de'].map(function(d) { return p2InFunnel(R[d]); }),"
+        " phase1: ['p1.de', 'm.de', 'tag.de'].map(function(d) { return p2Phase1(R[d]); }),"
+        " funnelRows: p2FunnelRows().map(function(r) { return r.domain; }).sort(),"
+        " waiting: p2FunnelRows().filter(p2Waiting).map(function(r) { return r.domain; }) }));"
+    )
+    assert got["stages"] == [
+        "longlist",
+        "enriched",
+        "enriched",
+        "longlist",
+        "actionable",
+        "longlist",
+        "enriched",
+        "enriched",
+    ]
+    assert got["inFunnel"] == [False, False, True, True] and got["phase1"] == [
+        True,
+        True,
+        False,
+    ]
+    assert got["funnelRows"] == [
+        "a.de",
+        "b.de",
+        "c.de",
+        "n.de",
+        "o.de",
+        "tag.de",
+        "w.de",
+    ]
+    assert got["waiting"] == ["w.de"]
+
+
+def test_tabs_count_open_and_done_per_stage() -> None:
+    got = _run(
+        "console.log(JSON.stringify({ ll: p2Tally('longlist'), en: p2Tally('enriched'), ac: p2Tally('actionable'), crm: p2Tally('crm') }));"
+    )
+    # Longlist: b.de open; decided there: tag, a, c, o, n, w (p1 and m are not in the funnel)
+    assert got["ll"] == {"open": 1, "done": 6}
+    # Enriched: tag, a, n open (n = no register match), c decided Call; w waits for the register
+    assert got["en"] == {"open": 3, "done": 1}
+    assert got["ac"] == {"open": 1, "done": 0} and got["crm"] == {"open": 0, "done": 0}
+
+
+def test_phase2_contact_makes_a_firm_crm_even_after_phase1() -> None:
+    got = _run(
+        "DATA.contact_log = { 'p1.de': [{ id: 1, result: 'Reached' }], 'c.de': [{ id: 2, result: 'No answer' }] };"
+        "console.log(JSON.stringify({ p1: [p2InFunnel(R['p1.de']), p2StageOf(R['p1.de'])], c: p2StageOf(R['c.de']),"
+        " crm: p2Tally('crm'), ac: p2Tally('actionable'), rows: p2StageAll('crm').map(function(r) { return r.domain; }).sort() }));"
+    )
+    assert got["p1"] == [True, "crm"] and got["c"] == "crm"
+    assert got["crm"] == {"open": 2, "done": 0} and got["ac"] == {"open": 0, "done": 1}
+    assert got["rows"] == ["c.de", "p1.de"]
+
+
+def test_not_yet_reviewed_box_lists_open_or_every_firm_of_the_stage() -> None:
+    got = _run(
+        "var ticked = p2StageAll('longlist').map(function(r) { return r.domain; });"
+        "p2OpenOnly.longlist = false; var all = p2StageAll('longlist').map(function(r) { return r.domain; });"
+        "var words = all.map(function(d) { return p2Word('longlist', R[d]); });"
+        "var en = p2StageAll('enriched').map(function(r) { return r.domain + ':' + p2Word('enriched', R[r.domain]); });"
+        "p2OpenOnly.enriched = false; var enAll = p2StageAll('enriched').map(function(r) { return r.domain; });"
+        "console.log(JSON.stringify({ ticked: ticked, all: all, words: words, en: en, enAll: enAll, box: [p2OpenOnlyOn('longlist'), p2OpenOnlyOn('actionable')] }));"
+    )
+    assert got["ticked"] == ["b.de"]
+    assert got["all"] == ["b.de", "o.de"] and got["words"] == [
+        "",
+        "Out",
+    ]  # Enrich firms sit in Enriched, not here
+    assert sorted(got["en"]) == ["a.de:", "n.de:No register match", "tag.de:"]
+    assert sorted(got["enAll"]) == ["a.de", "n.de", "tag.de"]
+    assert got["box"] == [False, False]
+
+
+def test_all_batches_filters_and_sort() -> None:
+    got = _run(
+        "pf.batch = '*'; var n = p2SetRows().length, label = p2SetLabel();"
+        "pf.f = { seg: ['DEV'] }; var seg = p2Rows('longlist').map(function(r) { return r.domain; });"
+        "pf.f = { dec: ['out'] }; p2OpenOnly.longlist = false; var out = p2Rows('longlist').map(function(r) { return r.domain; }).sort();"
+        "pf.f = {}; pf.sort = 'name'; var byName = p2Rows('longlist').map(function(r) { return r.domain; });"
+        "console.log(JSON.stringify({ n: n, label: label, seg: seg, out: out, byName: byName, on: p2FilterOn() }));"
+    )
+    assert got["n"] == len(RECS) and got["label"] == "All batches"
+    assert got["seg"] == ["t1.de"] and got["out"] == ["o.de", "t2.de"]
+    assert got["byName"] == ["b.de", "o.de", "t1.de", "t2.de"] and got["on"] is False
+
+
+def test_no_register_match_is_one_state() -> None:
+    got = _run(
+        "console.log(JSON.stringify([p2RegNoMatch(R['n.de']), p2RegNoMatch(R['a.de']), p2RegNoMatch(R['w.de']), p2Open('enriched', R['n.de']),"
+        " p2FlagRow({ staff: 30, ownership: '', red_flags: [] }, true).indexOf('<span>Ownership</span>unknown') >= 0,"
+        " p2MdFlag({ managing_director: 'Muster Anna', owner: 'Dr. Anna Muster', owner_is_person: false }),"
+        " p2MdFlag({ managing_director: 'Jan Kurz', owner: 'Eva Lang' })]));"
+    )
+    assert got == [
+        True,
+        False,
+        False,
+        True,
+        True,
+        '<span class="ptag">Same family as owner</span>',
+        "",
+    ]
+
+
+# --- notes: manual_note is authoritative once set (also empty)
+def test_notes_show_manual_note_once_set_even_empty() -> None:
+    got = _node(
+        "console.log(JSON.stringify([p2NotesText({ review_comment: 'old', manual_note: null }),"
+        " p2NotesText({ review_comment: 'old', manual_note: '' }), p2NotesText({ review_comment: 'old', manual_note: 'mine' })]));"
+    )
+    assert got == ["old", "", "mine"]
+
+
+def test_emptied_note_is_stored_empty_not_null(server: str, db: Path) -> None:  # noqa: F811
+    _review_firm(db)
+    assert _patch(server, "dealer.de", {"manual_note": "old comment plus"})[0] == 200
+    st, body = _patch(server, "dealer.de", {"manual_note": ""})
+    assert (
+        st == 200
+        and body["record"]["manual_note"] == ""
+        and _row(db, "dealer.de")["manual_note"] == ""
+    )
+
+
+# --- the template: analysis under Review, the batch dropdown, no helper sentences
+def test_analysis_is_the_first_page_of_review_without_a_rail_item() -> None:
+    tpl = TPL.read_text(encoding="utf-8")
+    assert (
+        'data-mode="analysis"' not in tpl
+        and '<span class="side-mode-label">Review</span>' in tpl
+    )
+    sub = tpl[tpl.index("var SUBNAV = {") : tpl.index("var SUBNAV = {") + 400]
+    assert sub.index(
+        "{ id: 'fanalysis', label: 'Funnel analysis', hint: 'Phase 2 target master' }"
+    ) < sub.index("id: 'leads'")
+    assert (
+        "SUBNAV.review = SUBNAV.review.filter(function(it) { return it.id === 'fanalysis'; })"
+        in tpl
+    )
+    assert (
+        "(m === 'review' && PHASE2_ONLY)" in tpl
+        and "var sub = { review: 'fanalysis'" in tpl
+    )
+    assert "el.dataset.mode !== 'review') el.style.display = 'none'" in tpl
+    # later stages of the analysis: share of the stage before, no "Target 5"
+    assert (
+        "var prev = i === 0 ? FA_STAGES[FA_STAGES.length - 1][0] : FA_LATER[i - 1][0], c = faPct(cnt[s[0]], cnt[prev]);"
+        in tpl
+    )
+    assert "'Target 5'" not in tpl
+    fa = tpl[tpl.index(".fa {") : tpl.index(".fa * {")]
+    assert "overflow-x: auto" in fa
+
+
+def test_batch_dropdown_tabs_and_box_markup() -> None:
+    tpl = TPL.read_text(encoding="utf-8")
+    assert ">All batches</option>" in tpl and "var P2_ALL = '*';" in tpl
+    assert "'<span class=\"w\"> open</span><small>' + t.done + ' done</small></span></button>'" in tpl
+    assert "'Not yet reviewed' : 'Not yet decided'" in tpl
+    for s in (
+        "ms('seg', 'Segment'",
+        "ms('role', 'Role'",
+        "ms('tf', 'Thesis fit'",
+        "ms('rf', 'Research fit'",
+        "ms('flag', 'Flags'",
+        "ms('dec', 'Outcome'",
+        "ms('src', 'Source'",
+        "Sort: thesis fit, then research fit",
+    ):
+        assert s in tpl, s
+
+
+def test_no_helper_sentences_in_the_funnel_screens() -> None:
+    tpl = TPL.read_text(encoding="utf-8")
+    for s in (
+        "No firm in this stage.",
+        "Decide in Enriched",
+        " reviewed</div>'",
+        "It is pulled automatically",
+        "Type what you know about this firm",
+        "Found by the research agent",
+        "An agent tests the usual mail patterns",
+        "1. Mail patterns",
+        "Changes of shareholders, managing directors",
+        "Granola notes land here later",
+        "Not recorded before this tool",
+        "the register pull resolves it",
+        "not listed in the register data yet",
+        'title="What to find out"',
+        "Street unknown",
+    ):
+        assert s not in tpl, s
+    assert "Copy of the site without scripts" not in Path(sf.__file__).read_text(
+        encoding="utf-8"
+    )
+    assert "How the fits are decided" in tpl  # the fit-rules lookup screen stays

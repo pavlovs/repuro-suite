@@ -35,7 +35,7 @@ _USE_V2: bool = False
 _USE_V1: bool = False
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.53"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.54"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -868,7 +868,12 @@ def _check_funnel_value(updates: dict, actor: str) -> Optional[str]:
                 return f"{f} must be text"
             if v is not None and len(v) > 5000:
                 return f"{f} is too long"
-            updates[f] = (v or "").strip() or None
+            if f == "manual_note" and v is not None:
+                updates[f] = (
+                    v.strip()
+                )  # '' stays '': an emptied note is not NULL (review_comment stays hidden)
+            else:
+                updates[f] = (v or "").strip() or None
     if "target_owner" in updates:
         v = updates["target_owner"]
         v = v.strip().lower() if isinstance(v, str) else v

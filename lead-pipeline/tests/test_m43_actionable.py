@@ -351,7 +351,7 @@ def test_stage_membership_in_node() -> None:
         {"domain": "c.de", "review_decision": "enrich"},  # waiting for register data
         {"domain": "d.de", "review_decision": "enrich", "gesellschafter_name": "X", "act_decision": "mail"},
         {"domain": "e.de", "review_decision": "enrich", "gesellschafter_name": "X", "act_decision": "call"},  # logged: CRM
-        {"domain": "f.de", "review_decision": "out", "briefaktion": "BA3"},  # 2025 letter: CRM
+        {"domain": "f.de", "review_decision": "out", "briefaktion": "BA3"},  # a batch tag alone: not approached, Longlist (Roman 11.12)
         {"domain": "g.de", "review_decision": "enrich", "gesellschafter_name": "X", "act_decision": "deeper"},
     ]
     got = _run_node(
@@ -359,7 +359,7 @@ def test_stage_membership_in_node() -> None:
         "var R = " + json.dumps(recs) + ";"
         "console.log(JSON.stringify(R.map(function(r) { return ['longlist', 'enriched', 'actionable', 'crm'].filter(function(s) { return p2InStage(s, r); }).concat(p2Waiting(r) ? ['waiting'] : []); })));"
     )
-    assert got == [["longlist"], ["enriched"], ["waiting"], ["actionable"], ["crm"], ["crm"], ["enriched"]]
+    assert got == [["longlist"], ["enriched"], ["enriched", "waiting"], ["actionable"], ["crm"], ["longlist"], ["enriched"]]
 
 
 def _review_firm(db: Path, domain: str = "dealer.de") -> None:
@@ -512,4 +512,4 @@ def test_longlist_head_fixed_without_phase1_line() -> None:
     tpl = TPL.read_text(encoding="utf-8")
     assert ".pf .p-head.fixed { height: 140px; overflow: hidden; }" in tpl
     assert "p2Head(v, meta + p2FlagRow(v, false, sentFlag), 'fixed')" in tpl
-    assert "'Phase I ' + p2Esc(r.klass)" not in tpl and "<span>Approached</span>" in tpl
+    assert "'Phase I ' + p2Esc(r.klass)" not in tpl and "<span>Approached in Phase 1</span>" in tpl

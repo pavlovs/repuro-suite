@@ -195,11 +195,14 @@ def test_patch_validation_normalizes_and_marks_manual() -> None:
         "out_reason": "not medtech",
     }
     assert _check_taxo_value(u) is None
-    assert (u["klass_taxo"], u["prio_taxo"], u["review_decision"], u["out_reason"]) == (
-        "SER",
-        "2 Add-on",
-        "long list",
-        "Wrong business (not medtech, pharma, lab)",  # an older reason is stored as its group (11.12.2026)
+    assert (
+        (u["klass_taxo"], u["prio_taxo"], u["review_decision"], u["out_reason"])
+        == (
+            "SER",
+            "2 Add-on",
+            "long list",
+            "Wrong business (not medtech, pharma, lab)",  # an older reason is stored as its group (11.12.2026)
+        )
     )
     assert u["taxo_set_by"] == "manual" and u["taxo_updated_at"]
     assert _check_taxo_value({"klass_taxo": "XYZ"})
@@ -222,19 +225,35 @@ def test_patch_validation_normalizes_and_marks_manual() -> None:
         ({"prio_taxo": "2 Add-on", "review_decision": "long list"}, (2, "Reviewed")),
         ({"prio_taxo": "2 Add-on", "review_decision": "enrich"}, (2, "Reviewed")),
         (
-            {"prio_taxo": "2 Add-on", "review_decision": "enrich", "act_decision": "deeper"},
+            {
+                "prio_taxo": "2 Add-on",
+                "review_decision": "enrich",
+                "act_decision": "deeper",
+            },
             (2, "Reviewed"),
         ),
         (
-            {"prio_taxo": "2 Add-on", "review_decision": "enrich", "act_decision": "call"},
+            {
+                "prio_taxo": "2 Add-on",
+                "review_decision": "enrich",
+                "act_decision": "call",
+            },
             (3, "Actionable"),
         ),
         (
-            {"prio_taxo": "2 Add-on", "review_decision": "enrich", "act_decision": "mail"},
+            {
+                "prio_taxo": "2 Add-on",
+                "review_decision": "enrich",
+                "act_decision": "mail",
+            },
             (3, "Actionable"),
         ),
         (  # a step left over on a firm that is no longer Enrich does not count
-            {"prio_taxo": "2 Add-on", "review_decision": "long list", "act_decision": "call"},
+            {
+                "prio_taxo": "2 Add-on",
+                "review_decision": "long list",
+                "act_decision": "call",
+            },
             (2, "Reviewed"),
         ),
         ({"prio_taxo": "4 Out", "review_decision": "out"}, (None, "")),
@@ -281,7 +300,11 @@ def test_funnel_matrix_cumulative() -> None:
     ]
     m = rv.funnel_matrix(recs)
     assert m["Long list"]["SER"] == 2 and m["Long list"]["Total"] == 2
-    assert m["Reviewed"]["SER"] == 1 and m["Actionable"]["SER"] == 1 and m["Letter Sent"]["SER"] == 1
+    assert (
+        m["Reviewed"]["SER"] == 1
+        and m["Actionable"]["SER"] == 1
+        and m["Letter Sent"]["SER"] == 1
+    )
     assert m["Out (Prio)"]["OTH"] == 1 and m["Lost"]["DST"] == 1
     assert m["Follow-Up Sent"]["Total"] == 0
 
@@ -366,7 +389,9 @@ def test_page_placeholders_filled() -> None:
     html = _build_html({"records": []}, serve_mode=False)
     assert "__OUT_REASONS_JSON__" not in html and "__CI_TOKENS__" not in html
     assert '"Consumables / hygiene"' in html
-    assert 'data-mode="funnel"' in html and "__FIT_RULES_JSON__" not in html  # the funnel is the landing page (11.12)
+    assert (
+        'data-mode="funnel"' in html and "__FIT_RULES_JSON__" not in html
+    )  # the funnel is the landing page (11.12)
     css = _ci_tokens_style()
     assert css == "" or (
         "--ci-brand" in css and ".btn" not in css
@@ -466,7 +491,7 @@ ACCEPTED_TAXONOMY_FEATURES = {
     "rows: name left, codes right, decision word": "'<span class=\"c\">' + p2Esc(codes) + tail + '</span></div>'",
     "longlist order Category, Segment, Role, Role 2, Customer": "line('Category', cat) + line('Segment', codeRow(T2.segments, 'klass_segment')) + line('Role', codeRow(T2.roles, 'klass_role')) +",
     "one Notes field above the fit section": "p2NotesField(v) +\n      '<div class=\"fitblock\">' + top + '</div>'",
-    "reviewed n of N note": "' of ' + all.length + ' reviewed</div>'",
+    "not yet reviewed box (Roman 11.12: the list's old toggle)": "'Not yet reviewed' : 'Not yet decided'",
     "every site through the proxy (clickable like a browser)": "ifr.src = SERVE_MODE ? p2ProxyUrl(dom) : direct;",
     "copy sandboxed: no scripts, no top navigation": "ifr.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');",
     "back arrow and path in the site bar": "function p2SiteBack()",
@@ -474,12 +499,12 @@ ACCEPTED_TAXONOMY_FEATURES = {
     "undo (u / Ctrl+Z / button)": "function p2Undo()",
     "j / arrows navigation": "if (k === 'j' || k === 'ArrowDown') { e.preventDefault(); p2Move(1); return; }",
     "segment and role keys 1-5 / 6-0 (no hints on the buttons)": "if (dm && !e.shiftKey && T2_KEY_SEG[dm[1]])",
-    "2025 letter as a flag in the Longlist head": "<span class=\"fl\"><span>Approached</span>",
+    "Phase 1 approach as a flag in the Longlist head": '<span class="fl"><span>Approached in Phase 1</span>',
     "owner and staff on the card": "ownerLl ? 'Owner ' + p2Esc(ownerLl) : ''",
     "suggestion outlined, never a decision": "(!d && sugg === o[0] ? ' sugg-on' : '')",
-    "Dig deeper only when the data is not enough": "var thin = s.act === 'Dig deeper' || d === 'Dig deeper';",
-    "contact research button": "s own mail and phone</button>'",
-    "Phase 2 logins see the funnel only": "if (el.dataset.mode !== 'funnel' && el.dataset.mode !== 'rules' && el.dataset.mode !== 'analysis') el.style.display = 'none';",  # + Funnel analysis (Roman 11.12)
+    "Dig deeper only when the data is not enough": "var thin = s.act === 'Dig deeper' || d === 'Dig deeper' || noMatch;",
+    "contact research button": "s own mail and phone</button>",
+    "Phase 2 logins see the funnel, the fit rules and Review (analysis only)": "if (el.dataset.mode !== 'funnel' && el.dataset.mode !== 'rules' && el.dataset.mode !== 'review') el.style.display = 'none';",
 }
 
 
@@ -496,9 +521,17 @@ def test_taxonomy_view_keeps_accepted_feature(feature: str) -> None:
     assert (
         "p2SwitchHtml" not in tpl
     )  # the Phase I / Phase 2 switch Roman rejected stays gone
-    assert "<span>Prio</span>" not in tpl  # the Prio picker Roman removed (10.12) stays gone
+    assert (
+        "<span>Prio</span>" not in tpl
+    )  # the Prio picker Roman removed (10.12) stays gone
     # the rejected four-step build (11.12): step tabs, sub-tabs, key legend, export link stay gone
-    for gone in ("p2-steps", "p2-tabs", "class=\"p2-keys\"", "Export to vMaster", "id: 'taxo'"):
+    for gone in (
+        "p2-steps",
+        "p2-tabs",
+        'class="p2-keys"',
+        "Export to vMaster",
+        "id: 'taxo'",
+    ):
         assert gone not in tpl, gone
 
 
@@ -535,13 +568,23 @@ def test_site_frame_detects_blocking_and_sanitizes() -> None:
     assert "Content-Security-Policy" not in out and "/old/" not in out
     assert '<base href="https://x.de/start">' in out
     routed = sf.proxy_html(
-        sf.SiteFetch("proxy", "https://x.de/start", "", html='<a href="/leistungen">L</a><a href="https://other.com/">O</a>'),
+        sf.SiteFetch(
+            "proxy",
+            "https://x.de/start",
+            "",
+            html='<a href="/leistungen">L</a><a href="https://other.com/">O</a>',
+        ),
         "x.de",
         "http://localhost:8080/api/site-proxy",
     )
-    assert '<a target="_self" href="http://localhost:8080/api/site-proxy?domain=x.de&amp;url=https%3A%2F%2Fx.de%2Fleistungen"' in routed
+    assert (
+        '<a target="_self" href="http://localhost:8080/api/site-proxy?domain=x.de&amp;url=https%3A%2F%2Fx.de%2Fleistungen"'
+        in routed
+    )
     assert '<a target="_blank" rel="noopener" href="https://other.com/"' in routed
-    assert sf.fetch_page("x.de", "https://other.com/").mode == "error"  # never a page of another site
+    assert (
+        sf.fetch_page("x.de", "https://other.com/").mode == "error"
+    )  # never a page of another site
     assert out.index('src="real.jpg"') < out.index('src="ph.gif"')
 
 
@@ -560,16 +603,65 @@ def test_site_frame_only_known_domains(db: Path) -> None:
 @pytest.mark.parametrize(
     "updates,current,expected,err",
     [
-        ({"review_decision": "out"}, {"prio_taxo": "2 Add-on"}, {"review_decision": "out", "prio_taxo": "4 Out"}, None),
-        ({"review_decision": "out"}, {"prio_taxo": "2 Add-on", "briefaktion": "BA9"}, {"review_decision": "out"}, None),
+        (
+            {"review_decision": "out"},
+            {"prio_taxo": "2 Add-on"},
+            {"review_decision": "out", "prio_taxo": "4 Out"},
+            None,
+        ),
+        (
+            {"review_decision": "out"},
+            {"prio_taxo": "2 Add-on", "briefaktion": "BA9"},
+            {"review_decision": "out"},
+            None,
+        ),
         # stale page thought the firm was never contacted: the letter wins, Prio stays
-        ({"review_decision": "out", "prio_taxo": "4 Out"}, {"prio_taxo": "2 Add-on", "briefaktion": "BA3"}, {"review_decision": "out"}, None),
-        ({"review_decision": "enrich"}, {"prio_taxo": "4 Out"}, {"review_decision": "enrich", "out_reason": None, "prio_taxo": "3 Review"}, None),
-        ({"review_decision": "long list"}, {"prio_taxo": "2 Add-on"}, {"review_decision": "long list", "out_reason": None}, None),
-        ({"prio_taxo": "4 Out"}, {"briefaktion": "DISCOVERY"}, {"prio_taxo": "4 Out", "review_decision": "out"}, None),
-        ({"prio_taxo": "4 Out"}, {"outreach_sent_at": "2025-03-01"}, None, "never Prio 4"),
-        ({"prio_taxo": "2 Add-on"}, {"review_decision": "out"}, {"prio_taxo": "2 Add-on", "review_decision": "long list", "out_reason": None}, None),
-        ({"out_reason": "Lab"}, {"prio_taxo": "3 Review"}, {"out_reason": "Lab", "review_decision": "out", "prio_taxo": "4 Out"}, None),
+        (
+            {"review_decision": "out", "prio_taxo": "4 Out"},
+            {"prio_taxo": "2 Add-on", "briefaktion": "BA3"},
+            {"review_decision": "out"},
+            None,
+        ),
+        (
+            {"review_decision": "enrich"},
+            {"prio_taxo": "4 Out"},
+            {"review_decision": "enrich", "out_reason": None, "prio_taxo": "3 Review"},
+            None,
+        ),
+        (
+            {"review_decision": "long list"},
+            {"prio_taxo": "2 Add-on"},
+            {"review_decision": "long list", "out_reason": None},
+            None,
+        ),
+        (
+            {"prio_taxo": "4 Out"},
+            {"briefaktion": "DISCOVERY"},
+            {"prio_taxo": "4 Out", "review_decision": "out"},
+            None,
+        ),
+        (
+            {"prio_taxo": "4 Out"},
+            {"outreach_sent_at": "2025-03-01"},
+            None,
+            "never Prio 4",
+        ),
+        (
+            {"prio_taxo": "2 Add-on"},
+            {"review_decision": "out"},
+            {
+                "prio_taxo": "2 Add-on",
+                "review_decision": "long list",
+                "out_reason": None,
+            },
+            None,
+        ),
+        (
+            {"out_reason": "Lab"},
+            {"prio_taxo": "3 Review"},
+            {"out_reason": "Lab", "review_decision": "out", "prio_taxo": "4 Out"},
+            None,
+        ),
     ],
 )
 def test_outcome_rules(updates: dict, current: dict, expected: dict, err: str) -> None:
@@ -587,20 +679,40 @@ def test_ingest_duplicate_new_domain_in_csv(db: Path, tmp_path: Path) -> None:
     f = _write_csv(
         tmp_path / "dup.csv",
         [
-            {"domain": "dup-firm.de", "name": "Dup", "klass_taxo": "SER", "prio_taxo": "3 Review"},
-            {"domain": "https://www.dup-firm.de/", "name": "Dup again", "klass_taxo": "POC", "prio_taxo": "2 Add-on"},
+            {
+                "domain": "dup-firm.de",
+                "name": "Dup",
+                "klass_taxo": "SER",
+                "prio_taxo": "3 Review",
+            },
+            {
+                "domain": "https://www.dup-firm.de/",
+                "name": "Dup again",
+                "klass_taxo": "POC",
+                "prio_taxo": "2 Add-on",
+            },
         ],
     )
     dry = rv.ingest_review_set(f, dry_run=True, db_path=db)
     assert (dry.new_created, dry.existing_matched) == (1, 1)
-    res = rv.ingest_review_set(f, db_path=db)  # used to fail on the UNIQUE domain constraint
+    res = rv.ingest_review_set(
+        f, db_path=db
+    )  # used to fail on the UNIQUE domain constraint
     assert res.new_created == 1 and _row(db, "dup-firm.de")["klass_taxo"] == "POC"
 
 
 def test_public_host_check() -> None:
     from src.pipeline import site_frame as sf
 
-    for host in ("localhost", "127.0.0.1", "10.0.0.5", "192.168.1.1", "169.254.169.254", "100.64.0.1", "fd00::1"):
+    for host in (
+        "localhost",
+        "127.0.0.1",
+        "10.0.0.5",
+        "192.168.1.1",
+        "169.254.169.254",
+        "100.64.0.1",
+        "fd00::1",
+    ):
         assert sf._is_public_host(host) is False, host
     import httpx
 
@@ -616,7 +728,12 @@ def test_site_proxy_web_ports_only(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(sf, "_is_public_host", lambda host: True)
     monkeypatch.setattr(sf, "_host_ok", lambda host: True)
-    for url in ("http://x.de:8084/", "https://x.de:8081/", "http://x.de:8080/api", "http://x.de:0/"):
+    for url in (
+        "http://x.de:8084/",
+        "https://x.de:8081/",
+        "http://x.de:8080/api",
+        "http://x.de:0/",
+    ):
         assert sf._port_ok(url) is False, url
         assert sf.fetch_page("x.de", url).mode == "error", url
         with pytest.raises(httpx.HTTPError):
@@ -626,35 +743,54 @@ def test_site_proxy_web_ports_only(monkeypatch: pytest.MonkeyPatch) -> None:
     assert sf._port_ok("ftp://x.de/") is False
 
 
-def test_site_proxy_redirect_to_module_port_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_site_proxy_redirect_to_module_port_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Chromium follows 3xx without page.route seeing the hop: the final URL is checked."""
     from src.pipeline import site_frame as sf
 
     monkeypatch.setattr(sf, "_is_public_host", lambda host: True)
     monkeypatch.setattr(sf, "_host_ok", lambda host: True)
-    monkeypatch.setattr(sf._renderer, "render", lambda url, priority=0: ("http://x.de:8084/", "<html>draft</html>"))
+    monkeypatch.setattr(
+        sf._renderer,
+        "render",
+        lambda url, priority=0: ("http://x.de:8084/", "<html>draft</html>"),
+    )
     sf._page_cache.clear()
     assert sf.fetch_page("x.de", "https://x.de/start").mode == "error"
 
 
 def test_export_header_matches_funnel_workbook() -> None:
-    wb_path = Path("C:/OneDrive/OneDrive - Repuro GmbH/Sanovello x Repuro/1_Targets/261208_Repuro_Target funnel_v3.xlsx")
+    wb_path = Path(
+        "C:/OneDrive/OneDrive - Repuro GmbH/Sanovello x Repuro/1_Targets/261208_Repuro_Target funnel_v3.xlsx"
+    )
     if not wb_path.exists():
         pytest.skip("funnel workbook not on this machine")
     try:
         ws = openpyxl.load_workbook(wb_path, read_only=True)["Targets"]
     except PermissionError:
         pytest.skip("funnel workbook is open in Excel (locked)")
-    header = list(next(ws.iter_rows(min_row=4, max_row=4, min_col=2, max_col=23, values_only=True)))
+    header = list(
+        next(
+            ws.iter_rows(min_row=4, max_row=4, min_col=2, max_col=23, values_only=True)
+        )
+    )
     assert header == list(rv.EXPORT_COLUMNS)
 
 
-def test_research_snapshot_fallback(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_research_snapshot_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import json
 
     from src.config import settings as st
 
     monkeypatch.setattr(st, "PIPELINE_DB_PATH", tmp_path / "pipeline.db")
-    (tmp_path / "review_research.json").write_text(json.dumps({"a.de": {"fit": {"fit": 4}, "activities": [], "avenues": []}}), encoding="utf-8")
-    out = rv.load_review_research(["www.a.de", "b.de"], research_db=tmp_path / "missing.db")
+    (tmp_path / "review_research.json").write_text(
+        json.dumps({"a.de": {"fit": {"fit": 4}, "activities": [], "avenues": []}}),
+        encoding="utf-8",
+    )
+    out = rv.load_review_research(
+        ["www.a.de", "b.de"], research_db=tmp_path / "missing.db"
+    )
     assert out == {"www.a.de": {"fit": {"fit": 4}, "activities": [], "avenues": []}}

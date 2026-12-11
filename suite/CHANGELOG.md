@@ -4,6 +4,23 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.38 — 2026-12-11
+
+ALLEX dashboard v2.1.54. Roman's funnel fixes of 11.12 (evening). Code only; the master import ran on Fly earlier the same day (backup `/data/pipeline-backup-2026-12-11-premaster.db`).
+
+### ALLEX — Phase 2 funnel
+- **All batches**: the batch dropdown offers "All batches" (every review set together) above the single sets.
+- **Each firm sits in exactly one stage**: Longlist holds every firm that did not go to Enrich (open, Long list, Out); Enriched the Enrich firms not yet decided Call / Mail; Actionable the Call / Mail firms without a Phase 2 contact; CRM the firms contacted in Phase 2.
+- **Stage tabs read "<open> open · <done> done"** per batch: open = waiting for a decision at the stage, done = decided there (Longlist: Long list, Enrich or Out; Enriched: Call, Mail or Dig deeper; Actionable: a logged result; CRM: Lost or Deal). The "x of y reviewed" line and the "No firm in this stage." texts are gone.
+- **"Not yet reviewed (n)" box** on Longlist (Enriched: "Not yet decided (n)"), ticked while open firms exist: unticked shows every firm of the stage with its decision word, clickable, decision changeable. The review list's filter controls are back behind Filter: segment, role, thesis fit, research fit, flags, outcome, source as multi-selects with counts, plus the sort (thesis then research fit, research fit, name) and Clear filters.
+- **Phase 1 approached firms are out of the funnel** (no stage, no count): proof only, a sent letter date, a Phase 1 outreach status or the master's Approached = "Phase 1"; a batch tag alone (BA3, BA11) is not approached. **CRM = Phase 2 contacts only** (a logged call or mail, or a Phase 2 result status); vMaster-CALIB CRM reads 0. The Longlist head flags "Approached in Phase 1" only with proof, a bare tag reads "Phase 1 batch n, no sent record".
+- **No register match**: a firm whose register pull found nothing shows that as one state (list word, a red flag first on the Enriched head) and keeps Call / Mail / Dig deeper / Out; never a column of Unknowns without a reason. Address reads "Unknown" when nothing is stored.
+- **Funnel analysis is the first page of Review** (no rail item of its own; Review opens on it). Phase 2 logins: Review holds only the analysis and opens directly. Later stages (Letter sent, Contact made, Meeting held, Offer sent) show "% of previous" like the first five; "Target 5" is gone; narrow windows scroll instead of clipping.
+- **Notes**: `manual_note` is authoritative once set, also when emptied (deleted text stays deleted after a reload); the stored review comment only seeds an unset note. Server keeps an emptied note as '' (not NULL).
+- **Helper sentences removed**: the proxy banner, "Type what you know about this firm", "It is pulled automatically", the research-agent and register-pull narration, "Granola notes land here later", "Not recorded before this tool", "No firm is decided Call or Mail yet". Flags: "Ownership unknown" always on the row; "Same family as owner" matches any name token (Muster Anna = Anna Muster).
+
+---
+
 ## v2.1.37 — 2026-12-11
 
 ALLEX dashboard v2.1.53. First deploy of the v2.1.35 and v2.1.36 entries below as well. Code only: no data import, no write-back to the master; new columns are added empty on start.

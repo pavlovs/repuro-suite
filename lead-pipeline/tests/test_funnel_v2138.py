@@ -313,7 +313,7 @@ def test_analysis_is_the_first_page_of_review_without_a_rail_item() -> None:
 def test_batch_dropdown_tabs_and_box_markup() -> None:
     tpl = TPL.read_text(encoding="utf-8")
     assert "> All batches</label>" in tpl and "var P2_ALL = '*';" in tpl
-    assert "'<span class=\"w\"> open</span><small>' + t.done + ' done</small></span></button>'" in tpl
+    assert "'<span class=\"w\"> / ' + t.done + '</span></span></button>'" in tpl and "funnel-total" in tpl
     assert "'Not yet reviewed' : 'Not yet decided'" in tpl
     for s in (
         "ms('seg', 'Segment'",

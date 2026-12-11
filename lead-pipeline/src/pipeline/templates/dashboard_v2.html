@@ -1402,12 +1402,12 @@ input, select, textarea { font: inherit; color: inherit; }
 
 .pf .queue { grid-row: auto; background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
 .pf .queue-head { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--line); }
-.pf .funnel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 12px; white-space: nowrap; }
-.pf .funnel button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 0; color: var(--ink-3); font-weight: 500; text-align: left; }
+.pf .funnel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 12px; white-space: nowrap; justify-items: center; }
+.pf .funnel button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0 4px; color: var(--ink-3); font-weight: 500; text-align: center; }
 .pf .funnel button .n { font-size: 15px; font-weight: 600; color: var(--ink-2); line-height: 1.2; }
 .pf .funnel button .n .w { font-size: 12px; font-weight: 500; color: var(--ink-3); }
-.pf .funnel button .n small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-3); line-height: 1.3; }
-.pf .funnel button.on .n .w, .pf .funnel button.on .n small { color: var(--ci-brand); }
+.pf .funnel button.on .n .w { color: var(--ci-brand); }
+.pf .funnel-total { font-size: 12px; color: var(--ink-3); text-align: center; margin-top: -4px; }
 .pf .funnel button:hover { color: var(--ink); }
 .pf .funnel button { position: relative; padding-bottom: 6px; }
 .pf .funnel button.on, .pf .funnel button.on .n { color: var(--ci-brand); font-weight: 700; }
@@ -2761,8 +2761,13 @@ function renderP2Funnel() {
   var el = document.getElementById('pf-funnel'), st = p2Stage();
   el.innerHTML = P2_STAGE_DEFS.map(function(s) {
     var t = p2Tally(s.id);
-    return '<button class="' + (s.id === st ? 'on' : '') + '" data-s="' + s.id + '">' + s.label + '<span class="n">' + t.open + '<span class="w"> open</span><small>' + t.done + ' done</small></span></button>';
+    return '<button class="' + (s.id === st ? 'on' : '') + '" data-s="' + s.id + '">' + s.label + '<span class="n">' + t.open + '<span class="w"> / ' + t.done + '</span></span></button>';
   }).join('');
+  // every firm accounted for (Roman 11.12): the batch total, and how many sit outside the funnel as approached in Phase 1
+  var all = p2SetRows().length, p1 = pf.only ? 0 : p2SetRows().filter(function(r) { return !p2InFunnel(r); }).length;
+  var tot = document.getElementById('pf-total');
+  if (!tot) { tot = document.createElement('div'); tot.className = 'funnel-total'; tot.id = 'pf-total'; el.parentNode.insertBefore(tot, el.nextSibling); }
+  tot.textContent = all.toLocaleString('en') + ' firm' + (all === 1 ? '' : 's') + (p1 ? ', ' + p1.toLocaleString('en') + ' approached in Phase 1' : '');
   el.querySelectorAll('button').forEach(function(b) { b.onclick = function() { p2GoStage(b.dataset.s); }; });
 }
 function p2GoStage(id) { pf.stage = id; p2Ui.more = p2Ui.logOpen = false; p2Persist(); renderP2Queue(); renderP2Record(); }

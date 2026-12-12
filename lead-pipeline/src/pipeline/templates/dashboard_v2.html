@@ -1584,8 +1584,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .flagrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .pf .fl { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--ink-2); background: var(--surface); white-space: nowrap; flex: none; }  /* a chip moves to the next line whole, never truncates (design critic 12.12) */
 .pf .fl span { font-weight: 400; color: var(--ink-3); margin-right: 4px; }
-.pf .fl.good { background: var(--ok); border-color: var(--ok); color: var(--ci-white); }
-.pf .fl.good span { color: var(--ci-white); opacity: .85; }
+.pf .fl.good { font-weight: 700; }  /* one accent on the panel: a good fact is bold, not green (design critic 12.12) */
 .pf .fl.bad { border-color: var(--ci-alert); color: var(--ci-alert); }
 .pf .est { color: var(--ink-3); margin-top: 2px; }
 /* Longlist head: one height for every firm, so the picks always start at the same y (Roman 11.12) */
@@ -3183,7 +3182,7 @@ function p2PanelCrm(r) {
   var personLetter = [r.anrede, p2Nice(r.owner_name)].filter(Boolean).join(' ').trim();
   // the 2025 letter's addressee; for a Phase 2 first contact the person Actionable named
   var personNow = (p2LetterSent(r) && personLetter) || v.managing_director || (v.owner_is_person ? v.owner : '') || personLetter;
-  var contact = [personNow ? p2Esc(personNow) : '', v.phone ? p2Esc(v.phone) : '', v.email ? p2Esc(v.email) : ''].filter(Boolean).join(', ') || '<span class="muted">No contact person</span>';
+  var contact = personNow ? p2Esc(personNow) : '<span class="none">No contact person</span>';  // number and mail have their own rows
   var log = [], letter = P2_SENT_BATCHES.indexOf(r.briefaktion || '') >= 0 ? r.briefaktion : '';
   if (r.outreach_sent_at) {  // a 2025 send with a date; a batch tag alone is no send (Roman 11.12)
     var ch = /^BA(9|10)$/.test(letter) ? 'Mail' : 'Letter';
@@ -3209,12 +3208,13 @@ function p2PanelCrm(r) {
   var d = st === 'hold' ? 'Hold' : st === 'declined' ? 'Lost' : '';
   var crmFacts = '<dl class="facts">' +
     '<dt>Contact</dt><dd>' + contact + '</dd>' +
+    p2RespRow(r) +
     '<dt>Phone</dt><dd>' + (v.phone ? p2Esc(p2FmtPhone(v.phone)) + p2PhoneKind(r, v) : '<span class="none">Unknown</span>') + '</dd>' +
-    '<dt>Mail</dt><dd>' + (v.email ? p2Esc(v.email) : '<span class="none">Unknown</span>') + '</dd>' +
+    (v.email ? '<dt>Mail</dt><dd>' + p2Esc(v.email) + '</dd>' : '') +
     '<dt>Owner</dt><dd>' + (v.owner ? p2Esc(v.owner) + (v.owner_share != null ? ', ' + p2Pct(v.owner_share) : '') : '<span class="none">Not listed</span>') + '</dd>' +
     '<dt>Staff</dt><dd>' + (v.staff || '<span class="none">Unknown</span>') + '</dd>' +
     '<dt>Thesis fit</dt><dd>' + (v.thesis_fit ? '<b>' + v.thesis_fit + ' of 4</b> <span class="none">' + p2Esc([v.klass_segment, p2Role(v)].filter(Boolean).join(' × ')) + '</span>' : '<span class="none">Unknown</span>') + '</dd>' +
-    p2RespRow(r) + '</dl>';
+    '</dl>';
   return p2Head(v, [v.city, v.region].filter(Boolean).map(p2Esc).join(', ') + p2FlagRow(v, true)) +
     p2Info(crmFacts + '<div><div class="label">Log<button class="addlink" id="pf-addlog">Log a call or mail' + p2K('l') + '</button></div><ul class="log">' + log.join('') + '</ul>' +
       form + '</div>' + p2NotesField(v)) +

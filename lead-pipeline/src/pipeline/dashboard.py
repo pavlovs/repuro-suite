@@ -955,11 +955,12 @@ def scope_for(remote_user: Optional[str]) -> str:
 def _proxy_prefix(headers) -> str:
     """The site copy's link prefix. Fly ends TLS before Caddy, so X-Forwarded-Proto reaches us as http
     while the page is https and the browser blocks the links as mixed content (Roman 12.12, dengg-med.at).
-    https when Fly or Caddy says so, else scheme-relative: the link takes the page's own scheme."""
+    https when Fly or Caddy says so, else http. Always with a scheme: the copy carries the firm's own
+    <base href>, so a scheme-relative link would take the firm site's scheme, not the page's."""
     proto = (headers.get("Fly-Forwarded-Proto") or headers.get("X-Forwarded-Proto") or "").lower()
     host = headers.get("X-Forwarded-Host") or headers.get("Host", "localhost")
     base = os.environ.get("BASE_PATH", "").rstrip("/")
-    return f"{'https:' if proto == 'https' else ''}//{host}{base}/api/site-proxy"
+    return f"{'https' if proto == 'https' else 'http'}://{host}{base}/api/site-proxy"
 
 
 def _phase2_payload(data: dict) -> dict:

@@ -7,6 +7,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.pipeline import site_frame as sf
+import re
+
 from src.pipeline.dashboard import _proxy_prefix
 
 TPL = Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html"
@@ -16,11 +18,13 @@ def test_proxy_prefix_follows_the_page_scheme() -> None:
     # Fly ends TLS before Caddy: X-Forwarded-Proto says http, Fly-Forwarded-Proto says https
     assert _proxy_prefix({"Host": "repuro-suite.fly.dev", "X-Forwarded-Proto": "http", "Fly-Forwarded-Proto": "https"}) == "https://repuro-suite.fly.dev/api/site-proxy"
     assert _proxy_prefix({"Host": "repuro-suite.fly.dev", "X-Forwarded-Proto": "https"}) == "https://repuro-suite.fly.dev/api/site-proxy"
-    # nothing trustworthy: scheme-relative, the browser takes the page's scheme, never a plain http:// link
-    assert _proxy_prefix({"Host": "repuro-suite.fly.dev", "X-Forwarded-Proto": "http"}) == "//repuro-suite.fly.dev/api/site-proxy"
-    assert _proxy_prefix({"Host": "127.0.0.1:8097"}) == "//127.0.0.1:8097/api/site-proxy"
+    # a plain http page (local preview): http, with the scheme spelled out. The copy carries the firm's
+    # <base href>, so a scheme-relative "//host" link would resolve against the firm site's scheme
+    # (https://127.0.0.1 locally, http://repuro-suite.fly.dev for an http firm site on Fly)
+    assert _proxy_prefix({"Host": "repuro-suite.fly.dev", "X-Forwarded-Proto": "http"}) == "http://repuro-suite.fly.dev/api/site-proxy"
+    assert _proxy_prefix({"Host": "127.0.0.1:8097"}) == "http://127.0.0.1:8097/api/site-proxy"
     for h in ({"Host": "x", "X-Forwarded-Proto": "http"}, {"Host": "x"}, {"Host": "x", "Fly-Forwarded-Proto": "https"}):
-        assert not _proxy_prefix(h).startswith("http://")
+        assert not _proxy_prefix(h).startswith("//")
 
 
 def test_rewritten_links_never_start_with_http_on_an_https_page() -> None:
@@ -28,8 +32,10 @@ def test_rewritten_links_never_start_with_http_on_an_https_page() -> None:
     html = sf.proxy_html(sf.SiteFetch("proxy", "https://dengg-med.at/", "", html='<a href="/impressum">Impressum</a><a href="https://other.com/">O</a>'), "dengg-med.at", prefix)
     assert 'href="https://repuro-suite.fly.dev/api/site-proxy?domain=dengg-med.at&amp;url=https%3A%2F%2Fdengg-med.at%2Fimpressum"' in html
     assert 'href="http://' not in html.replace('href="http://other.com', "")
-    rel = sf.proxy_html(sf.SiteFetch("proxy", "https://dengg-med.at/", "", html='<a href="/impressum">Impressum</a>'), "dengg-med.at", _proxy_prefix({"Host": "repuro-suite.fly.dev"}))
-    assert 'href="//repuro-suite.fly.dev/api/site-proxy?domain=dengg-med.at' in rel and 'href="http://' not in rel
+    # an http firm site on Fly: the link still carries the page's https, never the site's http
+    site = sf.proxy_html(sf.SiteFetch("proxy", "http://huecker-gmbh.de/", "", html='<a href="/impressum.html">Impressum</a>'), "huecker-gmbh.de", prefix)
+    anchors = re.findall(r'<a [^>]*href="([^"]*)"', site)
+    assert anchors and all(a.startswith("https://repuro-suite.fly.dev/api/site-proxy?domain=huecker-gmbh.de") for a in anchors), anchors
 
 
 def test_total_line_is_the_phase1_link_only() -> None:

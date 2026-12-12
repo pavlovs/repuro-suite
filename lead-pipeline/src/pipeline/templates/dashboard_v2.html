@@ -1376,7 +1376,8 @@ input, select, textarea { font: inherit; color: inherit; }
   -webkit-font-smoothing: antialiased; font-feature-settings: "tnum";
   display: grid; grid-template-columns: 330px 1fr 420px; flex: 1; min-height: 0; height: 100%; overflow: hidden;
 }
-.pf.no-site { grid-template-columns: 330px 1fr; }
+.pf.no-site { grid-template-columns: 330px minmax(0, 760px); }  /* the record keeps a reading width when the site is hidden (Roman 12.12: 'feels like a real CRM') */
+.pf.no-site .panel { border-right: 1px solid var(--line); }
 .pf.no-site .site { display: none; }
 .pf :focus-visible { outline: 2px solid var(--ci-brand); outline-offset: 2px; }
 .pf .k { font-size: 12px; font-weight: 500; color: var(--ink-3); }
@@ -2778,7 +2779,9 @@ function renderP2Funnel() {
   var all = p2SetRows().length, p1 = pf.only ? 0 : p2SetRows().filter(function(r) { return !p2InFunnel(r); }).length;
   var tot = document.getElementById('pf-total');
   if (!tot) { tot = document.createElement('div'); tot.className = 'funnel-total'; tot.id = 'pf-total'; el.parentNode.insertBefore(tot, el.nextSibling); }
-  tot.textContent = all.toLocaleString('en') + ' firm' + (all === 1 ? '' : 's') + (p1 ? ', ' + p1.toLocaleString('en') + ' approached in Phase 1' : '');
+  tot.innerHTML = p1 ? '<button type="button" class="filter-link" id="pf-p1top">' + p1.toLocaleString('en') + ' approached in Phase 1</button>' : '';
+  var p1t = document.getElementById('pf-p1top');
+  if (p1t) p1t.onclick = function() { p2Ui.p1Open = true; if (pf.stage !== 'longlist') { pf.stage = 'longlist'; p2Persist(); } renderP2Queue(); renderP2Record(); var b = document.getElementById('pf-p1'); if (b) b.scrollIntoView({ block: 'nearest' }); };
   el.querySelectorAll('button').forEach(function(b) { b.onclick = function() { p2GoStage(b.dataset.s); }; });
 }
 function p2GoStage(id) { pf.stage = id; p2Ui.more = p2Ui.logOpen = false; p2Persist(); renderP2Queue(); renderP2Record(); }

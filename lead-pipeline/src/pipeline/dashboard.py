@@ -35,7 +35,7 @@ _USE_V2: bool = False
 _USE_V1: bool = False
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.55"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.56"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -952,6 +952,17 @@ def scope_for(remote_user: Optional[str]) -> str:
     return "full" if remote in _phase1_users() else "phase2"
 
 
+def _proxy_prefix(headers) -> str:
+    """The site copy's link prefix. Fly ends TLS before Caddy, so X-Forwarded-Proto reaches us as http
+    while the page is https and the browser blocks the links as mixed content (Roman 12.12, dengg-med.at).
+    https when Fly or Caddy says so, else http. Always with a scheme: the copy carries the firm's own
+    <base href>, so a scheme-relative link would take the firm site's scheme, not the page's."""
+    proto = (headers.get("Fly-Forwarded-Proto") or headers.get("X-Forwarded-Proto") or "").lower()
+    host = headers.get("X-Forwarded-Host") or headers.get("Host", "localhost")
+    base = os.environ.get("BASE_PATH", "").rstrip("/")
+    return f"{'https' if proto == 'https' else 'http'}://{host}{base}/api/site-proxy"
+
+
 def _phase2_payload(data: dict) -> dict:
     """The dashboard payload for a Phase 2 login: review-set firms only, Taxonomy fields only,
     no Phase 1 aggregates (empty values of the same type, so the page never breaks)."""
@@ -1817,12 +1828,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 ).encode("utf-8")
             else:
                 # absolute prefix: the copy carries a <base> to the site, so relative links would leave
-                proto = self.headers.get("X-Forwarded-Proto", "http")
-                host = self.headers.get("X-Forwarded-Host") or self.headers.get(
-                    "Host", "localhost"
-                )
-                prefix = f"{proto}://{host}{os.environ.get('BASE_PATH', '').rstrip('/')}/api/site-proxy"
-                body = site_frame.proxy_html(fetch, known, prefix).encode("utf-8")
+                body = site_frame.proxy_html(fetch, known, _proxy_prefix(self.headers)).encode("utf-8")
             ctype = "text/html; charset=utf-8"
         self.send_response(200)
         self.send_header("Content-Type", ctype)

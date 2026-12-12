@@ -4,6 +4,17 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.40 — 2026-12-12
+
+ALLEX dashboard v2.1.56. Roman's three follow-ups after v2.1.39 (Impressum click, Phase 1 link, panel polish), the panel strings through the writing review and three screenshots through the aesthetic review and the design critic.
+
+### ALLEX — Phase 2 funnel
+- **Site copy links follow the page's scheme** (bug): Fly ends TLS before Caddy, so the proxied copy's links were rewritten to `http://` on an https page and the browser blocked the Impressum click as mixed content. The prefix now takes `Fly-Forwarded-Proto` or `X-Forwarded-Proto` and always spells the scheme out (the copy carries the firm's `<base href>`, so a scheme-relative link would take the firm site's scheme). Test: rewritten anchors never start with `http://` on an https page, also for an http firm site.
+- **Line under the stage tabs** is the Phase 1 link only ("139 approached in Phase 1" opens the Phase 1 list under the Long list); the firm total is gone.
+- **Panel reads as a CRM record**: facts capitalised (Unknown, None, No match), no owner-age chip (the age is a row), the staff flag only when the register has no staff, the contact search block and the Direct contact row drop out once a phone or mail is found, phone grouped ("+49 941 788 6215"), suggestion reasons as prose ("owner aged 59, family-owned, phone known"), "Long list" everywhere, toasts and placeholders reworded ("Note on this call"). One accent: a good fact is bold, not green; ownership chips carry no fill.
+- **CRM panel** gets the head with city and flag row, then a facts grid (Contact, Responsible, Phone, Mail when known, Owner, Staff, Thesis fit) above Log and Notes; the contact's number is no longer repeated in the Contact row.
+- **Site hidden**: the facts sit in two label and value columns, the decide block keeps a reading width (640 px), the record has room at the bottom.
+
 ## v2.1.39 — 2026-12-12
 
 ALLEX dashboard v2.1.55. Polish round after Roman's first look at v2.1.38 (comments C1 to C7 and his four annotations of 12.12; review and spec in `.active/allex-phase2-design/POLISH-REVIEW-20261212.md` and `SPEC-20261212.md`). First deploy of the 11.12 review fixes from the shared tree as well (idempotent contact log, guarded undo, PATCH in one write transaction, site proxy stays on the firm's domain).

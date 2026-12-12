@@ -42,7 +42,7 @@ def test_funnel_screen_has_one_type_scale() -> None:
 def test_every_panel_has_a_way_back_and_the_key() -> None:
     tpl = _tpl()
     panels = tpl[tpl.index("function p2PanelLonglist") : tpl.index("var P2_PANELS")]
-    for s in ("[['Back to Longlist', '\\u232b', 'back'], ['Undo', 'u', 'undo']]", "[['Back to Enriched', '\\u232b', 'back'], ['Dig deeper', 'd', 'deeper'], ['Undo', 'u', 'undo']]",
+    for s in ("[['Back to Long list', '\\u232b', 'back'], ['Undo', 'u', 'undo']]", "[['Back to Enriched', '\\u232b', 'back'], ['Dig deeper', 'd', 'deeper'], ['Undo', 'u', 'undo']]",
               "[['Back to Actionable', '\\u232b', 'back'], ['Undo', 'u', 'undo']]"):
         assert s in panels, s
     assert "if (pf.site === false) list = list.concat([['Show site', 'w', 'site']]);" in tpl and 'id="pf-hide">Hide site' in tpl  # Hide site sits in the website bar
@@ -126,7 +126,7 @@ def test_count_lines_copy_and_no_match_grid() -> None:
         "console.log(JSON.stringify({ n1: v1.name, n2: v2.name, l2: v2.name.length, s3: v3.suggestion, s1: v1.suggestion.why, kind: p2PhoneKind({ owner_phone: '+49 30 1', owner_phone_kind: 'direct' }, v1), kind2: p2PhoneKind({ owner_phone: '+49 30 1', owner_phone_kind: 'direct' }, { phone: '030 2' }) }));"
     )
     assert got["n1"] == "1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a" and got["l2"] <= 60 and not got["n2"].endswith(" ")
-    assert got["s3"] == {"act": "Call", "why": "owner 62, family-owned, no contact yet"}
+    assert got["s3"] == {"act": "Call", "why": "owner aged 62, family-owned, no contact yet"}
     assert got["s1"] == "family-owned, phone known" and got["kind"] == ' <span class="none">(direct)</span>' and got["kind2"] == ""  # the job's number shows, a different number carries no kind
 
 

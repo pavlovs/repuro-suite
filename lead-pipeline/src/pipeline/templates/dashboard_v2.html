@@ -1436,7 +1436,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .ms-pop label:hover { background: var(--surface-2); }
 .pf .open-only { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink-2); }
 .pf .filters .more-link { grid-column: 1 / 3; text-align: left; }
-.pf .qitem .c b.mark { color: var(--ci-alert); font-weight: 500; }
+.pf .qitem .c b.mark { color: var(--ink-3); font-weight: 500; }
 .pf .reach-find { margin: 4px 0 10px; }
 .pf .linkbtn.small { font-size: 11px; font-weight: 500; margin-left: 8px; }
 .pf .queue-list { flex: 1; overflow-y: auto; }
@@ -1460,6 +1460,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .site-bar .host { color: var(--ink); font-weight: 500; }
 .pf .site-bar .sitenote { margin-left: 8px; color: var(--ink-3); }
 .pf .site-bar .open { margin-left: auto; color: var(--ink-2); font-weight: 500; }
+.pf .site-bar .hide { margin-left: auto; margin-right: 10px; padding: 0; font-size: 12px; color: var(--ink-3); display: flex; gap: 4px; align-items: center; }
 .pf .site-bar .back { width: 24px; height: 24px; margin-right: 6px; border-radius: var(--r); font-size: 14px; color: var(--ink-2); }
 .pf .site-bar .back:hover:not([disabled]) { background: var(--surface-2); color: var(--ink); }
 .pf .site-bar .back[disabled] { color: var(--line-2); cursor: default; }
@@ -1548,8 +1549,9 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf textarea.note { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 36px; resize: none; padding: 8px 10px; font-size: 13px; line-height: 1.45; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); transition: height .12s; z-index: 1; }
 .pf textarea.note:focus { height: 132px; box-shadow: 0 -8px 16px rgba(0,0,0,.06); }
 .pf textarea.note::placeholder, .pf input::placeholder, .pf textarea::placeholder { color: var(--ink-3); }
-.pf .tools { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--ink-2); align-items: center; }
-.pf .tools button { height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink-2); font-weight: 500; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+.pf .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 12px; color: var(--ink-2); align-items: center; }
+.pf .tools.n1 { grid-template-columns: 1fr; } .pf .tools.n2, .pf .tools.n4 { grid-template-columns: repeat(2, 1fr); }
+.pf .tools button { height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink-2); font-weight: 500; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; overflow: hidden; }
 .pf .tools button:hover { color: var(--ink); border-color: var(--line-2); }
 .pf .tools button.on { color: var(--ci-brand); border-color: var(--ci-brand); font-weight: 700; }
 .pf .tools .right { margin-left: auto; display: flex; gap: 6px; color: var(--ink-3); white-space: nowrap; }
@@ -1576,16 +1578,16 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .tree .q { color: var(--ink-3); }
 .pf .hist { font-size: 13px; color: var(--ink-3); line-height: 1.5; }
 .pf .flagrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.pf .fl { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--ink-2); background: var(--surface); white-space: nowrap; }
+.pf .fl { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--ink-2); background: var(--surface); white-space: nowrap; flex: none; }  /* a chip moves to the next line whole, never truncates (design critic 12.12) */
 .pf .fl span { font-weight: 400; color: var(--ink-3); margin-right: 4px; }
 .pf .fl.good { background: var(--ok); border-color: var(--ok); color: var(--ci-white); }
 .pf .fl.good span { color: var(--ci-white); opacity: .85; }
 .pf .fl.bad { border-color: var(--ci-alert); color: var(--ci-alert); }
 .pf .est { color: var(--ink-3); margin-top: 2px; }
 /* Longlist head: one height for every firm, so the picks always start at the same y (Roman 11.12) */
-.pf .p-head.fixed { height: 140px; overflow: hidden; }
+.pf .p-head.fixed { height: 164px; overflow: hidden; }  /* room for a second chip row (Phase 1 batch), still one height for every firm */
 .pf .p-head.fixed .meta1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pf .p-head.fixed .flagrow { flex-wrap: nowrap; overflow: hidden; }
+.pf .p-head.fixed .flagrow { overflow: hidden; max-height: 58px; }
 /* Enriched facts edit inline like a CRM: the value looks as usual, a click turns it into an input */
 .pf .ed { cursor: text; border-bottom: 1px dashed transparent; }
 .pf .ed:hover { border-bottom-color: var(--line-2); }
@@ -2661,7 +2663,7 @@ function renderP2List() {
           '<button class="filter-link" id="pf-filter">Filter</button></div>' +
         '<div class="filters" id="pf-filters" hidden></div>' +
       '</div><div class="queue-list" id="pf-list"></div></aside>' +
-      '<main class="site" id="pf-site"><div class="site-bar"><button class="back" id="pf-back" title="Back" disabled>←</button><span class="host" id="pf-host"></span><span class="path" id="pf-path"></span><span class="sitenote" id="pf-sitenote"></span><a class="open" id="pf-open" target="_blank" rel="noopener">Open ↗</a></div>' +
+      '<main class="site" id="pf-site"><div class="site-bar"><button class="back" id="pf-back" title="Back" disabled>←</button><span class="host" id="pf-host"></span><span class="path" id="pf-path"></span><span class="sitenote" id="pf-sitenote"></span><button type="button" class="hide" id="pf-hide">Hide site' + p2K('w') + '</button><a class="open" id="pf-open" target="_blank" rel="noopener">Open ↗</a></div>' +
         '<iframe id="pf-frame" title="Website of the firm"></iframe></main>' +
       '<section class="panel" id="pf-panel" tabindex="-1"></section>' +
       '<section class="rules" id="pf-rules"></section></div>';
@@ -2670,6 +2672,7 @@ function renderP2List() {
     s.addEventListener('input', function() { p2Search = s.value; renderP2Queue(); renderP2Record(); });
     document.getElementById('pf-filter').addEventListener('click', function() { p2Ui.filterOpen = !p2Ui.filterOpen; renderP2Filters(); });
     document.getElementById('pf-frame').addEventListener('load', p2SiteLoaded);
+    document.getElementById('pf-hide').addEventListener('click', function() { p2Tool('site'); });
     document.getElementById('pf-back').addEventListener('click', function() { p2SiteBack(); var c = document.getElementById('pf-panel'); if (c) c.focus({ preventScroll: true }); });
   }
   var pr = document.getElementById('pf-root');
@@ -2847,7 +2850,8 @@ function p2OutPicker(cur) {
   return '<select class="outreason" id="pf-outreason"><option value="">Out reason</option>' + P2_OUT_REASONS.map(function(o) { return '<option' + (o === cur ? ' selected' : '') + '>' + p2Esc(o) + '</option>'; }).join('') + '</select>';
 }
 function p2Tools(list, right) {
-  return '<div class="tools">' + list.map(function(t) { return '<button data-t="' + t[2] + '"' + (t[3] ? ' class="on"' : '') + '>' + t[0] + p2K(t[1]) + '</button>'; }).join('') + (right ? '<span class="right">' + right + '</span>' : '') + '</div>';
+  if (pf.site === false) list = list.concat([['Show site', 'w', 'site']]);  // the website bar is hidden with the site: the way back sits here
+  return '<div class="tools n' + list.length + '">' + list.map(function(t) { return '<button data-t="' + t[2] + '"' + (t[3] ? ' class="on"' : '') + '>' + t[0] + p2K(t[1]) + '</button>'; }).join('') + (right ? '<span class="right">' + right + '</span>' : '') + '</div>';
 }
 function p2Head(v, meta, cls) { return '<div class="p-head' + (cls ? ' ' + cls : '') + '"><div class="p-name">' + p2Esc(v.name) + '</div>' + (meta ? '<div class="p-meta">' + meta + '</div>' : '') + '</div>'; }
 function p2Decide(slot, slotCls, buttons, toolList, right) { return '<div class="decide"><div class="slot ' + (slotCls || '') + '">' + slot + '</div>' + buttons + p2Tools(toolList, right) + '</div>'; }
@@ -3048,7 +3052,7 @@ function p2PanelLonglist(r) {
       (p2Ui.evidence ? p2Evidence(r) : '') + (p2Ui.funnel ? p2FunnelTable() : '')) +
     p2Decide(d === 'Out' ? p2OutPicker(p2OutReason(r.out_reason)) : '', d === 'Out' ? '' : 'none',
       p2DecRow([['Long list', 'l'], ['Enrich', 'e'], ['Out', 'o']], d, '', 'c3'),
-      [['Undo', 'u', 'undo'], [pf.site === false ? 'Show site' : 'Hide site', 'w', 'site'], ['Evidence', 'r', 'evidence', p2Ui.evidence], ['Funnel', 'f', 'funnel', p2Ui.funnel]]);
+      [['Undo', 'u', 'undo'], ['Evidence', 'r', 'evidence', p2Ui.evidence], ['Funnel', 'f', 'funnel', p2Ui.funnel]]);
 }
 
 // --- 2 Enriched: register facts, Notes, fit; the suggestion; Call / Mail / Out (Dig deeper only when the data is not enough)
@@ -3121,7 +3125,7 @@ function p2PanelEnriched(r) {
   return p2Head(v, meta) +
     p2Info(facts + p2NotesField(v) + (noMatch ? '' : p2History(r)) + '<div class="fitblock"><div class="label">Fit</div>' + p2FitLines(v) + res + '</div>') +
     p2Decide(slot, '', thin ? p2DecRow([['Call', 'c'], ['Mail', 'm'], ['Dig deeper', 'd'], ['Out', 'o']], d, s.act) : p2DecRow([['Call', 'c'], ['Mail', 'm'], ['Out', 'o']], d, s.act, 'c3'),
-      [['Back to Longlist', '\u232b', 'back'], ['Undo', 'u', 'undo'], [pf.site === false ? 'Show site' : 'Hide site', 'w', 'site']]);
+      [['Back to Longlist', '\u232b', 'back'], ['Undo', 'u', 'undo']]);
 }
 
 // --- 3 Actionable: who to reach and how first; notes; the result of the call or mail (writes the log, moves to CRM)
@@ -3153,8 +3157,8 @@ function p2PanelActionable(r) {
         facts + '</div>' + p2NotesField(v) +
       (v.fit_reason ? '<div><div class="label">Research verdict</div><div class="summary">' + p2Esc(v.fit_reason) + '</div></div>' : '') +
       (v.red_flags.length ? '<div><div class="label">Ask about</div>' + p2FlagList(v) + '</div>' : '')) +
-    p2Decide('<textarea class="note" id="pf-callnote" placeholder="' + (call ? 'Call notes' : 'Notes') + '">' + p2Esc(p2Ui.drafts[r.domain] || '') + '</textarea>', 'withnote', buttons,
-      [['Back to Enriched', '\u232b', 'back'], ['Dig deeper', 'd', 'deeper'], ['Undo', 'u', 'undo'], [pf.site === false ? 'Show site' : 'Hide site', 'w', 'site']].concat(call ? [] : [['Draft mail', 't', 'draft']]));
+    p2Decide('<textarea class="note" id="pf-callnote" placeholder="' + (call ? 'Call note' : 'Mail note') + '">' + p2Esc(p2Ui.drafts[r.domain] || '') + '</textarea>', 'withnote', buttons,
+      (call ? [] : [['Draft mail', 't', 'draft']]).concat([['Back to Enriched', '\u232b', 'back'], ['Dig deeper', 'd', 'deeper'], ['Undo', 'u', 'undo']]));
 }
 
 // --- 4 CRM: the log first (2025 letters and every logged call or mail), then next step with date, then status
@@ -3191,7 +3195,7 @@ function p2PanelCrm(r) {
     p2Info('<dl class="facts">' + p2RespRow(r) + '</dl><div><div class="label">Log<button class="addlink" id="pf-addlog">Log a call or mail' + p2K('l') + '</button></div><ul class="log">' + log.join('') + '</ul>' +
       form + '</div>') +
     p2Decide('<div class="nextstep"><input id="pf-next" placeholder="Next step" value="' + p2Esc(r.next_step || '') + '"><input id="pf-nextat" placeholder="Date" value="' + p2Esc(p2Date(r.next_step_at)) + '"></div>', '',
-      p2DecRow([[nx[0], nx[1]], ['Hold', 'h'], ['Lost', 'x']], d, '', 'c3'), [['Back to Actionable', '\u232b', 'back'], ['Undo', 'u', 'undo'], [pf.site === false ? 'Show site' : 'Hide site', 'w', 'site']]);
+      p2DecRow([[nx[0], nx[1]], ['Hold', 'h'], ['Lost', 'x']], d, '', 'c3'), [['Back to Actionable', '\u232b', 'back'], ['Undo', 'u', 'undo']]);
 }
 
 var P2_PANELS = { longlist: p2PanelLonglist, enriched: p2PanelEnriched, actionable: p2PanelActionable, crm: p2PanelCrm };

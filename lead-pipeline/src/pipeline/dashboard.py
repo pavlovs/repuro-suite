@@ -1420,6 +1420,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         row_id = int(parts[2])
         try:
             with get_connection(self.__class__._db_path) as conn:
+                conn.execute("BEGIN IMMEDIATE")  # the status check and the restore in one write transaction
                 row = conn.execute(
                     "SELECT domain FROM contact_log WHERE id = ?", (row_id,)
                 ).fetchone()
@@ -1433,7 +1434,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                     self._json_error(403, "Phase 2 view: only firms in a review set")
                     return
                 newest = conn.execute(
-                    "SELECT id FROM contact_log WHERE domain = ? ORDER BY at DESC, id DESC LIMIT 1",
+                    "SELECT id, result FROM contact_log WHERE domain = ? ORDER BY at DESC, id DESC LIMIT 1",
                     (domain,),
                 ).fetchone()
                 if newest["id"] != row_id:
@@ -1441,6 +1442,14 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                         409, "only the newest entry of a firm can be undone"
                     )
                     return
+                # restore only while the firm still has the status this row set; a later change by
+                # someone else (or a Note, which sets none) is never overwritten (review 11.12)
+                row_status = pipeline_db.CONTACT_RESULT_STATUS.get(newest["result"])
+                now_status = conn.execute(
+                    "SELECT outreach_status FROM company_records WHERE domain = ?", (domain,)
+                ).fetchone()
+                if row_status is None or now_status is None or now_status[0] != row_status:
+                    restore = {}
                 conn.execute("DELETE FROM contact_log WHERE id = ?", (row_id,))
                 log_activity(conn, domain, actor, "contact_log", f"#{row_id}", None)
                 for f, v in restore.items():
@@ -1453,11 +1462,17 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                             (v, domain),
                         )
                         log_activity(conn, domain, actor, f, old[0], v)
+                rec = dict(
+                    conn.execute(
+                        "SELECT outreach_status, followup1_at, followup2_at FROM company_records WHERE domain = ?",
+                        (domain,),
+                    ).fetchone()
+                )
         except sqlite3.Error as exc:
             logger.warning("contact-log undo failed for #%s: %s", row_id, exc)
             self._json_error(503, "Database busy, please retry")
             return
-        body = b'{"ok": true}'
+        body = json.dumps({"ok": True, "record": rec}).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -1873,22 +1888,6 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             return
         funnel_patch = bool(PHASE2_FUNNEL_FIELDS & updates.keys())
         facts = [f for f in pipeline_db.FACT_FIELDS if f in updates]
-        if facts:  # a person set these register facts: the register pull keeps them (field_edits)
-            try:
-                with get_connection(self.__class__._db_path) as conn:
-                    row = conn.execute(
-                        "SELECT field_edits FROM company_records WHERE domain = ?",
-                        (domain,),
-                    ).fetchone()
-                edits = json.loads(row[0]) if row and row[0] else {}
-                if not isinstance(edits, dict):
-                    edits = {}
-            except (sqlite3.Error, ValueError):
-                edits = {}
-            stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
-            for f in facts:
-                edits[f] = {"by": actor, "at": stamp}
-            updates["field_edits"] = json.dumps(edits, ensure_ascii=False)
         db_path = self.__class__._db_path
         taxo_patch = bool(
             (
@@ -1899,70 +1898,89 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             )
             & updates.keys()
         )
-        if taxo_patch:
-            try:
-                with get_connection(db_path) as conn:
-                    cur_row = conn.execute(
-                        "SELECT * FROM company_records WHERE domain = ?",
-                        (domain,),
-                    ).fetchone()
-            except (
-                sqlite3.Error
-            ) as exc:  # never write review fields without the rules (e.g. DB locked)
-                logger.warning("PATCH %s: rule read failed: %s", domain, exc)
-                self._json_error(503, "Database busy, please retry")
-                return
-            if cur_row is None:
-                self._json_error(404, f"Domain not found: {domain}")
-                return
-            rule_err = (
-                _apply_outcome_rules(updates, dict(cur_row))
-                if (pipeline_db.TAXO_REVIEW_FIELDS & updates.keys())
-                else None
-            )
-            # M42: v2 rules after the M41 rules (they may have set review_decision / out_reason)
-            rule_err = rule_err or taxonomy_v2.apply_v2_rules(
-                updates, dict(cur_row), taxonomy_v2.human_set_by(actor)
-            )
-            # Roman 11.12: Actionable fields last (an outcome change above may clear them)
-            rule_err = rule_err or taxonomy_v2.apply_act_rules(
-                updates, dict(cur_row), taxonomy_v2.human_set_by(actor)
-            )
-            if rule_err:
-                self._json_error(400, rule_err)
-                return
-            restore = payload.get(
-                "restore_taxo_set_by"
-            )  # undo: put back auto when the undone edit was the first
-            if restore in ("auto", "manual"):
-                updates["taxo_set_by"] = restore
-            restore2 = payload.get(
-                "restore_taxo2_set_by"
-            )  # M42 undo: provenance and hand flag of the v2 prio
-            if (
-                isinstance(restore2, str)
-                and (
-                    restore2 in taxonomy_v2.SYSTEM_SET_BY
-                    or taxonomy_v2.human_set_by(restore2) == restore2
+        base_updates = dict(updates)
+
+        def _expand(conn: sqlite3.Connection) -> Optional[tuple[int, str]]:
+            """Inside the write transaction (review 11.12): the row and field_edits are read under the
+            write lock, so two edits never lose each other's provenance or derived state. Fills
+            `updates` from base_updates; returns (status, error) to answer instead of writing."""
+            updates.clear()
+            updates.update(base_updates)
+            if taxo_patch:
+                cur_row = conn.execute(
+                    "SELECT * FROM company_records WHERE domain = ?", (domain,)
+                ).fetchone()
+                if cur_row is None:
+                    return 404, f"Domain not found: {domain}"
+                rule_err = (
+                    _apply_outcome_rules(updates, dict(cur_row))
+                    if (pipeline_db.TAXO_REVIEW_FIELDS & updates.keys())
+                    else None
                 )
-            ):  # an ingest marker or a person's login (undo may restore another person's decision)
-                updates["taxo2_set_by"] = restore2
-            if payload.get("restore_prio_v2_hand") in (0, 1):
-                updates["prio_v2_hand"] = payload["restore_prio_v2_hand"]
-            if not updates:  # nothing changed (e.g. the same Actionable step again)
-                body = b'{"ok": true, "record": null}'
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-                return
-        set_clause = ", ".join(f"{k} = ?" for k in updates)
-        values = list(updates.values()) + [domain]
+                # M42: v2 rules after the M41 rules (they may have set review_decision / out_reason)
+                rule_err = rule_err or taxonomy_v2.apply_v2_rules(
+                    updates, dict(cur_row), taxonomy_v2.human_set_by(actor)
+                )
+                # Roman 11.12: Actionable fields last (an outcome change above may clear them)
+                rule_err = rule_err or taxonomy_v2.apply_act_rules(
+                    updates, dict(cur_row), taxonomy_v2.human_set_by(actor)
+                )
+                if rule_err:
+                    return 400, rule_err
+                restore = payload.get(
+                    "restore_taxo_set_by"
+                )  # undo: put back auto when the undone edit was the first
+                if restore in ("auto", "manual"):
+                    updates["taxo_set_by"] = restore
+                restore2 = payload.get(
+                    "restore_taxo2_set_by"
+                )  # M42 undo: provenance and hand flag of the v2 prio
+                if (
+                    isinstance(restore2, str)
+                    and (
+                        restore2 in taxonomy_v2.SYSTEM_SET_BY
+                        or taxonomy_v2.human_set_by(restore2) == restore2
+                    )
+                ):  # an ingest marker or a person's login (undo may restore another person's decision)
+                    updates["taxo2_set_by"] = restore2
+                if payload.get("restore_prio_v2_hand") in (0, 1):
+                    updates["prio_v2_hand"] = payload["restore_prio_v2_hand"]
+            if facts:  # a person set these register facts: the register pull keeps them (field_edits)
+                row = conn.execute(
+                    "SELECT field_edits FROM company_records WHERE domain = ?",
+                    (domain,),
+                ).fetchone()
+                try:
+                    edits = json.loads(row[0]) if row and row[0] else {}
+                except ValueError:
+                    edits = {}
+                if not isinstance(edits, dict):
+                    edits = {}
+                stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+                for f in facts:
+                    edits[f] = {"by": actor, "at": stamp}
+                updates["field_edits"] = json.dumps(edits, ensure_ascii=False)
+            return None
+
         last_exc: Exception = RuntimeError("no attempts made")
         for attempt in range(5):
             try:
                 with get_connection(db_path) as conn:
+                    conn.execute("BEGIN IMMEDIATE")
+                    answer = _expand(conn)
+                    if answer:
+                        self._json_error(*answer)
+                        return
+                    if not updates:  # nothing changed (e.g. the same Actionable step again)
+                        body = b'{"ok": true, "record": null}'
+                        self.send_response(200)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(body)))
+                        self.end_headers()
+                        self.wfile.write(body)
+                        return
+                    set_clause = ", ".join(f"{k} = ?" for k in updates)
+                    values = list(updates.values()) + [domain]
                     # Read old values before update for activity log
                     fields_str = ", ".join(updates.keys())
                     old_row = conn.execute(
@@ -2073,6 +2091,12 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         result = payload.get("result")
         note = payload.get("note")
         by = payload.get("by")
+        idem_key = payload.get("idem_key")
+        if idem_key is not None and (
+            not isinstance(idem_key, str) or not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", idem_key)
+        ):
+            self._json_error(400, "idem_key must be 8 to 64 letters, digits, - or _")
+            return
         if not isinstance(domain, str) or not domain.strip():
             self._json_error(400, "domain missing")
             return
@@ -2103,12 +2127,28 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         today = date.today().isoformat()
         try:
             with get_connection(self.__class__._db_path) as conn:
+                conn.execute("BEGIN IMMEDIATE")  # the key lookup and the insert in one write transaction
                 cur = conn.execute(
                     "SELECT outreach_status, followup1_at, followup2_at FROM company_records WHERE domain = ?",
                     (domain,),
                 ).fetchone()
                 if cur is None:
                     self._json_error(404, f"Domain not found: {domain}")
+                    return
+                seen = pipeline_db.contact_log_by_key(conn, idem_key) if idem_key else None
+                if seen is not None:  # a retry or double click: the row written the first time, nothing changes
+                    if seen["domain"] != domain:
+                        self._json_error(409, "idem_key already used for another firm")
+                        return
+                    body = json.dumps(
+                        {"ok": True, "entry": dict(seen), "record": dict(cur), "repeat": True},
+                        ensure_ascii=False,
+                    ).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
                     return
                 row_id = pipeline_db.add_contact_log(
                     conn,
@@ -2117,6 +2157,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                     channel,
                     result,
                     (note or "").strip() or None,
+                    idem_key=idem_key,
                 )
                 upd: dict = {}
                 if status and status != cur["outreach_status"]:

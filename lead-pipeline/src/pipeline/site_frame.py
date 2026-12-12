@@ -199,10 +199,14 @@ class _Renderer:
 _renderer = _Renderer()
 
 
-def render_dom(url: str, priority: int = 0) -> str:
+def render_dom(url: str, priority: int = 0, domain: str = "") -> str:
     """DOM after scripts ran (headless Chromium via Playwright), consent layers removed; '' when no
-    browser is available (e.g. on Fly) or the page fails, the caller then uses the raw HTML."""
-    return _renderer.render(url, priority=priority)[1]
+    browser is available (e.g. on Fly) or the page fails, the caller then uses the raw HTML.
+    With domain: '' when the page navigated off the firm's site."""
+    final, dom = _renderer.render(url, priority=priority)
+    if domain and dom and not same_firm(final, domain):
+        return ""
+    return dom
 
 
 def _blocks_framing(headers: httpx.Headers) -> Optional[str]:
@@ -312,7 +316,7 @@ def _fetch(domain: str, priority: int = 0) -> SiteFetch:
                     follow_redirects=True,
                     timeout=FETCH_TIMEOUT_SEC,
                     verify=verify,
-                    event_hooks={"request": [_check_request]},
+                    event_hooks={"request": [_check_request, _firm_hook(domain)]},
                     headers={
                         "User-Agent": USER_AGENT,
                         "Accept-Language": "de,en;q=0.8",
@@ -323,6 +327,8 @@ def _fetch(domain: str, priority: int = 0) -> SiteFetch:
                 host = urlparse(final).hostname or ""
                 if not _port_ok(final) or not _host_ok(host):
                     return SiteFetch("error", "", "redirect to a non-public host")
+                if not same_firm(final, domain):
+                    return SiteFetch("error", "", "redirect to another site")
                 if resp.status_code >= 400:
                     last_err = f"http {resp.status_code}"
                     break
@@ -336,7 +342,7 @@ def _fetch(domain: str, priority: int = 0) -> SiteFetch:
                 if not reason and final.startswith("http://"):
                     reason = "http only (mixed content on https)"
                 if reason:
-                    rendered = render_dom(final, priority)
+                    rendered = render_dom(final, priority, domain)
                     # no render (busy / no browser): raw copy, kept only briefly so a later visit renders
                     return SiteFetch(
                         "proxy", final, reason, html=rendered or html, ttl=0 if rendered else 60,
@@ -344,6 +350,8 @@ def _fetch(domain: str, priority: int = 0) -> SiteFetch:
                     )
                 # the home HTML is kept: the pane shows every site as a copy through the proxy (11.12)
                 return SiteFetch("direct", final, "", html=html, pages=page_links(html, final, domain))
+            except _OffSite:
+                return SiteFetch("error", "", "redirect to another site")
             except httpx.HTTPError as exc:
                 last_err = type(exc).__name__
                 err = repr(exc).upper()
@@ -367,6 +375,40 @@ def _ambiguous_url(url: str) -> bool:
 def same_site(url: str, domain: str) -> bool:
     host = (urlparse(url).hostname or "").lower()
     return host == domain or host.endswith("." + domain)
+
+
+# second-level labels under which the registrable name sits one label deeper (co.uk, com.au, or.at)
+_SLD = {"co", "com", "org", "net", "ac", "gov", "or", "ne", "gv", "edu"}
+
+
+def _registrable(host: str) -> str:
+    labels = [x for x in (host or "").lower().strip(".").split(".") if x]
+    if len(labels) >= 3 and labels[-2] in _SLD and len(labels[-1]) == 2:
+        return ".".join(labels[-3:])
+    return ".".join(labels[-2:])
+
+
+def same_firm(url: str, domain: str) -> bool:
+    """A redirect target the proxy may follow: the firm's own registrable domain (www and subdomains
+    included). Anything else is an open redirect through the ALLEX origin (review 11.12.2026)."""
+    try:
+        host = (urlparse(url).hostname or "").lower()
+    except ValueError:
+        return False
+    base = _registrable(domain)
+    return bool(host and base) and (host == base or host.endswith("." + base))
+
+
+class _OffSite(httpx.HTTPError):
+    pass
+
+
+def _firm_hook(domain: str):  # noqa: ANN202 - httpx request hook
+    def hook(request: httpx.Request) -> None:
+        if not same_firm(str(request.url), domain):
+            raise _OffSite(f"redirect to another site {request.url.host}")
+
+    return hook
 
 
 # pages Roman opens first when judging a firm: who owns and runs it, how to reach it, what it does
@@ -504,16 +546,20 @@ def fetch_page(domain: str, url: str, render: bool = True) -> SiteFetch:
     if not dom:
         try:
             with httpx.Client(follow_redirects=True, timeout=FETCH_TIMEOUT_SEC, verify=False,
-                              event_hooks={'request': [_check_request]},
+                              event_hooks={'request': [_check_request, _firm_hook(domain)]},
                               headers={"User-Agent": USER_AGENT, "Accept-Language": "de,en;q=0.8"}) as client:
                 resp = client.get(url)
             final, dom = str(resp.url), resp.text[:MAX_BYTES]
             if resp.status_code >= 400:
                 return SiteFetch("error", final, f"http {resp.status_code}")
+        except _OffSite:
+            return SiteFetch("error", "", "redirect to another site")
         except httpx.HTTPError as exc:
             return SiteFetch("error", "", type(exc).__name__)
     if not _port_ok(final) or not _is_public_host(urlparse(final).hostname or ""):
         return SiteFetch("error", "", "redirect to a non-public host")
+    if not same_firm(final, domain):
+        return SiteFetch("error", "", "redirect to another site")
     res = SiteFetch("proxy", final or url, "page", html=dom, fetched_at=now)
     with _lock:
         _page_cache[url] = res
@@ -585,4 +631,4 @@ def proxy_html(fetch: SiteFetch, domain: str = "", proxy_prefix: str = "") -> st
         html = _HEAD_RE.sub(lambda m: m.group(0) + base, html, count=1)
     else:
         html = base + html
-    return html  # no banner (Roman 11.12: no helper sentences)
+    return html  # no banner: Roman 11.12, no helper sentences

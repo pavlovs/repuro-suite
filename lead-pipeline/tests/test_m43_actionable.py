@@ -417,15 +417,19 @@ def test_contact_log_moves_the_firm_to_crm_and_undo(server: str, db: Path) -> No
     assert body["record"]["outreach_status"] == "followup1" and body["record"]["followup1_at"]
     st, body = _post(server, "/api/contact-log", {"domain": "dealer.de", "channel": "Note", "result": "Note", "note": "x"})
     assert st == 200 and body["record"]["outreach_status"] == "followup1"
-    # undo: only the newest row, status restored
+    # undo: only the newest row; a Note set no status, so its undo restores none (review 11.12)
     first = data["contact_log"]["dealer.de"][0]["id"]
     assert _post(server, f"/api/contact-log/{first}", {"restore": {}}, method="DELETE")[0] == 409
     newest = body["entry"]["id"]
     st, _ = _post(server, f"/api/contact-log/{newest}", {"restore": {"outreach_status": "contact", "followup1_at": None}}, method="DELETE")
-    assert st == 200
+    assert st == 200 and _row(db, "dealer.de")["outreach_status"] == "followup1"
+    # the Follow-up 1 row is newest now and its status still stands: restored
+    fu = _load_data(db)["contact_log"]["dealer.de"][-1]["id"]
+    st, body = _post(server, f"/api/contact-log/{fu}", {"restore": {"outreach_status": "contact", "followup1_at": None}}, method="DELETE")
+    assert st == 200 and body["record"]["outreach_status"] == "contact"
     row = _row(db, "dealer.de")
     assert (row["outreach_status"], row["followup1_at"]) == ("contact", None)
-    assert len(_load_data(db)["contact_log"]["dealer.de"]) == 2
+    assert len(_load_data(db)["contact_log"]["dealer.de"]) == 1
     for bad in ({"domain": "dealer.de", "channel": "Fax", "result": "Reached"}, {"domain": "dealer.de", "channel": "Call", "result": "Great"},
                 {"domain": "", "result": "Reached"}):
         assert _post(server, "/api/contact-log", bad)[0] == 400, bad
@@ -467,7 +471,7 @@ def test_schema_adds_funnel_storage(db: Path) -> None:
         log_cols = [r[1] for r in conn.execute("PRAGMA table_info(contact_log)")]
         mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
     assert {"next_step", "next_step_at", "contact_research_at", "contact_research_by", "target_owner", "ebitda_band", "manual_note", "act_decision"} <= cols
-    assert log_cols == ["id", "domain", "at", "by", "channel", "result", "note"]
+    assert log_cols == ["id", "domain", "at", "by", "channel", "result", "note", "idem_key"]  # idem_key: one row per click (review 11.12)
     assert mode.lower() == "delete"
 
 

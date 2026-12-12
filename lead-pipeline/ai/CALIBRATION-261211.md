@@ -105,3 +105,16 @@ Main cases (lists from the 116 and 118 variants):
 ## 10. Open sets
 - vMaster: 500 undecided; the gate flags 51 Sanitätshaus and 37 consumables candidates (keyword and flag hits, to check).
 - vMaster-CS (Chris): 9 Enrich firms hit the Sanitätshaus gate (e.g. mepromed.info, saegeling-mt.de, jochummed.de, butz-medizintechnik.de); check before register credits are spent.
+
+## 11. Rules decided by Roman, 11.12 evening (session 2, Fly pull 11.12 ~16:30 UTC)
+Basis: 175 CALIB firms without a BA8/BA9/BA10/testbatch tag. Old rule (fit 3-4 Enrich, 2 Long list, 1 Out) = 75 of 175 on classifier codes, 88 on Roman's codes (re-derived through `taxonomy_v2.cell_prio`).
+- Wrong business = Out whatever the cell: not medtech, Sanitätshaus / OTH x DST, lab / pharma, dental. Category Other (or "customers don't fit") must remove fit 3-4.
+- General IT: MIT x SER only for practice-type IT (practice software partners); some non-health clients are fine. A Systemhaus where clinics are one sector of many = Out.
+- Ownership (group, PE, subsidiary) = Out.
+- Consumables and Hygiene = Long list, never Enrich.
+- Own devices = OEM (no recode to CDM to steer the fit).
+- OEM makers (DEV x OEM) = Long list (Roman confirmed 11.12 evening; could be ASM). His 5 OEM Outs (neuromedex, oertli, ossenberg, tomed, copen) become Long list.
+- BA9/BA10/testbatch firms stay on Enrich (tag alone = not approached).
+Agreement with Roman's original calls under these rules (business type hand-labelled from site text, comments and research): 126 of 175 with OEM = Long list, 106 with OEM = Out.
+Not about business type (no rule yet): size (ippen 1 person, maerz 250 staff, fairmed.at, hauser.at on Long list while 1-2 person firms are on Enrich); acl-america (duplicate of acl-mea) and medicalcooling (startup) carry no Out reason; tubbetec recode MIT to FIT; anovica, medcom-online Out at fit 2 without comment.
+Research fit (fit-v3) now scored for all 175 and 653 of 678 incl. the undecided pool (research.db, 11.12); per-firm lists: `data/output/261211_CALIB_fit_mismatch_175.csv`, `261211_CALIB_rules_residual_49.csv`.

@@ -440,6 +440,22 @@ def _ensure_contact_log(conn: sqlite3.Connection) -> None:
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_contact_log_domain ON contact_log (domain)"
     )
+    # idempotency key of the POST (one per click): a retried request finds its row (review 11.12)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(contact_log)").fetchall()}
+    if "idem_key" not in cols:
+        conn.execute("ALTER TABLE contact_log ADD COLUMN idem_key TEXT")
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_contact_log_idem ON contact_log (idem_key)"
+        " WHERE idem_key IS NOT NULL"
+    )
+
+
+def contact_log_by_key(conn: sqlite3.Connection, idem_key: str) -> Optional[sqlite3.Row]:
+    """The contact_log row written under this idempotency key, else None."""
+    return conn.execute(
+        "SELECT id, domain, at, by, channel, result, note FROM contact_log WHERE idem_key = ?",
+        (idem_key,),
+    ).fetchone()
 
 
 def add_contact_log(
@@ -450,12 +466,13 @@ def add_contact_log(
     result: Optional[str],
     note: Optional[str],
     at: Optional[str] = None,
+    idem_key: Optional[str] = None,
 ) -> int:
     """Append one contact_log row inside an open get_connection block; returns its id."""
     cur = conn.execute(
-        "INSERT INTO contact_log (domain, at, by, channel, result, note)"
-        " VALUES (?, COALESCE(?, strftime('%Y-%m-%dT%H:%M:%S', 'now')), ?, ?, ?, ?)",
-        (domain, at, by or "unknown", channel, result, note),
+        "INSERT INTO contact_log (domain, at, by, channel, result, note, idem_key)"
+        " VALUES (?, COALESCE(?, strftime('%Y-%m-%dT%H:%M:%S', 'now')), ?, ?, ?, ?, ?)",
+        (domain, at, by or "unknown", channel, result, note, idem_key),
     )
     return int(cur.lastrowid or 0)
 
@@ -1582,6 +1599,7 @@ def import_master(xlsx: Path, db_path: Path, dry_run: bool = False) -> dict[str,
             "not_in_master",
             "in_master",
             "duplicates",
+            "review_set_added",
         )
     }
     mirror_cols = (
@@ -1671,7 +1689,7 @@ def import_master(xlsx: Path, db_path: Path, dry_run: bool = False) -> dict[str,
                 by_dom[key] = key
             seen.add(rec_dom.lower())
             cur = conn.execute(
-                "SELECT in_master, target_owner, target_owner_src, "
+                "SELECT in_master, target_owner, target_owner_src, review_set, "
                 + ", ".join(mirror_cols)
                 + " FROM company_records WHERE domain = ?",
                 (rec_dom,),
@@ -1684,6 +1702,12 @@ def import_master(xlsx: Path, db_path: Path, dry_run: bool = False) -> dict[str,
             ):
                 n["mirror_changed"] += 1
                 upd.update(mirror, in_master=1, master_imported_at=now)
+            if cur is not None and not (cur["review_set"] or "").strip():
+                # matched record without a review set: Phase 2 logins see review-set firms only (review 11.12)
+                n["review_set_added"] += 1
+                upd["review_set"] = MASTER_IMPORT_SET
+                if not dry_run:
+                    log_activity(conn, rec_dom, "master-import", "review_set", cur["review_set"], MASTER_IMPORT_SET)
             if who and (cur is None or cur["target_owner"] != who):
                 if (
                     cur is not None

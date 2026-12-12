@@ -3402,12 +3402,13 @@ function p2Undo() {
   if (u.log) {  // a logged result: delete the row, put the status back
     if (!SERVE_MODE) return;
     fetch('api/contact-log/' + u.log + '?actor=' + getActor(), { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ restore: u.prev }) })
-      .then(function(x) { if (!x.ok) return x.text().then(function(t) { throw new Error(t); }); })
-      .then(function() {
+      .then(function(x) { if (!x.ok) return x.text().then(function(t) { throw new Error(t); }); return x.json(); })
+      .then(function(resp) {
         var l = (DATA.contact_log || {})[r.domain] || [];
         DATA.contact_log[r.domain] = l.filter(function(e) { return e.id !== u.log; });
         p2LocalSaves = p2LocalSaves.filter(function(x) { return !(x.log && x.log.id === u.log); });
-        p2Apply(r, u.prev); p2Remember(r.domain, u.prev);
+        var st = (resp && resp.record) || u.prev;  // the stored state: a status someone changed since stays
+        p2Apply(r, st); p2Remember(r.domain, st);
         pf.stage = u.stage; pf.sel[u.stage] = r.domain; p2Persist();
         p2Rerender(); showToast('Undone: ' + (p2Nice(r.full_name) || r.domain), 'ok', 1500);
       }).catch(function(e) { showToast('Undo failed: ' + (e.message || e), 'err'); });
@@ -3440,22 +3441,35 @@ function p2Undo() {
   }).catch(function(e) { showToast('Undo failed: ' + (e.message || e), 'err'); });
 }
 // one contact_log row (+ the status it stands for) through POST api/contact-log
+// one idempotency key per click: the server writes a repeated key once (review 11.12)
+var p2LogBusy = false;
+function p2LogKey() {
+  try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+  return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+}
+function p2LogButtons(off) {  // the result buttons stay disabled while a log request is in flight
+  document.querySelectorAll('#pf-panel .dec, #pf-panel .opt[data-log]').forEach(function(b) { b.disabled = off; });
+}
 function p2AddLog(r, channel, result, note, done) {
   if (!SERVE_MODE) { showToast('Logging needs the live ALLEX', 'err'); return; }
+  if (p2LogBusy) return;
+  p2LogBusy = true; p2LogButtons(true);
   var prev = { outreach_status: r.outreach_status || null, followup1_at: r.followup1_at || null, followup2_at: r.followup2_at || null }, stage = p2Stage();
   fetch('api/contact-log?actor=' + encodeURIComponent(getActor()), { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ domain: r.domain, channel: channel, result: result, note: (note || '').trim(), by: stage === 'actionable' ? p2Who() : actorLabel(getActor()) }) })
+    body: JSON.stringify({ domain: r.domain, channel: channel, result: result, note: (note || '').trim(), by: stage === 'actionable' ? p2Who() : actorLabel(getActor()), idem_key: p2LogKey() }) })
     .then(function(x) { return x.json(); })
     .then(function(resp) {
+      p2LogBusy = false;
       if (!resp || !resp.ok) throw new Error((resp && resp.error) || 'not saved');
       DATA.contact_log = DATA.contact_log || {};
-      (DATA.contact_log[r.domain] = DATA.contact_log[r.domain] || []).push(resp.entry);
+      var lst = (DATA.contact_log[r.domain] = DATA.contact_log[r.domain] || []);
+      if (!lst.some(function(e) { return e.id === resp.entry.id; })) lst.push(resp.entry);
       p2Apply(p2Rec(r.domain) || r, resp.record);
       p2Remember(r.domain, resp.record, resp.entry);
       p2UndoStack.push({ domain: r.domain, stage: stage, log: resp.entry.id, prev: prev });
       if (done) done();
       p2Rerender();
-    }).catch(function(e) { showToast('Not saved: ' + (e.message || e), 'err', 4000); });
+    }).catch(function(e) { p2LogBusy = false; p2LogButtons(false); showToast('Not saved: ' + (e.message || e), 'err', 4000); });
 }
 // a code button: Segment / Role (Unclear), Role 2 (None clears)
 function p2Code(r, f, v) {

@@ -622,6 +622,11 @@ def write_contact(conn: sqlite3.Connection, domain: str, res: dict) -> list[str]
     new = {
         "owner_email": res.get("email"),
         "owner_phone": res.get("phone"),
+        "owner_phone_kind": (
+            ("direct" if res.get("phone_kind") == "direct" else "switchboard")
+            if res.get("phone")
+            else None
+        ),
         "contact_name": res.get("name"),
         "contact_role": res.get("role"),
         "contact_source": "; ".join(srcs) or None,

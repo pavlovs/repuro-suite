@@ -277,10 +277,22 @@ def _fa_counts(records: list[dict], who: str = "") -> dict:
     if not node:
         pytest.skip("node not installed")
     html = _build_html({"records": []}, serve_mode=False)
+    # the analysis counts the funnel's stages (Roman 12.12): the funnel's data layer runs too
+    f = html.index("// ===== PHASE 2 FUNNEL")
+    funnel = html[f : html.index("// --- render: the whole funnel view", f)]
     a = html.index("// ===== FUNNEL ANALYSIS (Roman")
     block = html[a : html.index("// ===== END FUNNEL ANALYSIS", a)]
+    prelude = (
+        "var DATA = { records: [], review_research: {}, review_register: {}, contact_log: {} };"
+        "function escapeHtml(s) { return String(s == null ? '' : s); }"
+        "var location = { search: '' }; var localStorage = { getItem: function() { return null; }, setItem: function() {} };"
+        "function URLSearchParams() { return { get: function() { return null; } }; }"
+        "var mode = 'funnel', activeIdx = 0; function getActor() { return 'roman'; } function persistViewState() {}"
+    )
     src = (
-        block
+        prelude
+        + funnel
+        + block
         + "var k = faCounts("
         + json.dumps(records, ensure_ascii=False, default=str)
         + ", "
@@ -295,28 +307,35 @@ def _fa_counts(records: list[dict], who: str = "") -> dict:
     return json.loads(out.stdout)
 
 
-def test_page_counts_follow_the_master_rules(setup: tuple[Path, Path]) -> None:
+def test_page_counts_follow_the_funnel_rules(setup: tuple[Path, Path]) -> None:
+    """Roman 12.12: the analysis reads ALLEX decisions through the funnel's rules; the master import of
+    11.12 stays as the snapshot line."""
     db, xlsx = setup
     pipeline_db.import_master(xlsx, db)
     with pipeline_db.get_connection(db) as conn:
+        conn.execute("UPDATE company_records SET review_decision = 'enrich' WHERE domain = 'www.alpha.de'")
         conn.execute(
-            "UPDATE company_records SET gesellschafter_name = 'X' WHERE domain = 'beta.de'"
+            "UPDATE company_records SET review_decision = 'enrich', act_decision = 'call', gesellschafter_name = 'X' WHERE domain = 'beta.de'"
         )
+        conn.execute("UPDATE company_records SET review_decision = 'out' WHERE domain = 'zeta.de'")
     k = _fa_counts(list(_rows(db).values()))
+    # 7 master rows; Out = ALLEX Out (zeta, and the created Reviewed '4 Out' row delta); the dup gamma row is Phase 1
     assert (
         k["all"] == 7
-        and k["out"] == 3
+        and k["out"] == 2
         and k["p1"] == 1
-        and k["hold"] == 1
+        and k["hold"] == 0
         and k["notInMaster"] == 1
     )
-    # alpha (1), beta (2, register data), zeta (1, Hold) in the funnel; the dup gamma row is Phase 1
+    # Long list = in the funnel and not Out in ALLEX: alpha, beta, gamma (master Out, no ALLEX decision) and epsilon;
+    # alpha (Enrich, no register) and beta (Enrich, register, Call) go on
     assert (
-        k["cnt"]["Long list"] == 3
-        and k["cnt"]["Reviewed"] == 1
+        k["cnt"]["Long list"] == 4
+        and k["cnt"]["Reviewed"] == 2
         and k["cnt"]["Enriched"] == 1
-        and k["cnt"]["Actionable"] == 0
+        and k["cnt"]["Actionable"] == 1
     )
+    assert k["master"] == "Master 11.12: 7 / 3 / 1 / 1 / 0"  # the master's own stage numbers
     assert _fa_counts(list(_rows(db).values()), "chris")["all"] == 3  # beta keeps the owner picked in ALLEX (roman)
 
 
@@ -360,21 +379,5 @@ def test_counts_on_the_demo_copy_match_the_master_kpi_summary(tmp_path: Path) ->
             )
         ]
     k = _fa_counts(recs)
-    assert k["cnt"] == {
-        "All firms": 1755,
-        "Long list": 772,
-        "Reviewed": 139,
-        "Enriched": 23,
-        "Actionable": 15,
-        "Letter sent": 0,
-        "Contact made": 0,
-        "Meeting held": 0,
-        "Offer sent": 0,
-    }
-    assert (k["out"], k["hold"], k["lost"], k["p1"], k["notInMaster"]) == (
-        873,
-        4,
-        18,
-        88,
-        95,
-    )
+    assert k["all"] == 1755 and k["notInMaster"] == 95
+    assert k["master"] == "Master 11.12: 1,755 / 772 / 139 / 23 / 15"  # the master's KPI summary as the snapshot line

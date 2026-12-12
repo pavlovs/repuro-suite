@@ -8,6 +8,7 @@ notes authoritative once set, no helper sentences."""
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -281,25 +282,20 @@ def test_emptied_note_is_stored_empty_not_null(server: str, db: Path) -> None:  
 
 
 # --- the template: analysis under Review, the batch dropdown, no helper sentences
-def test_analysis_is_the_first_page_of_review_without_a_rail_item() -> None:
+def test_analysis_is_a_rail_item_and_phase1_holds_the_old_pages() -> None:
+    # Roman 12.12 (C6): Funnel, Fit rules, Funnel analysis, Phase 1; no German rail or sub nav; no stored sub page decides the analysis
     tpl = TPL.read_text(encoding="utf-8")
-    assert (
-        'data-mode="analysis"' not in tpl
-        and '<span class="side-mode-label">Review</span>' in tpl
-    )
-    sub = tpl[tpl.index("var SUBNAV = {") : tpl.index("var SUBNAV = {") + 400]
-    assert sub.index(
-        "{ id: 'fanalysis', label: 'Funnel analysis', hint: 'Phase 2 target master' }"
-    ) < sub.index("id: 'leads'")
-    assert (
-        "SUBNAV.review = SUBNAV.review.filter(function(it) { return it.id === 'fanalysis'; })"
-        in tpl
-    )
-    assert (
-        "(m === 'review' && PHASE2_ONLY)" in tpl
-        and "var sub = { review: 'fanalysis'" in tpl
-    )
-    assert "el.dataset.mode !== 'review') el.style.display = 'none'" in tpl
+    rail = tpl[tpl.index('<div class="side-modes">') : tpl.index('<div class="side-foot"')]
+    assert len(re.findall(r'class="side-mode(?: active)?" data-mode', rail)) == 4
+    for s in ('data-mode="funnel" title="Funnel"', 'data-mode="rules" title="Fit rules"', 'data-mode="analysis" title="Funnel analysis"', 'data-mode="phase1" title="Phase 1"'):
+        assert s in rail, s
+    assert "fanalysis" not in tpl and 'data-mode="review"' not in tpl
+    assert "if (mode === 'analysis') { renderFunnelAnalysis(); return; }" in tpl
+    assert "if (el.dataset.mode === 'phase1') el.style.display = 'none';" in tpl  # Phase 2 logins: no Phase 1 item
+    items = tpl[tpl.index("var P1_ITEMS = [") : tpl.index("var SUBNAV = {")]
+    assert items.count("{ id: '") == 12 and "group: 'map'" in items
+    for w in ("Auswertung", "Karte", "Lead-Liste", "Batch-Übersicht", "Änderungslog", "Nachfassen"):
+        assert w not in items and w not in tpl[tpl.index("var TITLES = {") : tpl.index("var P1_ITEMS = [")], w
     # later stages of the analysis: share of the stage before, no "Target 5"
     assert (
         "var prev = i === 0 ? FA_STAGES[FA_STAGES.length - 1][0] : FA_LATER[i - 1][0], c = faPct(cnt[s[0]], cnt[prev]);"
@@ -313,7 +309,8 @@ def test_analysis_is_the_first_page_of_review_without_a_rail_item() -> None:
 def test_batch_dropdown_tabs_and_box_markup() -> None:
     tpl = TPL.read_text(encoding="utf-8")
     assert "> All batches</label>" in tpl and "var P2_ALL = '*';" in tpl
-    assert "'<span class=\"w\"> / ' + t.done + '</span></span></button>'" in tpl and "funnel-total" in tpl
+    assert "'<span class=\"w\"> / ' + t.done.toLocaleString('en') + '</span></span></button>'" in tpl and "funnel-total" in tpl
+    assert "ms('who', 'Responsible'" in tpl and "who.indexOf(r.target_owner || '') < 0" in tpl  # Responsible filter (Roman 12.12)
     assert "'Not yet reviewed' : 'Not yet decided'" in tpl
     for s in (
         "ms('seg', 'Segment'",
@@ -351,7 +348,7 @@ def test_no_helper_sentences_in_the_funnel_screens() -> None:
     assert "Copy of the site without scripts" not in Path(sf.__file__).read_text(
         encoding="utf-8"
     )
-    assert "How the fits are decided" in tpl  # the fit-rules lookup screen stays
+    assert "How the two fits are decided" in tpl  # the fit-rules lookup screen stays
 
 
 # --- undo of a Notes edit puts back exactly the stored value (review finding 1); Phase 1 firms in a cell (finding 2)
@@ -441,7 +438,7 @@ def test_red_flags_edited_list_wins_and_group_rule_from_the_website() -> None:
         "console.log(JSON.stringify({ gown: vg.ownership, ggroup: vg.group, gsugg: vg.suggestion, eflags: ve.red_flags }));"
     )
     assert got["gown"] == "Group" and got["ggroup"] == "a group (per the website)"
-    assert got["gsugg"] == {"act": "Out", "why": "Group-owned per the website"}
+    assert got["gsugg"] == {"act": "Out", "why": "group-owned per the website"}
     assert got["eflags"] == ["Mine 1", "Mine 2"]
 
 

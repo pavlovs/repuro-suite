@@ -264,6 +264,7 @@ _OUTREACH_COLUMNS: list[tuple[str, str]] = [
     ("contact_role", "TEXT"),  # 'Owner' / 'Managing director'
     ("owner_email", "TEXT"),
     ("owner_phone", "TEXT"),
+    ("owner_phone_kind", "TEXT"),  # direct (beside the person's name) or switchboard (imprint), from the contact job
     (
         "contact_source",
         "TEXT",
@@ -1532,7 +1533,7 @@ def import_target_owners(
 MASTER_IMPORT_SOURCE = (
     "master import"  # source of firms the master has and ALLEX lacked
 )
-MASTER_IMPORT_SET = "Master import"  # their review set (a batch of its own, never the default vMaster set)
+MASTER_IMPORT_SET = "vMaster"  # master rows ALLEX lacked join Roman's set (Roman 12.12: no batch of its own)
 
 
 def master_domain(raw: object) -> str:

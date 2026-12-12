@@ -1565,7 +1565,7 @@ def import_master(xlsx: Path, db_path: Path, dry_run: bool = False) -> dict[str,
     Approached go into the read-only mirror columns master_*; in_master = 1. Who goes to
     target_owner unless a login picked an owner in ALLEX (same rule as import_target_owners).
     Domains are matched without scheme, www. and trailing slash. A master row ALLEX lacks (or one
-    without a domain) becomes a record: source 'master import', review set 'Master import',
+    without a domain) becomes a record: source 'master import', review set vMaster (12.12),
     segment, role and prio from the master; a row without a domain gets the key
     'nodomain-<name>'. Every other record of a review set gets in_master = 0. Nothing a person set
     in ALLEX is overwritten. Idempotent: a second run changes nothing.

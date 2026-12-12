@@ -12,7 +12,7 @@ import pytest
 
 from src.pipeline import db as pipeline_db
 from tests.test_funnel_v2138 import _node
-from tests.test_m42_taxo_v2 import _patch, csv_file, db, server  # noqa: F401  (fixtures)
+from tests.test_m42_taxo_v2 import _patch, _patch_as, csv_file, db, server  # noqa: F401  (fixtures)
 from tests.test_m43_actionable import _review_firm, _row
 
 TPL = Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html"
@@ -27,7 +27,7 @@ def test_funnel_screen_has_one_type_scale() -> None:
     tpl = _tpl()
     css = tpl[tpl.index(".pf {") : tpl.index(".fa {")]
     sizes = sorted(set(re.findall(r"\.pf[^{]*\{[^}]*?font-size:\s*(\d+)px", css)))
-    assert sizes == ["11", "12", "13", "14", "15", "17", "20"], sizes  # 20 / 15: the rules page headings; 14: the site-bar back arrow; 11: "by hand"
+    assert sizes == ["12", "13", "14", "15", "17", "20"], sizes  # 20 / 15: the rules page headings; 14: the site-bar back arrow glyph
     assert ".pf .funnel button .n { font-size: 13px; font-weight: 700;" in css
     assert ".pf .funnel button .n .w { font-size: 13px; font-weight: 700;" in css  # open and done in one size (C1)
     assert ".pf .reason { margin-top: 6px; font-size: 13px;" in css  # the verdict on the body size (C2)
@@ -52,13 +52,19 @@ def test_every_panel_has_a_way_back_and_the_key() -> None:
 
 
 def test_back_to_enriched_clears_the_channel_and_undo_restores_it(server: str, db: Path) -> None:  # noqa: F811
+    """B4: as the Phase 2 login (chris), the two back payloads and the real undo payload; the stage rules replayed."""
+    def stage(dom: str) -> str:  # p2StageOf without a Phase 2 contact
+        r = _row(db, dom)
+        return "longlist" if r["review_decision"] != "enrich" else "actionable" if r["act_decision"] in ("call", "mail") else "enriched"
     _review_firm(db)
-    assert _patch(server, "dealer.de", {"act_decision": "mail"})[0] == 200
-    st, body = _patch(server, "dealer.de", {"act_decision": ""})  # what "Back to Enriched" sends
-    assert st == 200 and (_row(db, "dealer.de")["act_decision"] or "") == "" and _row(db, "dealer.de")["review_decision"] == "enrich"
-    assert _patch(server, "dealer.de", {"act_decision": "mail"})[0] == 200 and _row(db, "dealer.de")["act_decision"] == "mail"  # undo
-    st, body = _patch(server, "dealer.de", {"review_decision": "", "act_decision": ""})  # "Back to Longlist"
-    assert st == 200 and not _row(db, "dealer.de")["review_decision"] and not _row(db, "dealer.de")["act_decision"]
+    assert _patch_as(server, "dealer.de", {"act_decision": "mail"}, user="chris")[0] == 200 and stage("dealer.de") == "actionable"
+    st, body = _patch_as(server, "dealer.de", {"act_decision": ""}, user="chris")  # "Back to Enriched"
+    assert st == 200 and (_row(db, "dealer.de")["act_decision"] or "") == "" and stage("dealer.de") == "enriched"
+    undo = {"review_decision": "enrich", "act_decision": "mail", "restore_taxo_set_by": "manual", "restore_taxo2_set_by": "chris", "restore_prio_v2_hand": 0}  # what p2Undo sends
+    assert _patch_as(server, "dealer.de", undo, user="chris")[0] == 200 and _row(db, "dealer.de")["act_decision"] == "mail" and stage("dealer.de") == "actionable"
+    assert _patch_as(server, "dealer.de", {"act_decision": ""}, user="chris")[0] == 200
+    st, body = _patch_as(server, "dealer.de", {"review_decision": "", "act_decision": ""}, user="chris")  # "Back to Longlist"
+    assert st == 200 and not _row(db, "dealer.de")["review_decision"] and not _row(db, "dealer.de")["act_decision"] and stage("dealer.de") == "longlist"
 
 
 # --- C: Responsible, batches, the fold (C5, C7)
@@ -114,14 +120,14 @@ def test_count_lines_copy_and_no_match_grid() -> None:
                  "(p2RegNoMatch(r) ? '' :", "if (!ev.length) return '';", "function p2PanelName(r)", "function p2PhoneKind(r, v)"):
         assert here in tpl, here
     got = _node(
-        "var v1 = p2View({ domain: 'x.de', full_name: '1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a | Startseite', gesellschafter_name: 'ANNA MUSTER', gf_phone: '030 1', owner_phone: '030 1', owner_phone_kind: 'direct' });"
+        "var v1 = p2View({ domain: 'x.de', full_name: '1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a | Startseite', gesellschafter_name: 'ANNA MUSTER', owner_phone: '+49 30 1', owner_phone_kind: 'direct' });"
         "var v2 = p2View({ domain: 'y.de', full_name: 'A very long firm name that goes on and on and on and on and on and on and on GmbH & Co. KG' });"
         "var v3 = p2View({ domain: 'z.de', full_name: 'Z', gesellschafter_name: 'ANNA MUSTER', gesellschafter_age: 62 });"
-        "console.log(JSON.stringify({ n1: v1.name, n2: v2.name, l2: v2.name.length, s3: v3.suggestion, s1: v1.suggestion.why, kind: p2PhoneKind({ owner_phone: '030 1', owner_phone_kind: 'direct' }, v1) }));"
+        "console.log(JSON.stringify({ n1: v1.name, n2: v2.name, l2: v2.name.length, s3: v3.suggestion, s1: v1.suggestion.why, kind: p2PhoneKind({ owner_phone: '+49 30 1', owner_phone_kind: 'direct' }, v1), kind2: p2PhoneKind({ owner_phone: '+49 30 1', owner_phone_kind: 'direct' }, { phone: '030 2' }) }));"
     )
     assert got["n1"] == "1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a" and got["l2"] <= 60 and not got["n2"].endswith(" ")
     assert got["s3"] == {"act": "Call", "why": "owner 62, family-owned, no contact yet"}
-    assert got["s1"] == "family-owned, phone known" and got["kind"] == ' <span class="none">(direct)</span>'
+    assert got["s1"] == "family-owned, phone known" and got["kind"] == ' <span class="none">(direct)</span>' and got["kind2"] == ""  # the job's number shows, a different number carries no kind
 
 
 # --- I: the phone kind column and the contact job's write
@@ -137,4 +143,8 @@ def test_phone_kind_column_and_write(tmp_path: Path) -> None:
         cj.write_contact(conn, "k.de", {"status": "done", "name": "Anna Muster", "role": "Owner", "phone": "+49 30 1", "phone_source": "imprint", "phone_kind": "switchboard",
                                         "phone_url": "https://k.de/impressum", "email": None})
         row = conn.execute("SELECT owner_phone, owner_phone_kind FROM company_records WHERE domain = 'k.de'").fetchone()
+        conn.execute("INSERT INTO company_records (id, domain, full_name, profile_id, source, ingested_at, owner_phone) VALUES ('h', 'h.de', 'H GMBH', 'mti_germany', 'WLW', '2026-12-01', '+49 40 9')")
+        cj.write_contact(conn, "h.de", {"status": "done", "name": "Anna Muster", "role": "Owner", "phone": "+49 40 1", "phone_source": "imprint", "phone_kind": "switchboard", "phone_url": "https://h.de/impressum", "email": None})
+        hand = conn.execute("SELECT owner_phone, owner_phone_kind FROM company_records WHERE domain = 'h.de'").fetchone()
     assert tuple(row) == ("+49 30 1", "switchboard")
+    assert tuple(hand) == ("+49 40 9", None)  # a number a person entered keeps no kind of the job's other number

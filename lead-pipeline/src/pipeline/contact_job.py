@@ -633,6 +633,8 @@ def write_contact(conn: sqlite3.Connection, domain: str, res: dict) -> list[str]
         "contact_confidence": res.get("email_confidence"),
         "contact_url": res.get("email_url") or res.get("phone_url"),
     }
+    if cur["owner_phone"] not in (None, "") and cur["owner_phone"] != res.get("phone"):
+        new["owner_phone_kind"] = None  # a number a person entered keeps no kind of the job's other number
     changed = []
     for col, val in new.items():
         if val in (None, "") or cur[col] not in (None, ""):

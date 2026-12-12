@@ -246,7 +246,7 @@ def test_all_batches_filters_and_sort() -> None:
 def test_no_register_match_is_one_state() -> None:
     got = _run(
         "console.log(JSON.stringify([p2RegNoMatch(R['n.de']), p2RegNoMatch(R['a.de']), p2RegNoMatch(R['w.de']), p2Open('enriched', R['n.de']),"
-        " p2FlagRow({ staff: 30, ownership: '', red_flags: [] }, true).indexOf('<span>Ownership</span>unknown') >= 0,"
+        " p2FlagRow({ staff: 30, ownership: '', red_flags: [] }, true).indexOf('<span>Ownership</span>Unknown') >= 0,"
         " p2MdFlag({ managing_director: 'Muster Anna', owner: 'Dr. Anna Muster', owner_is_person: false }),"
         " p2MdFlag({ managing_director: 'Jan Kurz', owner: 'Eva Lang' })]));"
     )
@@ -455,7 +455,7 @@ def test_actionable_flow_markup_and_crm_next_steps() -> None:
     assert 'data-ch="call"' in tpl and 'data-ch="mail"' in tpl and "['Dig deeper', 'd', 'deeper']" in tpl
     assert "else if (t === 'deeper' && r)" in tpl
     assert "noanswer: ['Reached', 'r']" in tpl and "callback: ['Reached', 'r']" in tpl and "contact: ['Meeting agreed', 'm']" in tpl
-    assert "(p2General(v.email) || !v.email || !v.phone ? '<div class=\"reach-find\">'" in tpl
+    assert "((p2General(v.email) || !v.email || !v.phone) && !(r.owner_email || r.owner_phone) ? '<div class=\"reach-find\">'" in tpl
     assert "Research verdict" in tpl and "Why it fits" not in tpl
     assert "id=\"pf-filter-more\"" in tpl and "ms('reg', 'Register'" in tpl
     assert "Approached in Phase 1 (' + (p2Ui.p1Open" in tpl

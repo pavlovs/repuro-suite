@@ -264,7 +264,7 @@ def test_view_funnel_markers() -> None:
         "<div class=\"label\">Register history</div>",
         "Same family as owner</span>",
         "o.out_reason = 'Group or PE-owned'",  # known group preselects the reason
-        ".pf .green { color: var(--ci-white); background: var(--ok);",  # strong green for 60+ and Family
+        ".pf .green { font-weight: 700; }",  # 12.12: one accent, the fact reads as text
         "--ink-3: #6f6c75;",
     ):
         assert marker in tpl, marker
@@ -305,10 +305,10 @@ SUGGEST_CASES = [
     # (record, ownership, owner_age, suggestion act, suggestion why)
     # Roman 12.12: reasons read in brackets after the act; a missing contact is the contact job's problem, never a suggestion
     (_rec(gesellschafter_name="ASKER GERMANY HOLDING GMBH", ma_count=205), "Group", None, "Out", "owned by Asker, listed buy-and-build"),
-    (_rec(gesellschafter_name="MR FRANK MIERSCH", gesellschafter_age=62, ma_count=8), "Family", 62, "Call", "owner 62, family-owned, no contact yet"),
+    (_rec(gesellschafter_name="MR FRANK MIERSCH", gesellschafter_age=62, ma_count=8), "Family", 62, "Call", "owner aged 62, family-owned, no contact yet"),
     (_rec(gesellschafter_name="U2 HOLDING GMBH", gesellschafter_age=61, gf_email="info@u2.de"), "Holding", None, "Dig deeper", "owner is a holding"),
     (_rec(gesellschafter_name="ERBENGEMEINSCHAFT AHNFELDT", gf_email="info@p.de"), "Family", None, "Mail", "family-owned, no phone"),
-    (_rec(gesellschafter_name="Anna Müller", gesellschafter_age=64, gf_phone="030 1"), "Family", 64, "Call", "owner 64, family-owned, phone known"),
+    (_rec(gesellschafter_name="Anna Müller", gesellschafter_age=64, gf_phone="030 1"), "Family", 64, "Call", "owner aged 64, family-owned, phone known"),
     (_rec(gesellschafter_name="Müller Besitz- und Verwaltungs GmbH", gf_phone="030 1"), "Holding", None, "Dig deeper", "owner is a holding"),
     (_rec(gesellschafter_name="Anna Muster", ma_count=3), "Family", None, "Out", "3 staff"),
     (_rec(gesellschafter_name="", ma_count=20), "", None, "Dig deeper", "no owner in the register"),

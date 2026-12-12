@@ -11,6 +11,7 @@ Deploy: `suite/Dockerfile` + `suite/fly.toml` via `/deploy` skill. All modules s
 | DEALRoom | `dealroom/` | 8082 | `DEALROOM.py dashboard --serve` | `/deals/` | dealroom.db |
 | Cockpit | `cockpit/` | 8083 | `cockpit.py serve` | `/cockpit/` | cockpit.db |
 | Investor Room | `boardroom/` | 8084 | `boardroom.py serve` | `/investor/` | investor.db (+ read-only: dealroom/pipeline/cockpit) |
+| Demand | `demand/` | 8085 | `demand.py serve` | `/demand/` | demand.db (built from TED pages, read-only at runtime; founders only at Caddy) |
 
 Investor Room deviates from the convention: investor-view HTML is assembled at
 request time from `boardroom/templates/` (see `boardroom/SPEC-investor-split.md`);

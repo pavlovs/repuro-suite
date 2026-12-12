@@ -41,6 +41,8 @@ COPY lead-pipeline/ /app/allex/
 COPY dealroom/ /app/dealroom/
 COPY cockpit/ /app/cockpit/
 COPY boardroom/ /app/boardroom/
+# DEMAND: stdlib only, no pip install; demand.db lives in /data (see demand/CLAUDE.md, Deploy)
+COPY demand/ /app/demand/
 COPY suite/static/ /app/suite/static/
 
 # --- Config files ---

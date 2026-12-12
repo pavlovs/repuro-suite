@@ -43,6 +43,7 @@
 	redir /cockpit /cockpit/ permanent
 	redir /investor /investor/ permanent
 	redir /research /research/ permanent
+	redir /demand /demand/ permanent
 
 	# Investor isolation: investor user is confined to /investor — 403 elsewhere.
 	# Must be a handle block (not respond) and placed BEFORE other handle/handle_path
@@ -89,6 +90,15 @@ a:hover{background:#0891B2;color:#fff}
 		path /investor /investor/*
 	}
 	handle @team_investor {
+		respond "Forbidden" 403
+	}
+
+	# Demand names deal codenames and OEM-light targets: founders only (Roman 25.11.2026).
+	@demand_nonfounder {
+		expression {http.auth.user.id} != "roman" && {http.auth.user.id} != "florian"
+		path /demand /demand/*
+	}
+	handle @demand_nonfounder {
 		respond "Forbidden" 403
 	}
 
@@ -151,6 +161,12 @@ a:hover{background:#0891B2;color:#fff}
 
 	handle_path /investor/* {
 		reverse_proxy localhost:8084 {
+			header_up X-Remote-User {http.auth.user.id}
+		}
+	}
+
+	handle_path /demand/* {
+		reverse_proxy localhost:8085 {
 			header_up X-Remote-User {http.auth.user.id}
 		}
 	}

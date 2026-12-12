@@ -12,6 +12,7 @@ FastAPI + SQLite (`data/cockpit.db`, journal DELETE) → JSON/MD API on localhos
 - **cockpit.db**: journal_mode=DELETE (OneDrive safety). Never commit. Mutations only through the API/db module — never raw writes from scripts.
 - **dealroom.db is read-only here.** Open with `file:...?mode=ro` URI ALWAYS (plain connect() on a wrong path silently creates an empty db — a stray 0-byte `dealroom/dealroom.db` exists from exactly this mistake). Deal stage is mastered in dealroom.db; cockpit mirrors it.
 - **Real names never enter cockpit.db** — codenames only. The codename→name map stays in the dealroom.
+- **Deal-stream deliverables are templated** — new/changed deal workstreams copy the canonical set in `ai/DEAL-STREAM-TEMPLATE.md` verbatim (Roman 2026-07-27). Never invent deliverable names per deal.
 - **Code ownership**: FC does not edit `.py`/`.html`/`.js`/`.css` here — tickets to `TICKETS.md`, RC implements.
 - **Milestone loop**: /plan-milestone → /execute-milestone → /review-milestone (separate agent) for every milestone. No milestone done without independent review.
 - Port 8099 (Roman 2026-06-11). Python 3.12, venv at `.venv/`.

@@ -10,6 +10,7 @@
 !/cockpit/
 !/suite/
 !/boardroom/
+!/demand/
 
 # Track repo config
 !/.gitignore
@@ -48,6 +49,7 @@ venv/
 # Served UI assets — must be tracked or deploys from a clean worktree ship
 # without them (investor topbar logos vanished after the 15.07. deploy)
 !boardroom/static/img/*.png
+!demand/static/*.png
 
 # OS / editor
 .DS_Store

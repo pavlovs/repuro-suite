@@ -53,6 +53,12 @@ Caddy handles basic auth on the public URL, so direct HTTP from your machine won
 
 All mutations require `version` field (optimistic locking). Fetch current state first via `GET /api/state`.
 
+**State shape (since multi-user, 2026-07-15)**: top-level keys are `spaces`, `standalone_tasks`, `deals`, `lanes`, `learnings`, `users`, `principal`, `meta`. There is NO top-level `workstreams`/`deliverables` list — they are nested: `spaces[] → workstreams[] → deliverables[] → tasks[]`.
+
+**Gotcha**: on `POST /api/deliverable`, OMIT `sort_order` if you don't need it — an explicit `null` violates the NOT NULL column and 500s.
+
+**Deal-stream deliverables**: never invent names — copy the canonical template in `ai/DEAL-STREAM-TEMPLATE.md`.
+
 | Operation | Method | Endpoint | Key fields |
 |-----------|--------|----------|------------|
 | List everything | GET | `/api/state` | — |
@@ -67,7 +73,7 @@ All mutations require `version` field (optimistic locking). Fetch current state 
 ### Spaces and workstreams (as of 2026-06-17)
 
 - `s-1` Repuro: Fundraising (w-1), Other (w-3), Finance Setup (w-18)
-- `s-2` M&A: Fox (w-5), Mantis (w-6), Cat (w-7), Lion (w-8), Wolf (w-9), etc.
+- `s-2` M&A: Fox (w-5), Mantis (w-6), Cat (w-7), Lion (w-8), Wolf (w-9), Mouse (w-14), etc.
 
 ### What NOT to do
 

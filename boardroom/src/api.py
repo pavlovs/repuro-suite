@@ -20,6 +20,7 @@ from . import db
 from . import (
     gates,
 )  # content gates: scan_other_investors, check_pre_loi_names, validate_body
+from .sanitize import sanitize_inline_html
 
 log = logging.getLogger("investor")
 
@@ -216,6 +217,8 @@ def post_inline_edit(payload: dict, p=Depends(admin_only)):
         raise HTTPException(422, "edit_id required (string, max 64 chars)")
     if content is None or not isinstance(content, str):
         raise HTTPException(422, "content required (string)")
+    if edit_id != "__slots__":
+        content = sanitize_inline_html(content)
     now = db.now_iso()
     with db.WRITE_LOCK:
         conn = db.get_conn()

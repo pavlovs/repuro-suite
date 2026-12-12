@@ -11,7 +11,7 @@ with X-Remote-User auth. Investor sees only approved, published `publications`; 
 
 ## Investor view HTML — edit templates/, never a monolith
 `GET /` is assembled at request time from `templates/` (shell + `sections/act*.html` +
-`deals/{fox,mantis,mouse,cat,_overview}.html`) by `_assemble_page()` in `src/api.py`.
+the deal files named in `_PAGE_DEALS`, today `_overview`, `care`, `mouse`) by `_assemble_page()` in `src/api.py`.
 Weekly edits go into the small per-deal/per-act files — see the edit map in
 `SPEC-investor-split.md`. Deal files hold one fragment per view behind
 `<!-- ONEPAGER/SCORECARD/SU/VALUATION -->` markers. The old monolith
@@ -21,8 +21,8 @@ Weekly edits go into the small per-deal/per-act files — see the edit map in
 decision rows (`dec-1..6`) carry `data-slot`; spares (`data-slot-extra`, tiles 5-8 /
 decisions 3-6) start hidden. Admin draft shows `+ Add update` / `+ Add decision` and a
 `×` per element; numbering is recomputed client-side. Visibility state is ONE inline edit
-(`edit_id='__slots__'`, JSON `{slot:1|0}`) — it freezes into the published snapshot and
-clears on publish like every other inline edit. Tests: `tests/test_slot_visibility.py`.
+(`edit_id='__slots__'`, JSON `{slot:1|0}`). Publish freezes it into the snapshot and KEEPS it
+in the draft like every other inline edit; the weekly update clears them (`tools/box_clear_verify.py`). Tests: `tests/test_slot_visibility.py`.
 
 ## Hard rules (inherit suite + cockpit CLAUDE.md, plus)
 - **Permission is the product.** `investor` principal: 403 outside `/investor/*` (Caddy CEL),
@@ -37,4 +37,4 @@ clears on publish like every other inline edit. Tests: `tests/test_slot_visibili
 - **`investor.db` never committed.** `AUTH_INVESTOR_HASH` is a Fly secret, never in repo.
 - **Milestone loop + suite UI-verification** apply (independent review; 403 matrix verified
   by running it, not by reading code).
-- **English number convention throughout** — dot decimals (`4.9x`, `0.36 M€`), comma thousands (`5,433`), dates as `02 Jul`. Strada reads English. No German formatting anywhere in this document. Do NOT "fix" dot decimals to commas, and do NOT invent per-section format zones.
+- **English number convention throughout** — dot decimals (`4.9x`, `0.36 M€`), comma thousands (`5,433`), dates as `02/07` (dd/mm, Roman 03/12/2026), at most one decimal, no ranges. Strada reads English. No German formatting anywhere in this document. Do NOT "fix" dot decimals to commas, and do NOT invent per-section format zones.

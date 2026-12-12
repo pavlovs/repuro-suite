@@ -4,6 +4,25 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.39 — 2026-12-12
+
+ALLEX dashboard v2.1.55. Polish round after Roman's first look at v2.1.38 (comments C1 to C7 and his four annotations of 12.12; review and spec in `.active/allex-phase2-design/POLISH-REVIEW-20261212.md` and `SPEC-20261212.md`). First deploy of the 11.12 review fixes from the shared tree as well (idempotent contact log, guarded undo, PATCH in one write transaction, site proxy stays on the firm's domain).
+
+### ALLEX — Phase 2 funnel
+- **One type scale** (C1, C2): stage tabs show open and done in one size and weight with thousands separators ("479 / 1,232", hover: "479 open, 1,232 done"); the panel uses 17 px for the name, 13 px for every fact, verdict, flag and suggestion, 12 px for labels and the footer; no 15 px or 12 px body text.
+- **Back a stage** (C3): every panel footer is one row of buttons, first the way back: Enriched "Back to Longlist" (the decision opens again), Actionable "Back to Enriched" (the channel is cleared), CRM "Back to Actionable" (the one logged result is undone); key Backspace. Undo, Hide site, Evidence, Funnel, Dig deeper and Draft mail follow.
+- **Result buttons of one width** (C4): Mail sent and Bounced share the row equally, so do Long list / Enrich / Out and the CRM steps.
+- **Responsible** (C5, C7): a facts row RD / CS under Revenue on every panel (column `target_owner`), the floating "Target owner" select and the "By Roman Chris" footer switch are gone; the Actionable log's "by" follows the row. A "Responsible" filter (RD / CS / Not set) in the filter row.
+- **Rail** (C6): Funnel, Fit rules, Funnel analysis (its own item, opens the matrix directly), Phase 1 (one item holding the 2025 pages: Lead list, Batch overview, Letter review, Export, Follow-up, Drop-off, Change log, Batch funnel, Cohorts, Classes, Bottlenecks, Map, English labels). Phase 2 logins see the first three.
+- **Batches** (C7): picker labels carry the owner ("vMaster (Roman)", "vMaster-CALIB (Roman, calibration)", "vMaster-CS (Chris)"); the 14 "Master import" rows of 11.12 join vMaster (data update on Fly after a backup; `import_master` creates into vMaster from now on).
+- **Funnel analysis reads the funnel's stages** (ALLEX decisions through the same rules as the tabs: Long list = in the funnel and not Out, Reviewed = Enrich, Enriched = Enrich with the register pulled, Actionable = Call or Mail, later stages = Phase 2 contacts); the master import of 11.12 stays visible as one line ("Master 11.12: 1,755 / 772 / 139 / 136 / 15"). Out = ALLEX Out.
+- **Stage count lines**: Longlist with the box unticked shows "n Long list, m Enrich, k Out"; Enriched shows "Waiting for the register: n".
+- **No-match firm**: the Enriched facts grid shows Staff, Revenue, EBITDA band, Responsible and Address only; Register history appears with the first event; the Direct contact row only when a person is known.
+- **Copy**: suggestions read "Suggested: Dig deeper (no owner in the register)" in two lines, never cut; no "No phone or mail" suggestion (the contact job's problem); "Find a direct contact"; "Holding (owner unknown)"; "Out reason"; "Next step"; "Approached in Phase 1 (139)" without a dot; the panel name never carries a page-title tail and stops at 60 characters.
+- **Phone kind**: column `owner_phone_kind` (direct / switchboard) written by the contact job and shown after the number.
+
+---
+
 ## v2.1.38 — 2026-12-11
 
 ALLEX dashboard v2.1.54. Roman's funnel fixes of 11.12 (evening). Code only; the master import ran on Fly earlier the same day (backup `/data/pipeline-backup-2026-12-11-premaster.db`).

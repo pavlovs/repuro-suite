@@ -483,7 +483,7 @@ def test_ingest_never_steals_from_other_set_unless_move(
 ACCEPTED_TAXONOMY_FEATURES = {
     "funnel is the landing page": "var mode = 'funnel';",
     "rail: Funnel, then (i) fit rules": 'data-mode="funnel" title="Funnel"',
-    "fit rules screen behind (i)": 'data-mode="rules" title="How the fits are decided"',
+    "fit rules screen behind (i)": 'data-mode="rules" title="Fit rules"',
     "list | website | 420 px panel": "grid-template-columns: 330px 1fr 420px",
     "batch dropdown on top": '<div class="batch ms" id="pf-batch"></div>',
     "four stages with counts": "{ id: 'longlist', label: 'Longlist' }, { id: 'enriched', label: 'Enriched' }, { id: 'actionable', label: 'Actionable' }, { id: 'crm', label: 'CRM' }",
@@ -503,8 +503,8 @@ ACCEPTED_TAXONOMY_FEATURES = {
     "owner and staff on the card": "ownerLl ? 'Owner ' + p2Esc(ownerLl) : ''",
     "suggestion outlined, never a decision": "(!d && sugg === o[0] ? ' sugg-on' : '')",
     "Dig deeper only when the data is not enough": "var thin = s.act === 'Dig deeper' || d === 'Dig deeper' || noMatch;",
-    "contact research button": "s own mail and phone</button>",
-    "Phase 2 logins see the funnel, the fit rules and Review (analysis only)": "if (el.dataset.mode !== 'funnel' && el.dataset.mode !== 'rules' && el.dataset.mode !== 'review') el.style.display = 'none';",
+    "contact research button": "Find a direct contact</button>",
+    "Phase 2 logins see the funnel, the fit rules and the funnel analysis": "if (el.dataset.mode === 'phase1') el.style.display = 'none';",
 }
 
 

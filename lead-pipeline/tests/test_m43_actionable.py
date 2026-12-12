@@ -248,16 +248,16 @@ def test_view_funnel_markers() -> None:
     for marker in (
         "function renderP2List()",
         "var P2_PANELS = { longlist: p2PanelLonglist, enriched: p2PanelEnriched, actionable: p2PanelActionable, crm: p2PanelCrm };",
-        "p2DecRow([['Long list', 'l'], ['Enrich', 'e', 's2'], ['Out', 'o']], d)",
+        "p2DecRow([['Long list', 'l'], ['Enrich', 'e'], ['Out', 'o']], d, '', 'c3')",  # one width per row (Roman 12.12)
         "p2DecRow([['Call', 'c'], ['Mail', 'm'], ['Dig deeper', 'd'], ['Out', 'o']], d, s.act)",
-        "Call: [['Reached', 'r'], ['No answer', 'n'], ['Call back', 'b'], ['Not interested', 'i']], Mail: [['Mail sent', 's', 's3'], ['Bounced', 'b']]",
-        "p2DecRow([[nx[0], nx[1], 's2'], ['Hold', 'h'], ['Lost', 'x']], d)",
+        "Call: [['Reached', 'r'], ['No answer', 'n'], ['Call back', 'b'], ['Not interested', 'i']], Mail: [['Mail sent', 's'], ['Bounced', 'b']]",
+        "p2DecRow([[nx[0], nx[1]], ['Hold', 'h'], ['Lost', 'x']], d, '', 'c3')",
         "'<div class=\"nextstep\"><input id=\"pf-next\"",
         "fetch('api/contact-log?actor='",
         "fetch('api/contact-log/' + u.log",  # undo of a logged result
         "p2SetFields(r, { contact_research_at: 'now' })",
         "p2SetFields(r, { manual_note: nf.value }, true)",
-        "p2SetFields(r, { target_owner: ws.value }, true)",
+        "p2SetFields(r, { target_owner: r.target_owner === b.dataset.whoSet ? '' : b.dataset.whoSet }, true)",  # the Responsible row (Roman 12.12)
         "'<dt>EBITDA band</dt>",
         "'<dt>Address</dt>",
         "'<dt>Register</dt>",
@@ -303,16 +303,17 @@ def _rec(**kw: object) -> dict:
 
 SUGGEST_CASES = [
     # (record, ownership, owner_age, suggestion act, suggestion why)
-    (_rec(gesellschafter_name="ASKER GERMANY HOLDING GMBH", ma_count=205), "Group", None, "Out", "Owned by Asker, listed buy-and-build"),
-    (_rec(gesellschafter_name="MR FRANK MIERSCH", gesellschafter_age=62, ma_count=8), "Family", 62, "Dig deeper", "No phone or mail: find a contact"),
-    (_rec(gesellschafter_name="U2 HOLDING GMBH", gesellschafter_age=61, gf_email="info@u2.de"), "Holding", None, "Dig deeper", "Who owns U2 Holding GmbH?"),
-    (_rec(gesellschafter_name="ERBENGEMEINSCHAFT AHNFELDT", gf_email="info@p.de"), "Family", None, "Mail", "Family-owned, no phone"),
-    (_rec(gesellschafter_name="Anna Müller", gesellschafter_age=64, gf_phone="030 1"), "Family", 64, "Call", "Owner 64, family-owned, phone known"),
-    (_rec(gesellschafter_name="Müller Besitz- und Verwaltungs GmbH", gf_phone="030 1"), "Holding", None, "Dig deeper", "Who owns Müller Besitz- und Verwaltungs GmbH?"),
+    # Roman 12.12: reasons read in brackets after the act; a missing contact is the contact job's problem, never a suggestion
+    (_rec(gesellschafter_name="ASKER GERMANY HOLDING GMBH", ma_count=205), "Group", None, "Out", "owned by Asker, listed buy-and-build"),
+    (_rec(gesellschafter_name="MR FRANK MIERSCH", gesellschafter_age=62, ma_count=8), "Family", 62, "Call", "owner 62, family-owned, no contact yet"),
+    (_rec(gesellschafter_name="U2 HOLDING GMBH", gesellschafter_age=61, gf_email="info@u2.de"), "Holding", None, "Dig deeper", "owner is a holding"),
+    (_rec(gesellschafter_name="ERBENGEMEINSCHAFT AHNFELDT", gf_email="info@p.de"), "Family", None, "Mail", "family-owned, no phone"),
+    (_rec(gesellschafter_name="Anna Müller", gesellschafter_age=64, gf_phone="030 1"), "Family", 64, "Call", "owner 64, family-owned, phone known"),
+    (_rec(gesellschafter_name="Müller Besitz- und Verwaltungs GmbH", gf_phone="030 1"), "Holding", None, "Dig deeper", "owner is a holding"),
     (_rec(gesellschafter_name="Anna Muster", ma_count=3), "Family", None, "Out", "3 staff"),
-    (_rec(gesellschafter_name="", ma_count=20), "", None, "Dig deeper", "The register lists no owner: who owns it?"),
+    (_rec(gesellschafter_name="", ma_count=20), "", None, "Dig deeper", "no owner in the register"),
     (_rec(gesellschafter_name="Anna Muster", is_pe_backed=1, gf_phone="1"), "PE", None, "Out", "PE-owned"),
-    (_rec(gesellschafter_name="Anna Muster", gesellschafter_age=126, site_phone="040 5"), "Family", None, "Call", "Family-owned, phone known"),
+    (_rec(gesellschafter_name="Anna Muster", gesellschafter_age=126, site_phone="040 5"), "Family", None, "Call", "family-owned, phone known"),
 ]
 
 
@@ -325,7 +326,7 @@ def test_suggestion_and_ownership_rules_in_node() -> None:
         "var R = " + json.dumps(recs, ensure_ascii=False) + ";"
         "console.log(JSON.stringify(R.map(function(r) { var v = p2View(r); return [v.ownership, v.owner_age, v.suggestion.act, v.suggestion.why]; })));"
     )
-    want = [[c[1], c[2], c[3], c[4]] for c in SUGGEST_CASES] + [["Family", None, "Out", "Research fit 1 of 4"]]
+    want = [[c[1], c[2], c[3], c[4]] for c in SUGGEST_CASES] + [["Family", None, "Out", "research fit 1 of 4"]]
     assert got == want
 
 
@@ -514,6 +515,6 @@ def test_enriched_facts_editable_and_marked_by_hand(server: str, db: Path) -> No
 
 def test_longlist_head_fixed_without_phase1_line() -> None:
     tpl = TPL.read_text(encoding="utf-8")
-    assert ".pf .p-head.fixed { height: 140px; overflow: hidden; }" in tpl
+    assert ".pf .p-head.fixed { height: 164px; overflow: hidden; }" in tpl  # 164 since 12.12: room for a second chip row
     assert "p2Head(v, meta + p2FlagRow(v, false, sentFlag), 'fixed')" in tpl
     assert "'Phase I ' + p2Esc(r.klass)" not in tpl and "<span>Approached in Phase 1</span>" in tpl

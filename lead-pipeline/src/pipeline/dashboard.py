@@ -35,7 +35,7 @@ _USE_V2: bool = False
 _USE_V1: bool = False
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.54"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.55"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -756,6 +756,7 @@ PHASE2_FIELDS: frozenset[str] = frozenset(
         "contact_role",
         "owner_email",
         "owner_phone",
+        "owner_phone_kind",
         # Enriched panel (Roman 11.12): target owner, EBITDA band, address, region; record id (log rows)
         "target_owner",
         "ebitda_band",

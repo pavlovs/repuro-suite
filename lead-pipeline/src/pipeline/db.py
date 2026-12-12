@@ -264,6 +264,7 @@ _OUTREACH_COLUMNS: list[tuple[str, str]] = [
     ("contact_role", "TEXT"),  # 'Owner' / 'Managing director'
     ("owner_email", "TEXT"),
     ("owner_phone", "TEXT"),
+    ("owner_phone_kind", "TEXT"),  # direct (beside the person's name) or switchboard (imprint), from the contact job
     (
         "contact_source",
         "TEXT",
@@ -1532,7 +1533,7 @@ def import_target_owners(
 MASTER_IMPORT_SOURCE = (
     "master import"  # source of firms the master has and ALLEX lacked
 )
-MASTER_IMPORT_SET = "Master import"  # their review set (a batch of its own, never the default vMaster set)
+MASTER_IMPORT_SET = "vMaster"  # master rows ALLEX lacked join Roman's set (Roman 12.12: no batch of its own)
 
 
 def master_domain(raw: object) -> str:
@@ -1564,7 +1565,7 @@ def import_master(xlsx: Path, db_path: Path, dry_run: bool = False) -> dict[str,
     Approached go into the read-only mirror columns master_*; in_master = 1. Who goes to
     target_owner unless a login picked an owner in ALLEX (same rule as import_target_owners).
     Domains are matched without scheme, www. and trailing slash. A master row ALLEX lacks (or one
-    without a domain) becomes a record: source 'master import', review set 'Master import',
+    without a domain) becomes a record: source 'master import', review set vMaster (12.12),
     segment, role and prio from the master; a row without a domain gets the key
     'nodomain-<name>'. Every other record of a review set gets in_master = 0. Nothing a person set
     in ALLEX is overwritten. Idempotent: a second run changes nothing.

@@ -34,7 +34,9 @@ SET_BY_VMASTER = "vmaster"
 SET_BY_ROMAN = "roman"
 SYSTEM_SET_BY: tuple[str, ...] = (SET_BY_CSV, SET_BY_V1, SET_BY_VMASTER)
 # SQL guard for ingest updates: only rows no person has decided
-SQL_NOT_HUMAN_SET = "COALESCE(taxo2_set_by, '') IN ('', 'm40-v2', 'v1-mapping', 'vmaster')"
+SQL_NOT_HUMAN_SET = (
+    "COALESCE(taxo2_set_by, '') IN ('', 'm40-v2', 'v1-mapping', 'vmaster')"
+)
 _LOGIN_RE = re.compile(r"[a-z][a-z0-9._-]{0,31}")
 
 
@@ -49,6 +51,8 @@ def human_set_by(actor: Optional[str]) -> str:
     if not a or a == "unknown" or a in SYSTEM_SET_BY or not _LOGIN_RE.fullmatch(a):
         return SET_BY_ROMAN
     return a
+
+
 # Roman's "Unclear" (09.12): axis stored NULL plus this flag per axis; the customer list stores the value alone
 UNCLEAR = "UNCLEAR"
 UNCLEAR_FLAG = {"klass_segment": "unclear segment", "klass_role": "unclear role"}
@@ -151,6 +155,15 @@ def cell_prio(segment: Optional[str], role: Optional[str]) -> Optional[int]:
     return int(config()["one_axis_missing_prio"])
 
 
+def _hard_reason(out_reason: Optional[str]) -> bool:
+    """A hard out reason means 4 Out: the stored value or its current group (an older detailed reason
+    stays hard when listed; since 11.12.2026 the groups Group or PE-owned and Wrong customer are hard)."""
+    if not out_reason:
+        return False
+    hard = set(config()["hard_out_reasons"])
+    return out_reason in hard or pipeline_db.out_reason_group(out_reason) in hard
+
+
 def compute_prio(
     segment: Optional[str],
     role: Optional[str],
@@ -171,7 +184,7 @@ def compute_prio(
     if any(f.lower().startswith("unclear") for f in flag_list(flags)):
         # Roman marked an axis unclear: 3 Review, whatever the other axis gives (a hard out reason still wins)
         hard = (
-            bool(out_reason and out_reason in cfg["hard_out_reasons"])
+            _hard_reason(out_reason)
             and not letter_sent
         )
         return (labels[c - 1] if c else None), labels[3 if hard else 2]
@@ -186,7 +199,7 @@ def compute_prio(
         soft |= {f.lower() for f in cfg.get("soft_flags_without_segment_evidence", [])}
     if p < 3 and fl & soft:
         p = 3
-    if out_reason and out_reason in cfg["hard_out_reasons"]:
+    if _hard_reason(out_reason):
         p = 4
     if p == 4 and letter_sent:
         p = 3
@@ -485,7 +498,58 @@ def check_extra_value(updates: dict) -> Optional[str]:
     return None
 
 
-def apply_v2_rules(updates: dict, current: dict, set_by: str = SET_BY_ROMAN) -> Optional[str]:
+# Roman 11.12: Actionable step for firms kept with Enrich (stage Reviewed). call / mail = stage
+# Actionable plus the channel; deeper = stays Reviewed, act_note holds what to find out (no paid call).
+ACT_DECISIONS: tuple[str, ...] = ("call", "mail", "deeper")
+ACT_FIELDS: frozenset[str] = frozenset({"act_decision", "act_note"})
+
+
+def apply_act_rules(
+    updates: dict, current: dict, set_by: str = SET_BY_ROMAN
+) -> Optional[str]:
+    """Validate the Actionable fields in place against the stored row.
+
+    act_decision needs outcome Enrich (stored or in this PATCH); '' / null clears it. Leaving Enrich
+    (long list / out) clears act_decision. Any act change stamps act_set_by / act_set_at.
+    """
+    if "act_decision" in updates:
+        v = updates["act_decision"]
+        if v is None or (isinstance(v, str) and not v.strip()):
+            updates["act_decision"] = None
+        elif not isinstance(v, str) or v.strip().lower() not in ACT_DECISIONS:
+            return f"act_decision must be one of {', '.join(ACT_DECISIONS)} or empty (got {v!r})"
+        else:
+            updates["act_decision"] = v.strip().lower()
+    if "act_note" in updates:
+        v = updates["act_note"]
+        if v is not None and not isinstance(v, str):
+            return "act_note must be text"
+        updates["act_note"] = (v or "").strip() or None
+    for f in ACT_FIELDS & updates.keys():  # an unchanged value (undo, stale page) is no decision
+        if (updates[f] or None) == (current.get(f) or None):
+            del updates[f]
+    if updates.get("act_decision") and (
+        updates.get("review_decision", current.get("review_decision")) != "enrich"
+    ):
+        return "act_decision needs outcome Enrich (the firm is not Reviewed and kept)"
+    if (
+        "review_decision" in updates
+        and updates["review_decision"] != "enrich"  # long list, out or cleared (as the batch path)
+        and current.get("act_decision")
+        and "act_decision" not in updates
+    ):
+        updates["act_decision"] = (
+            None  # a firm that leaves Enrich leaves the Actionable step
+        )
+    if ACT_FIELDS & updates.keys():
+        updates["act_set_by"] = set_by
+        updates["act_set_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    return None
+
+
+def apply_v2_rules(
+    updates: dict, current: dict, set_by: str = SET_BY_ROMAN
+) -> Optional[str]:
     """Server-side v2 rules for a PATCH against the stored row (current = full row).
 
     Any v2 field or an outcome marks the row taxo2_set_by=set_by, the deciding person's login

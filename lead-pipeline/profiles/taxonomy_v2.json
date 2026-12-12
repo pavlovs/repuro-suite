@@ -34,7 +34,8 @@
   "_soft_flags": "Any cell with a soft flag is capped at 3 Review (section 2). The second list counts only when the row has no segment quote.",
   "soft_flags": ["software only", "axis from secondary activity", "consumables trade"],
   "soft_flags_without_segment_evidence": ["OEM vs ASM unconfirmed"],
-  "hard_out_reasons": ["Operator", "Homecare / B2C", "PE-owned", "Subsidiary", "Abroad", "Dental only", "Veterinary"],
+  "_hard_out_reasons": "Older detailed reasons first (still stored on older rows), then the current groups (Roman 11.12.2026).",
+  "hard_out_reasons": ["Operator", "Homecare / B2C", "PE-owned", "Subsidiary", "Abroad", "Dental only", "Veterinary", "Group or PE-owned", "Wrong customer (B2C, dental, vet)"],
   "_v1_mapping": "v1 code -> [segment, role] for rows without M40 evidence (section 1). OTH keeps the role empty.",
   "v1_mapping": {
     "POC": ["POC", "DST"],

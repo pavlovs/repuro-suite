@@ -241,6 +241,35 @@ def write_research_snapshot(out_path: Path, db_path: Optional[Path] = None) -> i
     return len(snap)
 
 
+def register_snapshot_path() -> Path:
+    """Register sidecar of the enrichment session, next to pipeline.db (on Fly /data/review_register.json)."""
+    return Path(settings.PIPELINE_DB_PATH).parent / "review_register.json"
+
+
+def load_review_register(domains: list[str]) -> dict[str, dict]:
+    """{domain: sidecar entry} for these domains (owners, ubo, managing_directors, owner_class,
+    financials, sources, ...; keys as written by the enrichment session). {} when the file is absent."""
+    import json
+
+    path = register_snapshot_path()
+    if not path.exists():
+        return {}
+    try:
+        snap = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        logger.warning("register sidecar unreadable (%s): %s", path, exc)
+        return {}
+    if not isinstance(snap, dict):
+        return {}
+    by_norm = {normalize_domain(k): v for k, v in snap.items() if isinstance(v, dict)}
+    out: dict[str, dict] = {}
+    for d in domains:
+        v = by_norm.get(normalize_domain(d))
+        if v is not None:
+            out[d] = v
+    return out
+
+
 def load_review_research(
     domains: list[str],
     research_db: Optional[Path] = None,
@@ -439,9 +468,10 @@ EXPORT_WIDTHS: dict[str, float] = {
 }
 SENT_BATCHES: frozenset[str] = frozenset(pipeline_db.MTI_SENT_BATCHES)
 
-# Taxonomy section 3 (funnel stages, cumulative); Hold and Lost sit outside the numbered stages.
+# Funnel stages, cumulative, as on the master's Stages tab (13, 11.12.2026); Hold and Lost sit outside.
 FUNNEL_STAGES: tuple[str, ...] = (
     "Long list",
+    "Reviewed",
     "Actionable",
     "Letter Sent",
     "Follow-Up Sent",
@@ -450,18 +480,19 @@ FUNNEL_STAGES: tuple[str, ...] = (
     "Contact Made",
     "Initial meeting done",
     "Financials Received",
+    "Indicative offer sent",
     "LOI",
     "Converted to deal",
 )
 _STATUS_STAGE: dict[str, int] = {
-    "followup1": 4,
-    "followup2": 5,
-    "contact": 7,
-    "meeting": 8,
-    "financials": 9,
+    "followup1": 5,
+    "followup2": 6,
+    "contact": 8,
+    "meeting": 9,
+    "financials": 10,
 }
-ACTIONABLE_PRIOS: frozenset[str] = frozenset({"1 Platform", "2 Add-on"})
-ACTIONABLE_MIN_STAFF = 5
+# Roman 11.12: Actionable is a decision by hand (Actionable step: call or mail), never derived
+ACTIONABLE_DECISIONS: frozenset[str] = frozenset({"call", "mail"})
 SOURCE_LABEL_ALLEX = "ALLEX, review Dec 2026"
 SOURCE_LABEL_WEB = "Web discovery, Dec 2026"
 
@@ -477,7 +508,9 @@ def funnel_stage(r: dict) -> tuple[Optional[int], str]:
     """(stage no., stage name) of a record per taxonomy section 3; (None, '') for Prio 4 Out.
 
     Out of the funnel: declined -> Lost, hold -> Hold. A firm approached in 2025 is never Prio 4.
-    Actionable as counted in the funnel workbook: Prio 1 or 2, owner named, 5 or more staff.
+    Reviewed: any review outcome (long list, enrich, out; Roman 11.12). Actionable: Actionable step
+    call or mail. An Out firm is Prio 4 Out and drops out here; the vMaster export writes it as
+    stage Reviewed with Prio 4 Out, as the master counts it.
     """
     status = r.get("outreach_status") or ""
     if status == "declined":
@@ -488,19 +521,16 @@ def funnel_stage(r: dict) -> tuple[Optional[int], str]:
     if r.get("prio_taxo") == "4 Out" and not sent:
         return None, ""
     n = 1
-    owner = r.get("gesellschafter_name") or r.get("owner_name")
-    if (
-        r.get("prio_taxo") in ACTIONABLE_PRIOS
-        and owner
-        and (r.get("ma_count") or 0) >= ACTIONABLE_MIN_STAFF
-    ):
+    if r.get("review_decision"):
         n = 2
-    if sent:
+    if r.get("review_decision") == "enrich" and r.get("act_decision") in ACTIONABLE_DECISIONS:
         n = 3
+    if sent:
+        n = 4
     if r.get("followup1_at"):
-        n = max(n, 4)
-    if r.get("followup2_at"):
         n = max(n, 5)
+    if r.get("followup2_at"):
+        n = max(n, 6)
     n = max(n, _STATUS_STAGE.get(status, 0))
     return n, FUNNEL_STAGES[n - 1]
 
@@ -586,7 +616,7 @@ def review_rows(
         else:
             letter = ba if ba in SENT_BATCHES else ""
         stage_no, stage = funnel_stage(r)
-        reason = (r["out_reason"] or "") if decision == "out" else ""
+        reason = (pipeline_db.out_reason_group(r["out_reason"]) or "") if decision == "out" else ""
         notes = [comment]
         if (
             reason and sent
@@ -806,7 +836,14 @@ VMASTER_EXPORT_COLUMNS: tuple[str, ...] = (
     "Set by",
     "Set at",
     "Category",
+    # Roman 11.12, Actionable step (appended: earlier columns keep place); names as in the master
+    "Staff",
+    "Revenue (M EUR)",
+    "Owner",
+    "Channel",
+    "Next step",
 )
+_CHANNEL_LABEL = {"call": "Call", "mail": "Mail"}
 VMASTER_EXPORT_WIDTHS: dict[str, float] = {
     **V2_EXPORT_WIDTHS,
     "Funnel stage": 16,
@@ -815,6 +852,11 @@ VMASTER_EXPORT_WIDTHS: dict[str, float] = {
     "Comment": 50,
     "Set at": 18,
     "Category": 10,
+    "Staff": 8,
+    "Revenue (M EUR)": 10,
+    "Owner": 28,
+    "Channel": 9,
+    "Next step": 40,
 }
 
 
@@ -831,6 +873,14 @@ def _local_hhmm(iso_utc: str) -> str:
     return dt.astimezone().strftime("%Y-%m-%d %H:%M")
 
 
+def _next_step(rd: dict) -> str:
+    """'Dig deeper: <what to find>' for a firm parked in the Actionable step; else ''."""
+    if rd.get("review_decision") != "enrich" or rd.get("act_decision") != "deeper":
+        return ""
+    note = (rd.get("act_note") or "").strip()
+    return f"Dig deeper: {note}" if note else "Dig deeper"
+
+
 def vmaster_rows(
     review_set: str = "vMaster",
     db_path: Optional[Path] = None,
@@ -840,7 +890,9 @@ def vmaster_rows(
 
     Set by = who last set the v2 axes (a person's login such as roman or chris, or vmaster, m40-v2, v1-mapping) plus the unclear flags;
     Set at = the newer of the v2 stamp and the review stamp, so a decision without an axis change still dates.
-    Funnel stage follows taxonomy section 3 (review.funnel_stage); an outcome Out shows "Out".
+    Funnel stage follows the master's Stages tab (review.funnel_stage); an outcome Out is stage
+    Reviewed with Prio 4 Out (the master's convention: its KPI rows drop Prio 4 Out), a 2025 letter keeps
+    its letter stage.
     Read-only: the DB is opened with mode=ro and must exist (no schema migration, no file created).
     """
     db_path = Path(db_path or settings.PIPELINE_DB_PATH)
@@ -869,11 +921,11 @@ def vmaster_rows(
                 "Role 2": rd.get("klass_role2") or "",
                 "Customer": rd.get("customer") or "",
                 "Prio": rd.get("prio_v2") or "",
-                "Funnel stage": "Out" if rd.get("review_decision") == "out" else stage,
+                "Funnel stage": stage or ("Reviewed" if rd.get("review_decision") else ""),
                 "Review decision": _DECISION_LABEL.get(
                     rd.get("review_decision") or "", ""
                 ),
-                "Out reason": rd.get("out_reason") or "",
+                "Out reason": pipeline_db.out_reason_group(rd.get("out_reason")) or "",
                 "Comment": (rd.get("review_comment") or "").strip(),
                 "Set by": "; ".join(
                     [rd.get("taxo2_set_by") or ""]
@@ -886,6 +938,15 @@ def vmaster_rows(
                 "Set at": _local_hhmm(set_at),
                 # Roman 10.12: stored Category, else derived from the segment (appended: earlier columns keep place)
                 "Category": taxonomy_v2.effective_category(rd) or "",
+                "Staff": rd.get("ma_count") if rd.get("ma_count") else "",
+                "Revenue (M EUR)": round(rd["revenue_tsd_eur"] / 1000, 1)
+                if rd.get("revenue_tsd_eur")
+                else "",
+                "Owner": rd.get("gesellschafter_name") or rd.get("owner_name") or "",
+                "Channel": _CHANNEL_LABEL.get(rd.get("act_decision") or "", "")
+                if rd.get("review_decision") == "enrich"
+                else "",
+                "Next step": _next_step(rd),
             }
         )
     return out

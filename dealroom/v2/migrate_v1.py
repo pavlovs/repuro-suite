@@ -515,7 +515,9 @@ def migrate():
                 new_code,
                 row["deal_stage"],
                 to_stage,
-                now,
+                # the evidenced event date, NOT the migration run date — a
+                # 02.06 DD start must not appear as a stage change of "today"
+                entered_at,
                 "migration (SPEC v2 §8)",
                 evidence,
             ),
@@ -640,6 +642,24 @@ def migrate():
     deduped = len(docs) - len(by_path)
     docs = list(by_path.values())
     report["deal_documents_deduped"] = deduped
+
+    # OneDrive folder moves left the same file registered under a dead old
+    # path AND the live new path (Fox models v1–v7 all twinned). One registry
+    # row per file: prefer the path that exists on disk, then latest
+    # registration.
+    by_name: dict[tuple, dict] = {}
+    for d in docs:
+        key = (d["code_name"], d["file_name"])
+        prev = by_name.get(key)
+        if prev is None:
+            by_name[key] = d
+            continue
+        d_rank = (Path(d["file_path"]).exists(), d.get("registered_at") or "")
+        p_rank = (Path(prev["file_path"]).exists(), prev.get("registered_at") or "")
+        if d_rank > p_rank:
+            by_name[key] = d
+    report["dead_path_deduped"] = len(docs) - len(by_name)
+    docs = list(by_name.values())
 
     groups: dict[tuple, list[dict]] = {}
     for d in docs:

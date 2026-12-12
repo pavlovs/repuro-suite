@@ -714,6 +714,135 @@ def test_position_prio_validated_via_main():
         assert _q(db, "SELECT COUNT(*) FROM negotiation_positions")[0] == 0
 
 
+def test_prediction_add_occurred_resolved_roundtrip():
+    with tempfile.TemporaryDirectory() as tmp:
+        db = make_db(tmp)
+        seed(db)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            negotiate_ops.main(
+                [
+                    "--db",
+                    db,
+                    "prediction",
+                    "add",
+                    "--strategy",
+                    "1",
+                    "--objection",
+                    "OBJ",
+                    "--counter",
+                    "CTR",
+                    "--tag",
+                    "archetype",
+                ]
+            )
+            negotiate_ops.main(
+                [
+                    "--db",
+                    db,
+                    "prediction",
+                    "occurred",
+                    "--id",
+                    "1",
+                    "--date",
+                    "2026-07-17",
+                ]
+            )
+        row = _q(db, "SELECT tag, occurred, resolved_at FROM negotiation_predictions")
+        assert row == ("archetype", "2026-07-17", None), row
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            # occurred is write-once — second call must be a no-op
+            negotiate_ops.main(
+                [
+                    "--db",
+                    db,
+                    "prediction",
+                    "occurred",
+                    "--id",
+                    "1",
+                    "--date",
+                    "2026-07-18",
+                ]
+            )
+        assert "no-op" in out.getvalue()
+        assert _q(db, "SELECT occurred FROM negotiation_predictions")[0] == "2026-07-17"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            negotiate_ops.main(["--db", db, "prediction", "list", "--strategy", "1"])
+        assert "OCCURRED 2026-07-17" in out.getvalue()
+
+
+def test_round_list_groups_by_channel():
+    with tempfile.TemporaryDirectory() as tmp:
+        db = make_db(tmp)
+        seed(db)
+        for d, ch, oc in (
+            ("2026-07-01", "video", "breakthrough"),
+            ("2026-07-05", "email", "escalation-1"),
+            ("2026-07-09", "email", "escalation-2"),
+        ):
+            negotiate_ops.main(
+                [
+                    "--db",
+                    db,
+                    "round",
+                    "add",
+                    "--strategy",
+                    "1",
+                    "--date",
+                    d,
+                    "--channel",
+                    ch,
+                    "--outcome",
+                    oc,
+                    "--next-step",
+                    "n",
+                ]
+            )
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            negotiate_ops.main(["--db", db, "round", "list", "--strategy", "1"])
+        txt = out.getvalue()
+        assert "CHANNEL PATTERN" in txt
+        # email group (2 rounds) must list both outcomes under one heading
+        assert "email: 2 round(s)" in txt and "video: 1 round(s)" in txt
+        assert "escalation-1" in txt and "breakthrough" in txt
+
+
+def test_watch_flags_unresolved_verification_marker():
+    with tempfile.TemporaryDirectory() as tmp:
+        db = make_db(tmp)
+        seed(db)
+        negotiate_ops.main(
+            [
+                "--db",
+                db,
+                "round",
+                "add",
+                "--strategy",
+                "1",
+                "--date",
+                "2026-07-09",
+                "--channel",
+                "email",
+                "--we-gave",
+                "Zahlen [gegen Angebots-PDF zu verifizieren]",
+                "--next-step",
+                "n",
+            ]
+        )
+        alerts, _ = _watch(db)
+        assert any("UNRESOLVED verification marker" in a for a in alerts), alerts
+        # reworded entry (marker removed elsewhere) must NOT alert
+        con = sqlite3.connect(db)
+        con.execute("UPDATE negotiation_rounds SET we_gave='Zahlen (PDF-verifiziert)'")
+        con.commit()
+        con.close()
+        alerts, _ = _watch(db)
+        assert not any("verification marker" in a for a in alerts), alerts
+
+
 if __name__ == "__main__":
     tests = [(n, fn) for n, fn in sorted(globals().items()) if n.startswith("test_")]
     failed = 0

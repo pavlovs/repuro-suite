@@ -275,9 +275,10 @@ def deal_answer(conn, code):
             dict(r)
             for r in conn.execute(
                 "SELECT category, description, risk_level, risk_note, status, advisor "
-                "FROM deal_dd_items WHERE domain=? AND risk_level IN ('high','medium') "
-                "AND status != 'closed' "
-                "ORDER BY CASE risk_level WHEN 'high' THEN 0 ELSE 1 END LIMIT 8",
+                "FROM deal_dd_items WHERE domain=? "
+                "AND UPPER(risk_level) IN ('HIGH','MEDIUM') "
+                "AND status NOT IN ('closed','resolved') "
+                "ORDER BY CASE UPPER(risk_level) WHEN 'HIGH' THEN 0 ELSE 1 END LIMIT 8",
                 (d["domain"],),
             )
         ]

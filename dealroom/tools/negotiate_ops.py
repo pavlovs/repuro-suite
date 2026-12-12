@@ -12,9 +12,18 @@ Subcommands (all local, stdlib-only, additive writes only):
     open-item add|list|resolve
     position add|list|confirm     three-tier terms (preferred/fallback/walk-away
                                   + their_position/prio, SPEC-OFFER §4)
-    round add|review              quick round capture + self-rating review
+    round add|list|review         quick round capture + self-rating review;
+                                  list groups by CHANNEL (pick the reply channel
+                                  from evidence — Lion 2026-07: calls won,
+                                  emails escalated)
     offer add|list|set-status     append-only offer-event ledger with canonical
                                   bucket terms (SPEC-OFFER-NEGOTIATION-TAB §2-§4)
+    prediction add|list|occurred|resolved
+                                  expected-objection ledger with outcome flags
+                                  (accuracy reviewable; stale predictions decay)
+
+Watch also flags UNRESOLVED verification markers ("zu verifizieren", UNVERIFIED)
+in round/offer text — a marker is a blocking TODO, never a footnote.
 
 Morning-brief integration: `watch --brief` prints nothing when all quiet,
 pre-formatted alert lines otherwise (same contract as Steuer deadlines.py).
@@ -37,6 +46,12 @@ if hasattr(sys.stdout, "reconfigure"):
 
 DEFAULT_DB = Path(__file__).resolve().parents[1] / "data" / "dealroom.db"
 DEFAULT_HUBSPOT = Path(r"C:\Users\X1\Documents\CLAUDE_COWORK\repuro-data\hubspot.db")
+
+# unresolved-verification markers in ledger text: each is a blocking TODO, not
+# a footnote (2026-07-21 Lion lesson — see collect_watch)
+VERIFY_MARKER_RX = re.compile(
+    r"(?i)zu\s+verifizieren|verifizieren\s*[\]\)]|noch\s+zu\s+pr(?:ü|ue)fen|UNVERIFIED"
+)
 
 MIGRATE_DDL = """
 CREATE TABLE IF NOT EXISTS negotiation_milestones (
@@ -102,6 +117,17 @@ CREATE TABLE IF NOT EXISTS negotiation_offer_terms (
   value_text TEXT,
   note TEXT
 );
+CREATE TABLE IF NOT EXISTS negotiation_predictions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  strategy_id INTEGER NOT NULL,
+  round_id INTEGER,
+  objection TEXT NOT NULL,
+  tag TEXT DEFAULT 'profile',
+  counter TEXT NOT NULL,
+  occurred TEXT,
+  resolved_at TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
 """
 # additive column adds; each guarded because ALTER has no IF NOT EXISTS
 MIGRATE_COLUMNS = [
@@ -165,6 +191,16 @@ MIGRATE_TABLE_COLUMNS = {
         "unit",
         "value_text",
         "note",
+    },
+    "negotiation_predictions": {
+        "id",
+        "strategy_id",
+        "round_id",
+        "objection",
+        "tag",
+        "counter",
+        "occurred",
+        "resolved_at",
     },
 }
 MIGRATE_TABLES = tuple(MIGRATE_TABLE_COLUMNS)
@@ -492,6 +528,40 @@ def collect_watch(db, hubspot, days=7, today=None):
                     f"{tag}: pricing deferred 2 rounds in a row — stall pattern"
                 )
 
+        # unresolved verification markers (2026-07-21: Lion — a "gegen
+        # Angebots-PDF verifizieren" caveat sat in a round for days and shipped
+        # into a reply draft as if verified; a marker is a blocking TODO)
+        for r in con.execute(
+            "SELECT id, round_no, we_asked, they_asked, we_gave, they_gave, "
+            "outcome, next_step FROM negotiation_rounds WHERE strategy_id=?",
+            (s["id"],),
+        ):
+            for field in (
+                "we_asked",
+                "they_asked",
+                "we_gave",
+                "they_gave",
+                "outcome",
+                "next_step",
+            ):
+                if r[field] and VERIFY_MARKER_RX.search(r[field]):
+                    alerts.append(
+                        f"{tag}: UNRESOLVED verification marker in round "
+                        f"{r['round_no']} (id {r['id']}, {field}) — check the "
+                        f"primary document, then reword the entry"
+                    )
+        for o in con.execute(
+            "SELECT o.id, o.label, o.note FROM negotiation_offers o "
+            "WHERE o.strategy_id=?",
+            (s["id"],),
+        ):
+            for field in ("label", "note"):
+                if o[field] and VERIFY_MARKER_RX.search(o[field]):
+                    alerts.append(
+                        f"{tag}: UNRESOLVED verification marker on offer "
+                        f"{o['id']} ({field}) — check the source doc, then reword"
+                    )
+
     # global: hubspot mirror health — degraded source = ALERT while anything is live
     hs = Path(hubspot)
     if strategies:
@@ -792,6 +862,36 @@ def cmd_round(args):
             print(
                 "WARNING: no next step — Gong stall predictor #1; commit one or log why"
             )
+    elif args.action == "list":
+        # chronological table + channel grouping (2026-07-21 Lion lesson: every
+        # breakthrough came via call/video, every escalation via email — the
+        # pattern was invisible until hand-assembled; this makes it one command)
+        where, params = "", ()
+        if args.strategy:
+            where, params = "WHERE strategy_id=?", (args.strategy,)
+        rows = con.execute(
+            f"SELECT id, strategy_id, round_no, date, channel, outcome "
+            f"FROM negotiation_rounds {where} ORDER BY date, round_no",
+            params,
+        ).fetchall()
+        for r in rows:
+            print(
+                f"R{r['round_no']:>2} (id {r['id']:>3}) S{r['strategy_id']} "
+                f"{r['date']} [{(r['channel'] or '—'):<11}] "
+                f"{(r['outcome'] or '')[:100]}"
+            )
+        by_channel = {}
+        for r in rows:
+            by_channel.setdefault(r["channel"] or "—", []).append(r)
+        if by_channel:
+            print(
+                "\nCHANNEL PATTERN (read outcomes per channel before picking "
+                "the reply channel):"
+            )
+            for ch, rs in sorted(by_channel.items(), key=lambda kv: -len(kv[1])):
+                print(f"  {ch}: {len(rs)} round(s)")
+                for r in rs:
+                    print(f"      {r['date']}  {(r['outcome'] or '')[:90]}")
     else:  # review
         con.execute(
             "INSERT INTO negotiation_round_reviews (round_id, went_well, went_wrong, "
@@ -800,6 +900,67 @@ def cmd_round(args):
         )
         con.commit()
         print(f"review saved for round id {args.id} (self-rating {args.rating}/5)")
+    con.close()
+
+
+def cmd_prediction(args):
+    """Prediction ledger: log expected objections, mark them occurred/resolved.
+    Closes the loop the module was missing (2026-07-21 Lion): predictions were
+    write-only — no way to record that one fired, so accuracy was never
+    reviewable and stale predictions looked current."""
+    con = _connect(args.db)
+    if args.action == "add":
+        if not con.execute(
+            "SELECT id FROM negotiation_strategies WHERE id=?", (args.strategy,)
+        ).fetchone():
+            con.close()
+            sys.exit(f"no strategy {args.strategy}")
+        cur = con.execute(
+            "INSERT INTO negotiation_predictions (strategy_id, round_id, "
+            "objection, tag, counter) VALUES (?,?,?,?,?)",
+            (args.strategy, args.round_id, args.objection, args.tag, args.counter),
+        )
+        con.commit()
+        print(f"prediction {cur.lastrowid} added for S{args.strategy} [{args.tag}]")
+    elif args.action == "occurred":
+        cur = con.execute(
+            "UPDATE negotiation_predictions SET occurred=? WHERE id=? "
+            "AND occurred IS NULL",
+            (args.date or date.today().isoformat(), args.id),
+        )
+        con.commit()
+        print(
+            f"prediction {args.id} marked occurred"
+            if cur.rowcount
+            else f"no-op: prediction {args.id} not found or already occurred"
+        )
+    elif args.action == "resolved":
+        cur = con.execute(
+            "UPDATE negotiation_predictions SET resolved_at=? WHERE id=? "
+            "AND resolved_at IS NULL",
+            (args.date or date.today().isoformat(), args.id),
+        )
+        con.commit()
+        print(
+            f"prediction {args.id} marked resolved"
+            if cur.rowcount
+            else f"no-op: prediction {args.id} not found or already resolved"
+        )
+    else:  # list
+        where, params = "", ()
+        if args.strategy:
+            where, params = "WHERE strategy_id=?", (args.strategy,)
+        for r in con.execute(
+            f"SELECT * FROM negotiation_predictions {where} ORDER BY id", params
+        ):
+            state = (
+                f"OCCURRED {r['occurred']}"
+                if r["occurred"]
+                else ("resolved " + r["resolved_at"] if r["resolved_at"] else "open")
+            )
+            print(f"{r['id']:>3} S{r['strategy_id']} [{r['tag']}] ({state})")
+            print(f"      objection: {r['objection']}")
+            print(f"      counter:   {r['counter']}")
     con.close()
 
 
@@ -1102,7 +1263,7 @@ def main(argv=None):
     pf.add_argument("--id", type=int)
 
     pr = sub.add_parser("round")
-    pr.add_argument("action", choices=("add", "review"))
+    pr.add_argument("action", choices=("add", "list", "review"))
     pr.add_argument("--strategy", type=int)
     pr.add_argument("--date")
     pr.add_argument("--channel")
@@ -1120,6 +1281,19 @@ def main(argv=None):
     pr.add_argument("--lesson")
     pr.add_argument("--rating", type=int, choices=range(1, 6))
 
+    pq = sub.add_parser(
+        "prediction",
+        help="expected-objection ledger: add, list, mark occurred/resolved",
+    )
+    pq.add_argument("action", choices=("add", "list", "occurred", "resolved"))
+    pq.add_argument("--strategy", type=int)
+    pq.add_argument("--objection")
+    pq.add_argument("--counter")
+    pq.add_argument("--tag", default="profile")
+    pq.add_argument("--round", dest="round_id", type=int)
+    pq.add_argument("--id", type=int)
+    pq.add_argument("--date")
+
     args = p.parse_args(argv)
     # minimal required-arg checks per action (argparse subcommand limitation)
     reqs = {
@@ -1134,6 +1308,9 @@ def main(argv=None):
         ("offer", "add"): ("strategy", "side", "date", "label", "status"),
         ("offer", "list"): ("strategy",),
         ("offer", "set-status"): ("id", "status"),
+        ("prediction", "add"): ("strategy", "objection", "counter"),
+        ("prediction", "occurred"): ("id",),
+        ("prediction", "resolved"): ("id",),
     }
     need = reqs.get((args.cmd, getattr(args, "action", None)))
     if need:
@@ -1153,6 +1330,12 @@ def main(argv=None):
         _valid_date(args.date, "--date")
     if args.cmd == "offer" and args.action == "add":
         _valid_date(args.date, "--date")
+    if (
+        args.cmd == "prediction"
+        and args.action in ("occurred", "resolved")
+        and args.date
+    ):
+        _valid_date(args.date, "--date")
 
     {
         "migrate": cmd_migrate,
@@ -1164,6 +1347,7 @@ def main(argv=None):
         "position": cmd_position,
         "round": cmd_round,
         "offer": cmd_offer,
+        "prediction": cmd_prediction,
     }[args.cmd](args)
 
 

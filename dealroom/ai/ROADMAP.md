@@ -1,6 +1,6 @@
 # DEALROOM — Roadmap
 
-Last updated: 2026-07-11 (v2 local build).
+Last updated: 2026-07-22 (v2.1 verification: IC test suites + agentic review).
 Scope: NDA exchange → closing (full deal lifecycle since Schema v2).
 ALLEX has authority over pipeline stage — DEALROOM reads, does not write back (for now).
 
@@ -32,6 +32,37 @@ open deliverables + tasks ("Execution — Cockpit" section, deep-linked) and sho
 Investor-Room visibility (named live-deal vs anonymised funnel) computed with
 boardroom's own stage buckets. Negotiation tie = M5. `cockpit.db` path is
 `COCKPIT_DB` on Fly / sibling locally; absent DB degrades cleanly.
+
+**v2.1 verification (22.07)**: two standing suites added — `v2/tests/
+test_v21_technical.py` (screens render for every live deal, MODEL-IS-EV-TRUTH
+recompute, owner-gating, evidence-required writes, consumer contracts, no
+Attention tab / no stub pages) and `v2/tests/test_v21_ic.py` (IC questions vs
+signed-doc ground truths: terms vs LOIs, negotiation-history integrity,
+milestone cross-contamination, number plausibility). Suite: 82 passed,
+3 skipped (unregistered old UI). Data fixes 22.07: Mantis indicative offer
+06.02 terms extracted into the v1 ledger (offer id 9 — was "Konditionen nicht
+extrahiert"); stale-file RFI tests made churn-robust; sandbox rebuilt.
+DATA FLAG for Roman: Fox/Mantis Notar milestones still carry LOI dates
+(21.08/28.08) — master timeline 16/17.07 supersedes (Signing 03/04.09, neue
+Notartermine noch nicht fixiert). Not auto-mutated; update via API with
+evidence once Termine stehen.
+
+**v2.1 agentic loop round 2 (22.07)**: two fresh-context reviews (technical
+adversarial + IC-member simulation) → fixes: risks[] case bug (dd ledger
+stores HIGH/MEDIUM, query filtered lowercase — repo.py), stage-correction
+timeline rows stamped with evidenced event date not migration date
+(migrate_v1), dead-path artifact twins deduped at migration (112 rows —
+OneDrive folder moves), financials refresh chain re-run (ingest-docs +
+`model --all` 22.07 — cards cited 20.05 extractions), Cat/Mouse status lines
+updated per deals.md 16./17.07, "xyz" portfolio-comment debris cleared, Cat
+opening offer (250901, 1.910/3.500/5.410) added to the negotiation ledger,
+JSON `<`-escape in v2 portfolio template injection, dead placeholder code
+removed. Suite after round 2: 87 passed, 3 skipped. ROMAN VERDICTS pending:
+Aqua revive-vs-dead (v1 said dead + "Declined – Buy-In Manager"; deals.md
+hand table was stale — recommend revert to dead), Fox notary 21 vs 24 Aug
+(LOI vs status_override, both pre-master-timeline), stale one-pager texts
+(Cat old EO mechanics, Fox "preparing updated offer"), Lion multiple_override
+5,9 vs computed 6,8, Umlaut transliterations in old round narratives.
 
 **Open before Fly cutover (needs Roman):**
 1. Confirm stage-correction diffs (Fox/Mantis→due_diligence, Lion→indicative_offer, Swordfish→Aqua revived) — applied in the local sandbox only.

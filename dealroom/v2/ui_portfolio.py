@@ -265,9 +265,12 @@ def build_portfolio_data(conn) -> dict[str, Any]:
 def _build_html(data: dict, sandbox: bool) -> str:
     """Mirror of src/dashboard.py _build_html — v1 template served verbatim."""
     template = (V1_TEMPLATES / "dashboard.html").read_text(encoding="utf-8")
-    html = template.replace(
-        "__DATA_JSON__", json.dumps(data, ensure_ascii=False, default=str)
+    # <-escape: json.dumps leaves "</" intact — a DB text field containing
+    # "</script>" would otherwise break out of the script context (stored XSS)
+    data_json = json.dumps(data, ensure_ascii=False, default=str).replace(
+        "<", "\\u003c"
     )
+    html = template.replace("__DATA_JSON__", data_json)
     html = html.replace("__SERVE_MODE_JS__", "true")
     html = html.replace("__INVESTOR_MODE_JS__", "false")
     html = html.replace("__WATERMARK_LABEL__", json.dumps(""))
@@ -279,39 +282,6 @@ def _build_html(data: dict, sandbox: bool) -> str:
     for js_file in sorted(sections_dir.glob("*.js")):
         sections_js += js_file.read_text(encoding="utf-8") + "\n"
     return html.replace("__SECTIONS_JS__", sections_js)
-
-
-_DEAL_PLACEHOLDER = """<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Dealroom — Repuro</title>
-<style>body{{font-family:'Inter',-apple-system,'Segoe UI',sans-serif;background:#f0f2f5;
-color:#111827;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}}
-.card{{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:28px 36px;max-width:420px}}
-h1{{font-size:16px;margin:0 0 8px}} p{{font-size:13px;color:#6b7280;margin:0 0 16px}}
-a{{color:#0891B2;font-size:13px;text-decoration:none}} a:hover{{text-decoration:underline}}
-.links a{{display:block;margin-bottom:8px;font-weight:600}}</style>
-</head><body><div class="card"><h1>{code}</h1>
-<p>The deal workspace is being rebuilt and will be back shortly.</p>
-<div class="links">{extra}</div>
-<a href="./">&larr; Back to portfolio</a></div></body></html>"""
-
-
-def _deal_screen_links(conn, code: str, is_owner: bool) -> str:
-    """Screens already rebuilt for this deal (Screen 2 = Offer & Negotiation)."""
-    if not is_owner:
-        return ""
-    d = repo.get_deal(conn, code)
-    if not d:
-        return ""
-    has_strategy = conn.execute(
-        "SELECT 1 FROM negotiation_strategies WHERE deal_domain=? LIMIT 1",
-        (_domain_for(d),),
-    ).fetchone()
-    if not has_strategy:
-        return ""
-    return (
-        f'<a href="deal/{d["code_name"]}/negotiation">'
-        "Offer &amp; Negotiation &rarr;</a>"
-    )
 
 
 ALL_SAVE_FIELDS = (

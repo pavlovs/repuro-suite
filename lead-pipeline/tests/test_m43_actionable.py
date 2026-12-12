@@ -515,6 +515,6 @@ def test_enriched_facts_editable_and_marked_by_hand(server: str, db: Path) -> No
 
 def test_longlist_head_fixed_without_phase1_line() -> None:
     tpl = TPL.read_text(encoding="utf-8")
-    assert ".pf .p-head.fixed { height: 140px; overflow: hidden; }" in tpl
+    assert ".pf .p-head.fixed { height: 164px; overflow: hidden; }" in tpl  # 164 since 12.12: room for a second chip row
     assert "p2Head(v, meta + p2FlagRow(v, false, sentFlag), 'fixed')" in tpl
     assert "'Phase I ' + p2Esc(r.klass)" not in tpl and "<span>Approached in Phase 1</span>" in tpl

@@ -12,6 +12,7 @@ of owner, how large. One test per root cause he hit on system-helden.de:
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from pathlib import Path
 
@@ -1209,3 +1210,24 @@ def test_the_owner_list_folds() -> None:
     console.log(JSON.stringify(a));
     """
     assert _node(js) == [False, True, True, True, True, True, False, False, True]
+
+
+def test_the_server_modules_import_with_the_packages_of_the_server() -> None:
+    """The look-up worked on the laptop and failed on Fly: enrich imported bs4, which requirements-prod.txt does not have."""
+    import subprocess
+    import sys as _sys
+
+    root = Path(__file__).resolve().parents[1]
+    have = {m.group(1).lower() for m in re.finditer(r"(?m)^([A-Za-z0-9_-]+)", (root / "requirements-prod.txt").read_text(encoding="utf-8"))}
+    assert "httpx" in have and "beautifulsoup4" not in have
+    code = (
+        "import sys\n"
+        "class No:\n"
+        "    def find_spec(self, name, path=None, target=None):\n"
+        "        if name.split('.')[0] in ('bs4', 'lxml', 'playwright', 'openai', 'anthropic', 'rapidfuzz', 'click', 'selenium', 'pypdf', 'docx'): raise ModuleNotFoundError(name)\n"
+        "sys.meta_path.insert(0, No())\n"
+        "import src.pipeline.dashboard, src.pipeline.register_job, src.pipeline.openregister_client, src.pipeline.contact_job, src.pipeline.imprint\n"
+        "print('ok')"
+    )
+    out = subprocess.run([_sys.executable, "-c", code], cwd=root, capture_output=True, text=True, timeout=120)
+    assert out.stdout.strip() == "ok", out.stderr[-600:]

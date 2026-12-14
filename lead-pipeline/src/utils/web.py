@@ -8,7 +8,6 @@ import time
 from typing import Optional
 
 import httpx
-from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
 
@@ -176,6 +175,8 @@ def clean_html(html: str) -> str:
         return ""
     # Replace <br> variants with newline before parsing — preserves address structure
     html = re.sub(r"<br\s*/?>", "\n", html, flags=re.IGNORECASE)
+    from bs4 import BeautifulSoup  # not in requirements-prod: the server imports this module for other helpers
+
     soup = BeautifulSoup(html, "lxml")
     for tag in soup.find_all(_BOILERPLATE_TAGS):
         tag.decompose()

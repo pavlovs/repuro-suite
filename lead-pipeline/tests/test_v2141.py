@@ -1120,3 +1120,92 @@ def test_a_firm_is_not_its_own_owner() -> None:
     assert [o["name"] for o in rj._real_owners(own, "DE-HRB-1")] == ["Heinz W"]
     assert len(rj._real_owners(own)) == 2
     assert len(rj._real_owners(own[:1], "DE-HRB-1")) == 1
+
+
+def test_a_group_behind_the_holding_is_named_and_suggests_out() -> None:
+    """amtrion.de: United MedTec Holding GmbH belongs to GESCO SE (register look-through of 14.12.2026)."""
+    row = {"register_status": "found", "register_json": json.dumps({"company_id": "DE-HRB-R2108-18585", "owner_reason": "group-owned: GESCO SE (listed)", "owners": [{"name": "United MedTec Holding GmbH", "type": "company", "pct": 100}]})}
+    info = register_info(row)  # type: ignore[arg-type]
+    assert info["group"] == "GESCO SE"
+    js = (
+        "var r = { domain: 'amtrion.de', gesellschafter_name: 'United MedTec Holding GmbH', register_info: " + json.dumps(info) + " }, v = p2View(r);"
+        "var t = p2View(Object.assign({}, r, { gesellschafter_name: 'Anna Muster', field_edits: '{\"gesellschafter_name\": {\"by\": \"roman\"}}' }));"
+        "console.log(JSON.stringify([v.ownership, v.group, v.suggestion.act, v.suggestion.why, t.ownership, p2NameKey('Demant A/S (group)') === p2NameKey('Demant A/S')]));"
+    )
+    assert _node(js) == ["Group", "GESCO SE", "Out", "owned by GESCO SE", "Family", True]
+
+
+# --- the look-up button next to a corporate owner, 14.12.2026
+def _person(name: str, pct: float, born: str = "1960-01-01") -> dict:
+    return {"id": name, "name": name, "type": "natural_person", "percentage_share": pct, "natural_person": {"date_of_birth": born}}
+
+
+def _sub(d: Path, name: str) -> Path:
+    (d / name).mkdir()
+    return d / name
+
+
+def _firm_with(p: Path, owners: list[dict], **cols: object) -> None:
+    with sqlite3.connect(p) as c:
+        c.execute("UPDATE company_records SET register_status='found', register_json=?, is_subsidiary=NULL, gesellschafter_name='Frowein EZH GmbH'", (json.dumps({"company_id": "DE-HRA-1", "owners": owners}),))
+        for k, v in cols.items():
+            c.execute(f"UPDATE company_records SET {k} = ?", (v,))
+
+
+def test_lookup_hangs_the_owner_under_the_company_and_names_the_person(tmp_path: Path, no_http) -> None:  # noqa: F811
+    """simeonmedical.com: 50% EZH Beteiligungs GmbH, owner not known; a click asks the register."""
+    p, _ = _ready(tmp_path, {"owners": []})
+    cache = _cache(_sub(tmp_path, "c2"), {"owners:DE-HRB-9": {"owners": [_person("Eva Muster", 100)]}, "owners:DE-HRB-8": {"not_found": True}})
+    tree = [{"name": "Frowein EZH GmbH", "type": "company", "pct": 100, "id": "DE-HRB-2", "owners": [
+        {"name": "EZH Beteiligungs GmbH", "type": "company", "pct": 50, "id": "DE-HRB-9"}, {"name": "Frowein AG", "type": "company", "pct": 50, "id": "DE-HRB-8"}]}]
+    _firm_with(p, tree)
+    cl = OpenRegisterClient(cache_path=cache, dry_run=True)
+    out = rj.lookup_owner(p, "system-helden.de", "DE-HRB-9", "EZH Beteiligungs GmbH", "chris", cl)
+    assert out["found"] == "100% Eva Muster" and out["credits"] == 0
+    r = _row(p, "system-helden.de")
+    assert (r["gesellschafter_name"], r["is_subsidiary"], r["gesellschafter_note"]) == ("Eva Muster", 0, "owns through Frowein EZH GmbH, EZH Beteiligungs GmbH")
+    assert r["gesellschafter_age"] and r["gesellschafter_age"] >= 66
+    below = register_info(r)["owners"][0]["owners"]
+    assert below[0]["owners"][0]["name"] == "Eva Muster" and "owners" not in below[1]
+    with sqlite3.connect(p) as c:
+        log = c.execute("SELECT actor, field, old_value, new_value FROM activity_log WHERE actor='chris'").fetchall()
+    assert ("chris", "owner_lookup", "EZH Beteiligungs GmbH", "100% Eva Muster (0 credits)") in log
+    assert ("chris", "gesellschafter_name", "Frowein EZH GmbH", "Eva Muster") in log
+    # an AG without a list: the answer is kept, the button does not come back
+    assert rj.lookup_owner(p, "system-helden.de", "DE-HRB-8", "Frowein AG", "chris", cl)["found"] == "no owner in the register"
+    assert register_info(_row(p, "system-helden.de"))["owners"][0]["owners"][1]["looked_up"]
+    # only a company of the firm's own list can be asked
+    with pytest.raises(rj.LookupRefused):
+        rj.lookup_owner(p, "system-helden.de", "DE-HRB-777", "Fremd GmbH", "chris", cl)
+
+
+def test_lookup_keeps_a_group_and_a_typed_owner(tmp_path: Path, no_http) -> None:  # noqa: F811
+    p, _ = _ready(tmp_path, {"owners": []})
+    cache = _cache(_sub(tmp_path, "c3"), {"owners:DE-HRB-9": {"owners": [_person("Eva Muster", 100)]}})
+    tree = [{"name": "X Holding GmbH", "type": "company", "pct": 100, "id": "DE-HRB-9"}]
+    cl = OpenRegisterClient(cache_path=cache, dry_run=True)
+    _firm_with(p, tree, field_edits=json.dumps({"gesellschafter_name": {"by": "roman", "at": "x"}}))
+    rj.lookup_owner(p, "system-helden.de", "DE-HRB-9", "X Holding GmbH", "roman", cl)
+    assert _row(p, "system-helden.de")["gesellschafter_name"] == "Frowein EZH GmbH"
+    _firm_with(p, tree, field_edits=None)
+    with sqlite3.connect(p) as c:
+        c.execute("UPDATE company_records SET register_json = json_set(register_json, '$.owner_reason', 'group-owned: GESCO SE')")
+        c.execute("DELETE FROM activity_log")
+    rj.lookup_owner(p, "system-helden.de", "DE-HRB-9", "X Holding GmbH", "roman", cl)
+    r = _row(p, "system-helden.de")
+    assert r["gesellschafter_name"] == "Frowein EZH GmbH" and register_info(r)["owners"][0]["owners"][0]["name"] == "Eva Muster"
+
+
+def test_the_owner_list_folds() -> None:
+    js = """
+    var SERVE_MODE = true; function p2Ed(r, f, shown) { return shown; }
+    var P = function(n, p) { return { name: n, type: 'person', pct: p }; };
+    var long = { domain: 'a.de', gesellschafter_name: 'Anna A', gesellschafter_share_pct: 60, register_info: { owners: [P('Anna A', 60), P('B B', 10), P('C C', 10), P('D D', 10), P('E E', 10)] } };
+    var hold = { domain: 'b.de', gesellschafter_name: 'X Holding GmbH', gesellschafter_share_pct: 100, register_info: { owners: [{ name: 'X Holding GmbH', id: 'DE-HRB-1', type: 'company', pct: 100 }] } };
+    function open(r) { return p2TreeOpen(r, p2View(r)); }
+    var a = [open(long), open(hold), /Show all 5/.test(p2OwnerBlock(long, p2View(long), 'HEAD')), /data-lookup="DE-HRB-1"/.test(p2OwnerBlock(hold, p2View(hold), 'HEAD'))];
+    p2Ui.tree['a.de'] = true;
+    a.push(open(long), />Fold</.test(p2OwnerBlock(long, p2View(long), 'HEAD')), /Look up/.test(p2LookupBtn({ name: 'Demant A/S' })), /Look up/.test(p2LookupBtn({ name: 'Frowein & Co. Beteiligungs AG', id: 'DE-HRB-1' })), /Look up/.test(p2LookupBtn({ name: 'Muster AG & Co. KG', id: 'DE-HRA-1' })));
+    console.log(JSON.stringify(a));
+    """
+    assert _node(js) == [False, True, True, True, True, True, False, False, True]

@@ -14,6 +14,9 @@ ALLEX dashboard v2.1.57. Roman's review of 14.12: the panel has to answer three 
 - **Owners** (bug): the person behind a holding is looked up by the owner's register id, not by a similar name (Demant A/S had become "Christian Demant"); in a KG the owner is who holds the capital, never the general partner; all shareholders are kept with share and age.
 - **Figures**: the company record (staff, revenue, the register's revenue and EBITDA estimate with range and confidence) is pulled for every matched firm in the funnel that was never asked; answers paid for earlier are stored without a new call.
 - **Enriched panel** in four sections, each saying what is missing: Company (Impressum, register entry, address), Owner (type, shareholders two levels up, age, managing directors), Size (staff, revenue, EBITDA with their source, filed years), Contact. Every fact is editable; Actionable and CRM carry address and register entry too.
+- **Owner list folds** to the main owner (open when it is short or the owner is still unknown).
+- **Look up** next to a company in the owner list asks OpenRegister who owns it (`POST /api/owner-lookup`, about 10 credits, answers kept in `/data/openregister_cache.db`, at most 200 credits a day). A person with at least half of the firm becomes the owner; a typed owner and a firm marked group-owned stay. Needs the Fly secret `OPENREGISTER_API_KEY`; without it only answers paid for earlier come. Logged as `owner_lookup`.
+- **Group-owned** firms (register look-through of 14.12, stop list) name the group and are suggested as Out, so are firms above 150 staff.
 - **Copying out of the website pane** works (Ctrl+C); key `i` or a click on the Impressum name opens the Impressum in the pane with the company name marked.
 - **EBITDA band** saves again (three of five choices were refused) and can be undone.
 

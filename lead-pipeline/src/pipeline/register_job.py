@@ -400,27 +400,35 @@ def resolve(row: sqlite3.Row, client: OpenRegisterClient, reg: dict) -> Optional
     return None
 
 
+def _owner_id(client: OpenRegisterClient, owner: dict) -> Optional[str]:
+    """The register id of a corporate owner: its own id, else the exact name in the owner's town. None for a foreign
+    company, for heirs, and when no entry carries the name."""
+    if str(owner.get("id") or "").startswith("DE-"):
+        return owner["id"]
+    lp = owner.get("legal_person") or {}
+    name = owner.get("name") or lp.get("name") or ""
+    if (lp.get("country") or "DE") != "DE" or not imprint.has_legal_form(name):
+        return None
+    for holder in holder_names(name):
+        data = client.autocomplete(holder)
+        if data is None:
+            raise NoAnswer(f"autocomplete {holder}")
+        same = [r for r in data.get("results") or [] if _norm(r.get("name")) == _norm(holder)]
+        hit = match_company(same, [holder], [], "", lp.get("city") or "")
+        if hit:
+            owner["id"] = hit["company_id"]  # the owner list shows who is behind it
+            return owner["id"]
+    return None
+
+
 def _ubo(client: OpenRegisterClient, owner: dict, blocklist: list[dict]) -> Optional[dict]:
     """The person behind a corporate main owner, one level up, or None.
 
     The owner list names the owner's own register id: that company is asked, not one with a similar name
     (until 14.12.2026 the first company whose name held the same words was taken). Without an id the name is
     searched, and only an exact name in the owner's town counts. Heirs and foreign companies are not searched."""
-    lp = owner.get("legal_person") or {}
-    name = owner.get("name") or lp.get("name") or ""
-    cid = owner.get("id") if str(owner.get("id") or "").startswith("DE-") else None
-    if not cid:
-        if (lp.get("country") or "DE") != "DE" or not imprint.has_legal_form(name):
-            return None
-        for holder in holder_names(name):
-            data = client.autocomplete(holder)
-            if data is None:
-                raise NoAnswer(f"autocomplete {holder}")
-            same = [r for r in data.get("results") or [] if _norm(r.get("name")) == _norm(holder)]
-            hit = match_company(same, [holder], [], "", lp.get("city") or "")
-            if hit:
-                cid = owner["id"] = hit["company_id"]  # the owner list shows who is behind it
-                break
+    name = owner.get("name") or (owner.get("legal_person") or {}).get("name") or ""
+    cid = _owner_id(client, owner)
     if not cid:
         return None
     data = client.owners(cid)
@@ -1288,6 +1296,104 @@ def recheck_owners(
             conn.rollback()
         out["client"] = client.stats()
         return out
+    finally:
+        conn.close()
+
+
+# -- one owner, asked for by a person on the panel ---------------------------------------------------
+
+LOOKUP_CAP = 11  # one name search and one owner list
+LOOKUP_DAILY = 200  # credits a day through the button, all users
+
+
+class LookupRefused(Exception):
+    """The look-up cannot run; the text is shown to the user."""
+
+
+def _nodes(owners: Optional[list[dict]]) -> list[dict]:
+    out = []
+    for o in owners or []:
+        if isinstance(o, dict):
+            out += [o, *_nodes(o.get("owners"))]
+    return out
+
+
+def _people(owners: Optional[list[dict]], own: Optional[str], part: float = 100.0, via: tuple = ()) -> list[tuple[str, float, Optional[int], tuple]]:
+    """Every person in the tree with the share of the firm it stands for: (name, share, age, companies between)."""
+    out = []
+    for o in owners or []:
+        x = part * (o.get("pct") or 0) / 100
+        if o.get("type") != "company":
+            out.append((o.get("name") or "", x, o.get("age"), via))
+        elif o.get("id") != own and len(via) < 4:
+            out += _people(o.get("owners"), o.get("id"), x, (*via, o.get("name") or ""))
+    return out
+
+
+def lookup_owner(db_path: Path, domain: str, owner_id: Optional[str], owner_name: str, actor: str, client: OpenRegisterClient) -> dict:
+    """Who owns this shareholder: asked by a click next to a company in the owner list, at most ``LOOKUP_CAP`` credits.
+
+    Only a company that stands in the firm's own list can be asked. The answer is hung under it; when it shows a
+    person with at least half of the firm and no person was known as owner, the firm's owner is that person. A typed
+    owner and a firm marked group-owned keep theirs. Logged under the person who clicked."""
+    def find(owners: list[dict]) -> list[dict]:
+        return [n for n in _nodes(owners) if n.get("type") == "company" and (n.get("id") == owner_id if owner_id else _norm(n.get("name")) == _norm(owner_name))]
+
+    def read(conn: sqlite3.Connection) -> tuple[sqlite3.Row, dict]:
+        row = conn.execute("SELECT * FROM company_records WHERE domain = ?", (domain,)).fetchone()
+        reg = json.loads((row["register_json"] if row else None) or "{}")
+        if not find(reg.get("owners") or []):
+            raise LookupRefused("This owner is not in the firm's list any more, reload the page")
+        return row, reg
+
+    conn = sqlite3.connect(db_path, timeout=10)
+    conn.row_factory = sqlite3.Row
+    try:
+        _, reg = read(conn)
+        node = dict(find(reg["owners"])[0])
+        try:
+            cid = _owner_id(client, node)
+            got = client.owners(cid) if cid else {"not_found": True}
+        except OutOfCredits:
+            raise LookupRefused("OpenRegister: no credits left") from None
+        except (NoAnswer, CapReached):
+            got = None
+        if got is None:
+            raise LookupRefused("OpenRegister did not answer, try again")
+        below = _owner_list(shareholders(got))
+        _behind(client, below)
+        conn.execute("BEGIN IMMEDIATE")  # the call took seconds: read again, change only this company in the tree
+        row, reg = read(conn)
+        for n in find(reg["owners"]):
+            n["looked_up"] = _now()[:10]
+            if cid:
+                n["id"] = cid
+            if below:
+                n["owners"] = below
+        found = "; ".join(f"{o['pct']:g}% {o['name']}" if o.get("pct") is not None else str(o["name"]) for o in below) or "no owner in the register"
+        changed: dict = {}
+        group = str(reg.get("owner_reason") or "").startswith("group-owned")
+        person_known = row["is_subsidiary"] == 0 and enrich._is_natural_person_name(row["gesellschafter_name"])
+        if not group and not person_known and not imprint.hand_edited(row, conn, "gesellschafter_name"):
+            held: dict[str, list] = {}
+            for name, share, age, via in _people(reg["owners"], reg.get("company_id")):
+                h = held.setdefault(_norm(name), [name, 0.0, age, via])
+                h[1] += share
+            top = max(held.values(), key=lambda h: h[1], default=None)
+            if top and top[1] >= 49.95:
+                changed = {
+                    "gesellschafter_name": top[0], "gesellschafter_age": top[2], "is_subsidiary": 0, "is_pe_backed": 0,
+                    "gesellschafter_note": "owns through " + ", ".join(top[3]) if top[3] else None,
+                }
+                reg["owner_class"], reg["owner_reason"] = "Family", f"a person holds {top[1]:.1f}%"
+        for col, val in changed.items():
+            if row[col] != val:
+                conn.execute(f"UPDATE company_records SET {col} = ? WHERE domain = ?", (val, domain))
+                pipeline_db.log_activity(conn, domain, actor, col, row[col], None if val is None else str(val))
+        conn.execute("UPDATE company_records SET register_json = ? WHERE domain = ?", (json.dumps(reg, ensure_ascii=False), domain))
+        pipeline_db.log_activity(conn, domain, actor, "owner_lookup", node.get("name"), f"{found} ({client.spent} credits)")
+        conn.commit()
+        return {"found": found, "credits": client.spent, "fields": changed}
     finally:
         conn.close()
 

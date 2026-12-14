@@ -1589,6 +1589,11 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .tree .node .node { padding-left: 12px; border-left: 1px solid var(--line-2); margin-left: 4px; }
 .pf .tree b { color: var(--ink); font-weight: 600; }
 .pf .tree .q { color: var(--ink-3); }
+.pf .lookup { font: inherit; font-size: 12px; font-weight: 500; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 0 6px; height: 20px; line-height: 18px; margin-left: 4px; cursor: pointer; white-space: nowrap; }
+.pf .lookup:hover { color: var(--ink); border-color: var(--ink-3); }
+.pf .lookup:disabled { color: var(--ink-3); cursor: default; }
+.pf .fold { font: inherit; font-size: 12px; color: var(--ink-3); background: none; border: 0; padding: 0; cursor: pointer; }
+.pf .fold:hover { color: var(--ink); text-decoration: underline; }
 .pf .hist { font-size: 13px; color: var(--ink-3); line-height: 1.5; }
 .pf .flagrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .pf .fl { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--ink-2); background: var(--surface); white-space: nowrap; flex: none; }  /* a chip moves to the next line whole, never truncates (design critic 12.12) */
@@ -2383,7 +2388,7 @@ pf.sel = pf.sel && typeof pf.sel === 'object' ? pf.sel : {};
   if (q.get('firm')) pf.sel[pf.stage || 'enriched'] = q.get('firm');
 })();
 var p2Keep = {};      // stage -> {domain: 1}: decided here this session, stays listed with its decision word
-var p2Ui = { more: false, evidence: false, funnel: false, logOpen: false, filterOpen: false, drafts: {} };
+var p2Ui = { tree: {}, more: false, evidence: false, funnel: false, logOpen: false, filterOpen: false, drafts: {} };
 var p2Search = '';
 // the list filters of the Taxonomy review list (Roman 11.12): multi-select arrays per id, plus the sort
 pf.f = pf.f && typeof pf.f === 'object' ? pf.f : {};
@@ -2527,7 +2532,7 @@ function p2PanelName(r) {
   return n || r.domain;
 }
 function p2NameKey(x) {
-  return String(x || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+  return String(x || '').toLowerCase().replace(/\s*\((group|foundation)\)\s*$/, '').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
     .replace(/gesellschaft mit beschraenkter haftung|gesellschaft mbh|\(?haftungsbeschraenkt\)?|\b(gmbh|mbh|co|kg|kgaa|ag|ug|ohg|gbr|se|firma)\b/g, ' ').replace(/[^a-z0-9]/g, '');
 }
 function p2Filed(r, key) { return (p2RegInfo(r).years || []).filter(function(y) { return y[key] != null; })[0] || null; }
@@ -2568,7 +2573,7 @@ function p2OwnerTotal(r) {
 // people hold less than half and the rest sits with companies (bursch.de: 34.2% the owner, 45% with his family)
 function p2NoMajority(r) {
   var g = p2RegInfo(r), list = (g.owners || []).filter(function(o) { return !g.id || o.id !== g.id; }), known = list.reduce(function(t, o) { return t + (+o.pct || 0); }, 0);
-  return known > 90 && p2Held(r, function(o) { return o.type !== 'company' || /erbengemeinschaft/i.test(o.name || ''); }) < 50;
+  return known > 90 && !p2Typed(r, 'gesellschafter_name') && p2Held(r, function(o) { return o.type !== 'company' || /erbengemeinschaft/i.test(o.name || ''); }) < 50;
 }
 function p2SamePerson(a, b) {  // "Nicole Wildmann" = "Nicole Gudrun Wildmann"
   function ends(n) { var w = String(n || '').replace(/\b(Dr|Prof|Dipl|Ing)\b\.?-?/gi, ' ').trim().split(/[\s,]+/); return w.length > 1 ? [p2NameKey(w[0]), p2NameKey(w[w.length - 1])].sort().join(' ') : ''; }
@@ -2582,6 +2587,8 @@ function p2View(r) {
   var person = !!own && !P2_COMPANY_RE.test(own) && low.indexOf('erbengemeinschaft') < 0;
   var family = person || low.indexOf('erbengemeinschaft') >= 0;
   var grp = Object.keys(P2_KNOWN_GROUPS).filter(function(k) { return low.indexOf(k) >= 0; })[0];
+  // the register look-through found a group in the chain (GESCO SE behind United MedTec Holding); a typed owner wins
+  var regGroup = p2Typed(r, 'gesellschafter_name') ? '' : p2RegInfo(r).group || '';
   // the website research's ownership verdict counts when the register names no person and no known group
   var resOwn = typeof f.ownership === 'string' ? f.ownership : '', resGroup = !family && !grp && (resOwn === 'subsidiary' || resOwn === 'group' || resOwn === 'listed');
   var v = {
@@ -2598,8 +2605,8 @@ function p2View(r) {
     revenue_m_eur: +r.revenue_tsd_eur ? Math.round(+r.revenue_tsd_eur / 100) / 10 : null, revenue_fy: r.revenue_year ? String(r.revenue_year) : (r.revenue_fy || ''),
     managing_director: p2Nice(r.gf_name) || null, phone: p2Phone(r), email: r.gf_email || null,
     sal: P2_SAL[String(r.anrede || '').toUpperCase()] || null,
-    ownership: (r.is_pe_backed || (!family && !grp && resOwn === 'pe')) ? 'PE' : (grp || resGroup) ? 'Group' : family ? (p2NoMajority(r) ? 'Mixed' : 'Family') : own ? 'Holding' : '',
-    group: grp ? P2_KNOWN_GROUPS[grp] : resGroup ? 'a group (per the website)' : '',
+    ownership: (r.is_pe_backed || (!family && !grp && resOwn === 'pe')) ? 'PE' : (regGroup || grp || resGroup) ? 'Group' : family ? (p2NoMajority(r) ? 'Mixed' : 'Family') : own ? 'Holding' : '',
+    group: regGroup ? regGroup : grp ? P2_KNOWN_GROUPS[grp] : resGroup ? 'a group (per the website)' : '',
     city: (r.plz_ort ? p2Addr(String(r.plz_ort).replace(/^\s*(?:[A-Z]{1,2}\s?-\s?)?\d*\s*/, '')) : '') || p2Addr(r.city) || '', region: r.region || '', source: r.source || '',
     street: p2Addr(r.street), plz_ort: p2Addr(r.plz_ort),
     hrb: String(r.hrb_number || '').replace(/\|null/g, '').trim(),
@@ -3026,13 +3033,41 @@ function p2OwnerTree(r, v) {
     return a.slice(0, 8).map(function(o) {
       var co = o.type === 'company' && !heirs(o.name), all = Array.isArray(o.owners) ? o.owners : [], below = all.filter(function(x) { return p2NameKey(x.name) !== p2NameKey(o.name); }), known = below.length,
         self = all.reduce(function(t, x) { return t + (p2NameKey(x.name) === p2NameKey(o.name) ? +x.pct || 0 : 0); }, 0);
-      return '<div class="node">' + name(o, depth) + (o.age ? ', ' + (+o.age) : '') + (o.role === 'general partner' ? '<span class="q">, general partner</span>' : co && !known ? '<span class="q">, owner not known</span>' : '') +
+      return '<div class="node">' + name(o, depth) + (o.age ? ', ' + (+o.age) : '') + (o.role === 'general partner' ? '<span class="q">, general partner</span>' : co && !known ? p2LookupBtn(o) : '') +
         (co && known && depth < 3 && o.role !== 'general partner' ? nodes(below, depth + 1, self) : '') + '</div>';
     }).join('') + (a.length > 8 ? '<div class="node"><span class="q">and ' + (a.length - 8) + ' more</span></div>' : '') + (self ? '<div class="node"><b>' + pc(self) + '</b> <span class="q">own shares</span></div>' : '') + rest(a, self);
   }
   // the firm's own shares, held by itself, are no owner
   var id = p2RegInfo(r).id, own = id ? list.filter(function(o) { return o.id === id; }) : [];
   return '<div class="tree">' + nodes(list.filter(function(o) { return own.indexOf(o) < 0; }), 1, own.reduce(function(t, o) { return t + (+o.pct || 0); }, 0)) + '</div>';
+}
+// a company in the list nobody looked behind: the button asks OpenRegister who owns it (Roman 14.12)
+function p2LookupBtn(o) {
+  if (/\b(AG|SE)\b(?!\s*&)/.test(p2Nice(o.name || ''))) return '<span class="q">, owners of an AG are not in the register</span>';
+  if (!SERVE_MODE || o.looked_up) return '<span class="q">, ' + (o.looked_up ? 'no owner in the register' : 'owner not known') + '</span>';
+  if (!/^DE-/.test(o.id || '') && !/\b(gmbh|mbh|kg|kgaa|ag|ug|ohg|se|stiftung)\b/i.test(o.name || '')) return '<span class="q">, not a German company</span>';
+  return ' <button type="button" class="lookup" data-lookup="' + p2Esc(o.id || '') + '" data-name="' + p2Esc(o.name || '') + '" title="Ask OpenRegister who owns ' + p2Esc(o.name || '') + ' (about 10 credits)">Look up</button>';
+}
+function p2Lookup(r, btn) {
+  btn.disabled = true; btn.textContent = 'Looking up';
+  fetch('api/owner-lookup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domain: r.domain, id: btn.dataset.lookup, name: btn.dataset.name, actor: getActor() }) })
+    .then(function(x) { return x.json().then(function(j) { if (!x.ok) throw new Error(j.error || x.status); return j; }); })
+    .then(function(j) {
+      var live = p2Rec(r.domain) || r;
+      p2Apply(live, j.record); p2Remember(r.domain, j.record);
+      p2Ui.tree[r.domain] = true; p2Rerender();
+      showToast(btn.dataset.name + ': ' + j.found, 'ok', 4000);
+    }).catch(function(e) { btn.disabled = false; btn.textContent = 'Look up'; showToast('Look-up failed: ' + (e.message || e), 'err', 5000); });
+}
+// the list folds to the main owner: open when it is short or the owner is still unknown, else folded until asked
+function p2OwnerCount(a) { return (a || []).reduce(function(n, o) { return n + 1 + (o.role === 'general partner' ? 0 : p2OwnerCount(o.owners)); }, 0); }
+function p2TreeOpen(r, v) { return r.domain in p2Ui.tree ? p2Ui.tree[r.domain] : v.ownership === 'Holding' || p2OwnerCount(p2Owners(r, v)) <= 3; }
+function p2OwnerBlock(r, v, headline) {
+  var tree = p2OwnerTree(r, v);
+  if (!tree) return headline;
+  var n = p2OwnerCount(p2Owners(r, v)), open = p2TreeOpen(r, v);
+  return (open && p2OwnerListed(r, v) && !p2OwnerTotal(r) ? '' : headline) + (open ? tree : '') +
+    (n > 1 ? '<div><button type="button" class="fold" id="pf-fold" aria-expanded="' + open + '">' + (open ? 'Fold' : 'Show all ' + n) + '</button></div>' : '');
 }
 // true when the owner on record is one of the shareholders themselves (then the list is the Owner row)
 function p2OwnerListed(r, v) { return !!p2OwnerTree(r, v) && p2Owners(r, v).some(function(o) { return p2NameKey(o.name) === p2NameKey(r.gesellschafter_name); }); }
@@ -3285,7 +3320,7 @@ function p2PanelEnriched(r) {
   var noOwner = g.id && /^ag$/i.test(r.rechtsform || '') ? 'Not in the register (AG)' : g.id ? 'Not listed' : 'Unknown';
   if (!v.owner) owner = p2Ed(r, 'gesellschafter_name', '<span class="none">' + noOwner + '</span>', '');
   var ownerSec = '<dl class="facts"><dt>Type</dt><dd>' + own + '</dd>' +
-    '<dt>Owner</dt><dd>' + (p2OwnerListed(r, v) && !p2OwnerTotal(r) ? '' : owner) + p2OwnerTree(r, v) + '</dd>' +
+    '<dt>Owner</dt><dd>' + p2OwnerBlock(r, v, owner) + '</dd>' +
     '<dt>Owner age</dt><dd>' + age + '</dd>' +
     '<dt>Managing director</dt><dd>' + p2Ed(r, 'gf_name', val(v.managing_director, 'Unknown'), r.gf_name) + (dir && dir.age ? ', ' + (+dir.age) : '') + p2MdFlag(v) +
       (dirs.length ? '<div class="est">' + dirs.slice(0, 4).map(function(d) { return p2Esc(d.name) + (d.age ? ', ' + (+d.age) : ''); }).join('; ') + '</div>' : '') + '</dd></dl>';
@@ -3453,6 +3488,8 @@ function renderP2Record() {
   el.querySelectorAll('[data-ch]').forEach(function(b) { b.onclick = function() { if (r.act_decision !== b.dataset.ch) p2SetFields(r, { act_decision: b.dataset.ch }); }; });
   var bs = document.getElementById('pf-bandsel'); if (bs) bs.onchange = function() { p2SetFields(r, { ebitda_band: bs.value === 'Not set' ? '' : bs.value }, true); bs.blur(); };
   el.querySelectorAll('.ed[data-ed]').forEach(function(sp) { sp.onclick = function(e) { e.stopPropagation(); p2EdStart(r, sp); }; });
+  var fb = document.getElementById('pf-fold'); if (fb) fb.onclick = function() { p2Ui.tree[r.domain] = fb.getAttribute('aria-expanded') !== 'true'; renderP2Record(); };
+  el.querySelectorAll('[data-lookup]').forEach(function(b) { b.onclick = function(e) { e.stopPropagation(); p2Lookup(r, b); }; });
   var im = document.getElementById('pf-imprint'); if (im) im.onclick = function() { p2OpenImprint(r); im.blur(); };
   var cn = document.getElementById('pf-callnote'); if (cn) cn.oninput = function() { p2Ui.drafts[r.domain] = cn.value; };
   var m = document.getElementById('pf-more'); if (m) m.onclick = function() { p2Ui.more = true; renderP2Record(); };

@@ -91,6 +91,10 @@ class OpenRegisterClient:
         )
         self._con.commit()
 
+    def spent_today(self) -> int:
+        midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
+        return int(self._con.execute("SELECT COALESCE(SUM(cost), 0) FROM credits WHERE ts >= ?", (midnight,)).fetchone()[0])
+
     # -- core -------------------------------------------------------------------------------
     def peek(self, key: str) -> Optional[dict]:
         row = self._con.execute("SELECT v FROM cache WHERE k=?", (key,)).fetchone()

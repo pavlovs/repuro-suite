@@ -314,10 +314,10 @@ def test_batch_dropdown_tabs_and_box_markup() -> None:
         "ms('role', 'Role'",
         "ms('tf', 'Thesis fit'",
         "ms('rf', 'Research fit'",
-        "ms('flag', 'Flags'",
+        "ms('flag', 'Site flags'",
         "ms('dec', 'Outcome'",
         "ms('src', 'Source'",
-        "Sort: thesis fit, then research fit",
+        "'priority, then thesis fit' : 'thesis fit, then research fit'",  # Enriched and Actionable : Long list (14.12)
     ):
         assert s in tpl, s
 

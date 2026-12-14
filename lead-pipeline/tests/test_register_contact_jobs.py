@@ -257,7 +257,7 @@ def test_paid_call_is_cached_and_logged(tmp_path, monkeypatch):
 
     monkeypatch.setattr(OpenRegisterClient, "_get", lambda self, *a, **k: R())
     cache = _cache(tmp_path, {})
-    cl = OpenRegisterClient(cache_path=cache, dry_run=False, cap=20, delay_s=0)
+    cl = OpenRegisterClient(cache_path=cache, dry_run=False, cap=20, delay_s=0, api_key="test")
     assert cl.owners(CID)["owners"][0]["name"] == "Eva Schmidt"
     assert cl.spent == 10 and cl.credits_logged() == 10
     cl.owners(CID)  # second time from the cache

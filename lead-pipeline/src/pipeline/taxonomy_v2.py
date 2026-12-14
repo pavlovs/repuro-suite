@@ -552,7 +552,7 @@ def apply_v2_rules(
 ) -> Optional[str]:
     """Server-side v2 rules for a PATCH against the stored row (current = full row).
 
-    Any v2 field or an outcome marks the row taxo2_set_by=set_by, the deciding person's login
+    Any code or an outcome marks the row taxo2_set_by=set_by, the deciding person's login
     (a decision confirms the pre-fill).
     prio_v2 by hand -> prio_v2_hand=1; prio_v2 empty -> back to the matrix. Otherwise prio_v2 and taxo_cell
     are recomputed from the matrix unless the prio was set by hand; an outcome Out still means 4 Out.
@@ -604,8 +604,8 @@ def apply_v2_rules(
             and current.get("review_decision") == "out"
             and "review_decision" not in updates
         ):
-            updates["review_decision"] = "long list"
-            updates["out_reason"] = None
+            # the page may not know yet that someone set the firm Out (14.12): never reopen it by a priority
+            return "this firm is Out: change the outcome first, then the priority"
     elif hand or (not axis_changed and "prio_v2" not in updates):
         # outcome-only edit: the stored prio stands (hand, matrix or imported), only Out / back from Out moves it
         prio = current.get("prio_v2") or prio
@@ -615,7 +615,7 @@ def apply_v2_rules(
         elif dec in ("long list", "enrich") and prio == "4 Out":
             prio = "3 Review"
     updates["prio_v2"] = prio
-    if touched or "review_decision" in updates:
+    if touched - {"prio_v2"} or "review_decision" in updates:  # a priority alone confirms no code
         updates["taxo2_set_by"] = set_by
         updates["taxo2_set_at"] = datetime.now(timezone.utc).strftime(
             "%Y-%m-%dT%H:%M:%S"

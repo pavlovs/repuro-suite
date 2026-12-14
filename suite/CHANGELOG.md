@@ -4,6 +4,20 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.42 — 2026-12-14
+
+ALLEX dashboard v2.1.58.
+
+### ALLEX — priority and flags (Roman 14.12)
+- **Priority can be changed at Enriched and Actionable**: a row 1 Platform / 2 Add-on / 3 Review on the panel writes `prio_v2` by hand (logged, undo with u). Both lists are grouped by it; a firm just changed keeps its place until the next firm is opened. Sort by research fit or name drops the groups.
+- **Filter by the flags under the firm's name**: Size (too small, add-on, platform, too large, unknown), Ownership and Contact in the Filter menu, each with its count. The old "Flags" filter holds the classifier's notes and is called "Site flags" now.
+- A priority never reopens a firm someone set Out (the server refuses it), never claims the segment and role codes, and its undo touches nothing else.
+- The filter menu follows the stage (it kept the counts of the stage it was opened on); RD / CS are no longer cut off on Long list.
+
+### ALLEX — owner type
+- **Foreign owners are companies, not family** (bug): A/S, S.A.S, B.V., Limited, LLC, S.R.L., GbR, Stiftung (also Familienstiftung, Privatstiftung) and the long form of GmbH are read as company names (`p2IsCompany`); surnames like Sas or Böse stay people. Six firms on Long list, Out or undecided had shown "Family" (for example Wassenburg Medical B.V.); no Enriched firm was affected.
+- **Data** (no code): 567 firm names from the Impressum replace page titles and domains on the rest of the list, 938 Impressum links, missing managing directors, phone, mail, address and register numbers.
+
 ## v2.1.41 — 2026-12-14
 
 ALLEX dashboard v2.1.57. Roman's review of 14.12: the panel has to answer three things at Enriched: which company is it, who owns it, how large is it. Data fixes and panel in one release.

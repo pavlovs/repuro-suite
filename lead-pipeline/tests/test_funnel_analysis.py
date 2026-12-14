@@ -319,23 +319,12 @@ def test_page_counts_follow_the_funnel_rules(setup: tuple[Path, Path]) -> None:
         )
         conn.execute("UPDATE company_records SET review_decision = 'out' WHERE domain = 'zeta.de'")
     k = _fa_counts(list(_rows(db).values()))
-    # 7 master rows; Out = ALLEX Out (zeta, and the created Reviewed '4 Out' row delta); the dup gamma row is Phase 1
-    assert (
-        k["all"] == 7
-        and k["out"] == 2
-        and k["p1"] == 1
-        and k["hold"] == 0
-        and k["notInMaster"] == 1
-    )
-    # Long list = in the funnel and not Out in ALLEX: alpha, beta, gamma (master Out, no ALLEX decision) and epsilon;
-    # alpha (Enrich, no register) and beta (Enrich, register, Call) go on
-    assert (
-        k["cnt"]["Long list"] == 4
-        and k["cnt"]["Reviewed"] == 2
-        and k["cnt"]["Enriched"] == 1
-        and k["cnt"]["Actionable"] == 1
-    )
-    assert k["master"] == "Master 11.12: 7 / 3 / 1 / 1 / 0"  # the master's own stage numbers
+    # every review-set firm (Roman 14.12: the analysis is the tabs): the 7 master rows and extra.de; phase1.de has no set
+    assert k["all"] == 8 and k["out"] == 2 and k["p1"] == 1
+    # Long list = in the funnel and not Out: alpha, beta, gamma, epsilon, extra; alpha and beta are Enrich, beta is Call
+    assert (k["cnt"]["Long list"], k["cnt"]["Enriched"], k["cnt"]["Actionable"], k["cnt"]["CRM"]) == (5, 2, 1, 0)
+    assert k["waiting"] == 1  # alpha: no register pull yet
+    assert k["master"] == "Master 11.12: 7 firms, 3 Long list, 1 Reviewed, 1 Enriched, 0 Actionable"  # the master's own stage numbers
     assert _fa_counts(list(_rows(db).values()), "chris")["all"] == 3  # beta keeps the owner picked in ALLEX (roman)
 
 
@@ -379,5 +368,5 @@ def test_counts_on_the_demo_copy_match_the_master_kpi_summary(tmp_path: Path) ->
             )
         ]
     k = _fa_counts(recs)
-    assert k["all"] == 1755 and k["notInMaster"] == 95
-    assert k["master"] == "Master 11.12: 1,755 / 772 / 139 / 23 / 15"  # the master's KPI summary as the snapshot line
+    assert k["all"] == 1850  # 1,755 master rows and 95 review firms outside the master
+    assert k["master"] == "Master 11.12: 1,755 firms, 772 Long list, 139 Reviewed, 23 Enriched, 15 Actionable"  # the master's KPI summary as the snapshot line

@@ -626,7 +626,11 @@ def proxy_html(fetch: SiteFetch, domain: str = "", proxy_prefix: str = "") -> st
     )
     if domain:
         html = _rewrite_links(html, fetch.url, domain, proxy_prefix)
-    base = f'<base href="{_html.escape(fetch.url)}">'
+    # text stays markable also on sites that forbid it by style (Roman 14.12: copy the name from the Impressum)
+    base = (
+        f'<base href="{_html.escape(fetch.url)}">'
+        "<style>*{-webkit-user-select:text!important;user-select:text!important}</style>"
+    )
     if _HEAD_RE.search(html):
         html = _HEAD_RE.sub(lambda m: m.group(0) + base, html, count=1)
     else:

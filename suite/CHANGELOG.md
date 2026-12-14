@@ -4,6 +4,25 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.41 — 2026-12-14
+
+ALLEX dashboard v2.1.57. Roman's review of 14.12: the panel has to answer three things at Enriched: which company is it, who owns it, how large is it. Data fixes and panel in one release.
+
+### ALLEX — company, owner, size
+- **Firm names** (bug): web discovery had stored the last piece of the page title as the firm ("bundesweit" for system-helden Systemhaus GmbH), the register was searched for that word and the firm stood as "not found" for good. New `src/pipeline/imprint.py` reads every firm's Impressum (name, address, register number, managing director, phone, mail). The title is the registered company, also behind a brand ("Distler" is KESSEL medintim GmbH); a typed name stays.
+- **Register match** (bug): matching by register number, name and place, with the exact evidence needed per case (`register_job.match_company`); wrong matches are taken back (`audit_matches`), an unanswered call is no longer stored as "not found", a firm is searched again when a better name is known.
+- **Owners** (bug): the person behind a holding is looked up by the owner's register id, not by a similar name (Demant A/S had become "Christian Demant"); in a KG the owner is who holds the capital, never the general partner; all shareholders are kept with share and age.
+- **Figures**: the company record (staff, revenue, the register's revenue and EBITDA estimate with range and confidence) is pulled for every matched firm in the funnel that was never asked; answers paid for earlier are stored without a new call.
+- **Enriched panel** in four sections, each saying what is missing: Company (Impressum, register entry, address), Owner (type, shareholders two levels up, age, managing directors), Size (staff, revenue, EBITDA with their source, filed years), Contact. Every fact is editable; Actionable and CRM carry address and register entry too.
+- **Copying out of the website pane** works (Ctrl+C); key `i` or a click on the Impressum name opens the Impressum in the pane with the company name marked.
+- **EBITDA band** saves again (three of five choices were refused) and can be undone.
+
+### ALLEX — Funnel analysis
+- The stages are the tabs (Long list, Enriched, Actionable, CRM), then Reached, Meeting held, Offer sent, Hold, Lost; one table per Responsible with Out and Phase 1 beside it; the master import stays as one line. A test holds that every firm's analysis stage is its tab.
+
+### Release
+- `lead-pipeline/tools/data_gate.py`: share of firms with a hole or a wrong fact per check, run on a copy of the live database before and after a release.
+
 ## v2.1.40 — 2026-12-12
 
 ALLEX dashboard v2.1.56. Roman's three follow-ups after v2.1.39 (Impressum click, Phase 1 link, panel polish), the panel strings through the writing review and three screenshots through the aesthetic review and the design critic.

@@ -102,7 +102,7 @@ Two branches on GitHub (`pavlovs/repuro-suite`), nothing else:
 
 1. Check: `fly releases -a repuro-suite`, and `git fetch origin`. The newest release must match the prod branch tip; if not, find out which branch it came from before building anything.
 2. Build in a clean worktree, never in the shared OneDrive checkout (it holds other sessions' uncommitted edits): `git worktree add -b deploy/<name> <scratch>/wt-<name> origin/prod/team-login-2026-07-15`, then cherry-pick or merge the dev commits to ship.
-3. Bump `suite/VERSION` with a `suite/CHANGELOG.md` entry; bump `DASHBOARD_VERSION` in `lead-pipeline/src/pipeline/dashboard.py` when ALLEX changes. Run the module tests.
+3. Bump `suite/VERSION` with a `suite/CHANGELOG.md` entry; bump `DASHBOARD_VERSION` in `lead-pipeline/src/pipeline/dashboard.py` when ALLEX changes. Run the module tests; for ALLEX also `python lead-pipeline/tools/data_gate.py --db <copy of the live db>` before and after.
 4. Deploy from the worktree root:
    ```bash
    flyctl deploy --config suite/fly.toml --dockerfile suite/Dockerfile --app repuro-suite

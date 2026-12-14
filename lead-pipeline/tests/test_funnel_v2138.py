@@ -37,8 +37,10 @@ def _block() -> str:
     for start, end in (
         ("function p2NotesText(r)", "function p2NotesField(v)"),
         ("function p2General(mail)", "function p2Translit("),
-        ("function p2NameTokens(n)", "// firm -> owners with shares"),
-        ("function p2SizeFlag(n)", "// EBITDA band estimate"),
+        ("function p2NameTokens(n)", "// firm -> every owner with share and age"),
+        ("function p2SizeFlag(n)", "function p2Evidence(r)"),
+        ("function p2SameFirm(a, b)", "// opens the Impressum in the website pane"),
+        ("// firm -> every owner with share and age", "function p2History(r) {"),
     ):
         parts.append(html[html.index(start) : html.index(end)])
     return "\n".join(parts)
@@ -225,7 +227,7 @@ def test_not_yet_reviewed_box_lists_open_or_every_firm_of_the_stage() -> None:
         "",
         "Out",
     ]  # Enrich firms sit in Enriched, not here
-    assert sorted(got["en"]) == ["a.de:", "n.de:No register match", "tag.de:"]
+    assert sorted(got["en"]) == ["a.de:", "n.de:No match", "tag.de:"]
     assert sorted(got["enAll"]) == ["a.de", "n.de", "tag.de"]
     assert got["box"] == [False, False]
 
@@ -256,7 +258,7 @@ def test_no_register_match_is_one_state() -> None:
         False,
         True,
         True,
-        '<span class="ptag">Same family as owner</span>',
+        '<span class="ptag">Name in the owner firm</span>',
         "",
     ]
 
@@ -296,11 +298,6 @@ def test_analysis_is_a_rail_item_and_phase1_holds_the_old_pages() -> None:
     assert items.count("{ id: '") == 12 and "group: 'map'" in items
     for w in ("Auswertung", "Karte", "Lead-Liste", "Batch-Übersicht", "Änderungslog", "Nachfassen"):
         assert w not in items and w not in tpl[tpl.index("var TITLES = {") : tpl.index("var P1_ITEMS = [")], w
-    # later stages of the analysis: share of the stage before, no "Target 5"
-    assert (
-        "var prev = i === 0 ? FA_STAGES[FA_STAGES.length - 1][0] : FA_LATER[i - 1][0], c = faPct(cnt[s[0]], cnt[prev]);"
-        in tpl
-    )
     assert "'Target 5'" not in tpl
     fa = tpl[tpl.index(".fa {") : tpl.index(".fa * {")]
     assert "overflow-x: auto" in fa
@@ -411,7 +408,7 @@ def test_manual_work_marks_and_register_filter() -> None:
         "console.log(JSON.stringify({ states: states, words: words, rows: rows }));"
     )
     assert got["states"] == ["holding", "found", "nomatch", "waiting"]
-    assert got["words"] == ["Holding, owner unknown", "", "No register match"]
+    assert got["words"] == ["Holding", "", "No match"]
     assert got["rows"] == ["h.de", "n.de"]
 
 

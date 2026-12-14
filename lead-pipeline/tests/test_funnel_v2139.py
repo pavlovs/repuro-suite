@@ -117,7 +117,7 @@ def test_count_lines_copy_and_no_match_grid() -> None:
                  "No phone or mail: find a contact", "The register lists no owner: who owns it?", "Research running for", "Target owner <select"):
         assert gone not in tpl, gone
     for here in ("Find a direct contact</button>", "Holding (owner unknown)", '<option value="">Out reason</option>', 'placeholder="Next step"',
-                 "(p2RegNoMatch(r) ? '' :", "if (!ev.length) return '';", "function p2PanelName(r)", "function p2PhoneKind(r, v)"):
+                 "if (!ev.length) return '';", "function p2PanelName(r)", "function p2PhoneKind(r, v)"):
         assert here in tpl, here
     got = _node(
         "var v1 = p2View({ domain: 'x.de', full_name: '1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a | Startseite', gesellschafter_name: 'ANNA MUSTER', owner_phone: '+49 30 1', owner_phone_kind: 'direct' });"
@@ -125,7 +125,7 @@ def test_count_lines_copy_and_no_match_grid() -> None:
         "var v3 = p2View({ domain: 'z.de', full_name: 'Z', gesellschafter_name: 'ANNA MUSTER', gesellschafter_age: 62 });"
         "console.log(JSON.stringify({ n1: v1.name, n2: v2.name, l2: v2.name.length, s3: v3.suggestion, s1: v1.suggestion.why, kind: p2PhoneKind({ owner_phone: '+49 30 1', owner_phone_kind: 'direct' }, v1), kind2: p2PhoneKind({ owner_phone: '+49 30 1', owner_phone_kind: 'direct' }, { phone: '030 2' }) }));"
     )
-    assert got["n1"] == "1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a" and got["l2"] <= 60 and not got["n2"].endswith(" ")
+    assert got["n1"] == "1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a" and got["n2"].endswith("GmbH & Co. KG")  # whole, with the legal form (Roman 14.12)
     assert got["s3"] == {"act": "Call", "why": "owner aged 62, family-owned, no contact yet"}
     assert got["s1"] == "family-owned, phone known" and got["kind"] == ' <span class="none">(direct)</span>' and got["kind2"] == ""  # the job's number shows, a different number carries no kind
 

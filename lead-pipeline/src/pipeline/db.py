@@ -164,6 +164,7 @@ _OUTREACH_COLUMNS: list[tuple[str, str]] = [
     ("mehrwerte", "TEXT"),
     ("impressum_name", "TEXT"),
     ("impressum_address", "TEXT"),
+    ("impressum_url", "TEXT"),  # the imprint page the name was read from (Roman 14.12: verify the name in one click)
     (
         "all_gesellschafter",
         "TEXT",
@@ -388,6 +389,7 @@ EBITDA_BANDS: tuple[str, ...] = (
 )
 # Enriched facts a person may edit (PATCH); field_edits records who and when, the register pull skips them
 FACT_FIELDS: tuple[str, ...] = (
+    "full_name",
     "ma_count",
     "revenue_tsd_eur",
     "revenue_year",

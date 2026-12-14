@@ -262,7 +262,7 @@ def test_view_funnel_markers() -> None:
         "'<dt>Address</dt>",
         "'<dt>Register</dt>",
         "<div class=\"label\">Register history</div>",
-        "Same family as owner</span>",
+        "Name in the owner firm",
         "o.out_reason = 'Group or PE-owned'",  # known group preselects the reason
         ".pf .green { font-weight: 700; }",  # 12.12: one accent, the fact reads as text
         "--ink-3: #6f6c75;",
@@ -290,7 +290,7 @@ def _run_node(cases_js: str) -> object:
         "function URLSearchParams() { return { get: function() { return null; } }; }"
     )
     src = prelude + _node_block() + cases_js
-    out = subprocess.run([node, "-e", src], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    out = subprocess.run([node], input=src, capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)
 
@@ -516,5 +516,5 @@ def test_enriched_facts_editable_and_marked_by_hand(server: str, db: Path) -> No
 def test_longlist_head_fixed_without_phase1_line() -> None:
     tpl = TPL.read_text(encoding="utf-8")
     assert ".pf .p-head.fixed { height: 164px; overflow: hidden; }" in tpl  # 164 since 12.12: room for a second chip row
-    assert "p2Head(v, meta + p2FlagRow(v, false, sentFlag), 'fixed')" in tpl
+    assert "p2Head(r, v, meta + p2FlagRow(v, false, sentFlag), 'fixed')" in tpl
     assert "'Phase I ' + p2Esc(r.klass)" not in tpl and "<span>Approached in Phase 1</span>" in tpl

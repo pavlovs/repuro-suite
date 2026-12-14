@@ -33,9 +33,10 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 _USE_V2: bool = False
 _USE_V1: bool = False
+_LOOKUP_LOCK = threading.Lock()
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.56"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.57"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -449,6 +450,8 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
                     d[k] = str(v)
             # Raw website text stays in the DB for the pipeline stages; the dashboard only shows an excerpt.
             # Review-set firms get the first phone number of the full text (Roman 11.12: Actionable needs it)
+            if d.get("review_set"):
+                d["register_info"] = register_info(row)
             if d.get("scraped_text"):
                 if d.get("review_set"):
                     d["site_phone"] = site_phone(d["scraped_text"])
@@ -740,6 +743,11 @@ PHASE2_FIELDS: frozenset[str] = frozenset(
         "rechtsform",
         "revenue_tsd_eur",
         "site_phone",
+        # the register entry behind the facts: number, court, link, what was searched (Roman 14.12)
+        "register_info",
+        "register_status",
+        "impressum_name",
+        "impressum_url",
         # Contact and Outreach steps (Roman 11.12): the Phase 1 contact and outreach fields
         "anrede",
         "followup_comment",
@@ -816,7 +824,7 @@ PHASE2_PATCH_KEYS: frozenset[str] = (
     | taxonomy_v2.EXTRA_FIELDS
     | taxonomy_v2.ACT_FIELDS
     | PHASE2_FUNNEL_FIELDS
-    | frozenset({"restore_taxo_set_by", "restore_taxo2_set_by", "restore_prio_v2_hand"})
+    | frozenset({"restore_taxo_set_by", "restore_taxo2_set_by", "restore_prio_v2_hand", "restore_field_edits"})
 )
 
 
@@ -927,6 +935,11 @@ def _check_funnel_value(updates: dict, actor: str) -> Optional[str]:
             if v is not None and (not isinstance(v, str) or len(v) > 300):
                 return f"{f} must be text"
             updates[f] = (v or "").strip() or None
+    if "full_name" in updates:
+        v = updates["full_name"]
+        if not isinstance(v, str) or not v.strip() or len(v) > 300:
+            return "full_name must be text and cannot be empty"
+        updates["full_name"] = " ".join(v.split())
     if "contact_research_at" in updates:
         if updates["contact_research_at"]:
             updates["contact_research_at"] = datetime.now(timezone.utc).strftime(
@@ -1018,6 +1031,52 @@ def site_phone(text: Optional[str]) -> Optional[str]:
     if not m or len(re.sub(r"\D", "", m.group(1))) < 6:
         return None
     return " ".join(m.group(1).split())[:40]
+
+
+def register_info(row: sqlite3.Row) -> Optional[dict]:
+    """The register entry of a firm for the panels: id (link), name, number and court, every owner with share and
+    age (and who is behind a holding), the directors, the filed years, the register's estimates. Without an entry:
+    the name that was searched, and ``due`` when the firm's name was corrected after that search. None = nothing
+    pulled yet."""
+    from src.pipeline import imprint
+
+    def dicts(x: object) -> list[dict]:
+        return [d for d in x if isinstance(d, dict)] if isinstance(x, list) else []
+
+    def tree(x: object) -> list[dict]:
+        return [{**o, "owners": tree(o.get("owners"))} if o.get("owners") else o for o in dicts(x)]
+
+    try:
+        reg = json.loads(row["register_json"] or "{}")
+    except (ValueError, TypeError):
+        reg = {}
+    if not isinstance(reg, dict) or not (reg or row["register_status"]):
+        return None
+    e = reg.get("entry") if isinstance(reg.get("entry"), dict) else {}
+    out = {k: e.get(k) for k in ("name", "type", "number", "court", "active")}
+    cid = reg.get("company_id") if isinstance(reg.get("company_id"), str) else None
+    m = re.match(r"DE-(HR[AB]|GnR|PR|VR)-[^-]+-(\d+)", cid or "")
+    if m and not out["number"]:
+        out["type"], out["number"] = m.group(1), m.group(2)
+    out["id"] = cid
+    if cid:
+        out["founded"] = reg.get("founded")
+        out["owners"] = tree(reg.get("owners")) or None
+        out["directors"] = dicts(reg.get("managing_directors")) or None
+        out["estimates"] = reg.get("estimates") if isinstance(reg.get("estimates"), dict) else None
+        out["years"] = [
+            f for f in dicts(reg.get("financials"))
+            if any(f.get(k) is not None for k in ("employees", "revenue_eur", "ebitda_eur", "equity_eur", "balance_sheet_total_eur"))
+        ][:3] or None
+        out["pending"] = reg.get("financials_pending")  # figures and directors not asked for yet
+        g = re.match(r"group-owned:\s*([^(]+)", str(reg.get("owner_reason") or ""))  # set by the look-through, stop list applied
+        out["group"] = g.group(1).strip() if g else None
+    else:
+        queries = reg.get("queries") if isinstance(reg.get("queries"), list) else []
+        out["query"] = next((q for q in queries if isinstance(q, str)), None)
+        out["foreign"] = bool(reg.get("foreign")) or None
+        out["due"] = (imprint.retry_due(row) and not reg.get("foreign")) or None
+    return {k: v for k, v in out.items() if v not in (None, "")}
 
 
 def _review_register(records: list[dict]) -> dict:
@@ -1491,11 +1550,61 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _post_owner_lookup(self) -> None:
+        """{domain, id, name}: who owns this shareholder, asked in OpenRegister (paid, 10 or 11 credits, cache first)."""
+        from src.pipeline import register_job
+        from src.pipeline.openregister_client import OpenRegisterClient
+
+        try:
+            data = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4000)) or b"{}")
+            domain, owner_id, name = (str(data.get(k) or "").strip()[:200] for k in ("domain", "id", "name"))
+        except (ValueError, AttributeError):
+            self._json_error(400, "bad request")
+            return
+        if not domain or not (owner_id or name) or not self._in_review_set(domain, exact=True):
+            self._json_error(404, "firm not found")
+            return
+        db = Path(self.__class__._db_path)
+        cache = Path(os.environ.get("OPENREGISTER_CACHE_PATH") or db.parent / "openregister_cache.db")
+        with _LOOKUP_LOCK:  # one paid call at a time: a double click reads the first answer from the cache
+            client = OpenRegisterClient(cache_path=cache, dry_run=False, cap=register_job.LOOKUP_CAP, delay_s=0)
+            try:
+                if not settings.OPENREGISTER_API_KEY:
+                    client.dry_run = True  # answers paid for already still come
+                elif client.spent_today() >= register_job.LOOKUP_DAILY:
+                    self._json_error(429, f"Daily limit of {register_job.LOOKUP_DAILY} credits for look-ups reached")
+                    return
+                out = register_job.lookup_owner(db, domain, owner_id or None, name, self._actor(data.get("actor")), client)
+            except register_job.LookupRefused as exc:
+                self._json_error(409, str(exc))
+                return
+            except register_job.DryRunMiss:
+                self._json_error(503, "The server has no OpenRegister key yet")
+                return
+            except sqlite3.Error as exc:
+                logger.warning("owner look-up failed for %s: %s", domain, exc)
+                self._json_error(503, "Database busy, please retry")
+                return
+            finally:
+                client.close()
+        with sqlite3.connect(db, timeout=10) as conn:
+            conn.row_factory = sqlite3.Row
+            row = conn.execute("SELECT * FROM company_records WHERE domain = ?", (domain,)).fetchone()
+        body = json.dumps({**out, "record": {**out["fields"], "register_info": register_info(row)}}, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_POST(self) -> None:
         if not self._check_auth():
             return
         if urlparse(self.path).path.rstrip("/") == "/api/contact-log":
             self._post_contact_log()  # the funnel's call / mail log: Phase 2 logins too
+            return
+        if urlparse(self.path).path.rstrip("/") == "/api/owner-lookup":
+            self._post_owner_lookup()  # the button next to a corporate owner: Phase 2 logins too
             return
         if self._phase2_forbid("this action"):  # every other POST is a Phase 1 tool
             return
@@ -1964,8 +2073,17 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 if not isinstance(edits, dict):
                     edits = {}
                 stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+                # undo sends the marks as they were: a value put back to what the register or the imprint wrote
+                # is not "typed", else no later run could correct it
+                before = payload.get("restore_field_edits")
                 for f in facts:
-                    edits[f] = {"by": actor, "at": stamp}
+                    if isinstance(before, dict) and "restore_field_edits" in payload:
+                        mark = before.get(f)
+                        edits.pop(f, None)
+                        if isinstance(mark, dict):
+                            edits[f] = {"by": str(mark.get("by") or actor)[:40], "at": str(mark.get("at") or stamp)[:25]}
+                    else:
+                        edits[f] = {"by": actor, "at": stamp}
                 updates["field_edits"] = json.dumps(edits, ensure_ascii=False)
             return None
 
@@ -2046,7 +2164,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                             " manual_note, red_flags, outreach_status, followup1_at, followup2_at, next_step,"
                             " next_step_at, contact_research_at, contact_research_by, target_owner, ebitda_band,"
                             " ma_count, revenue_tsd_eur, revenue_year, gesellschafter_name, gesellschafter_share_pct,"
-                            " gesellschafter_age, gf_name, gf_phone, gf_email, street, plz_ort, field_edits"
+                            " gesellschafter_age, full_name, gf_name, gf_phone, gf_email, street, plz_ort, field_edits"
                             " FROM company_records WHERE domain = ?",
                             (domain,),
                         ).fetchone()

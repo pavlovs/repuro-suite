@@ -79,6 +79,7 @@ class OpenRegisterClient:
         self.hits: Counter[str] = Counter()
         self.paid: Counter[str] = Counter()
         self.would_spend: Counter[str] = Counter()
+        self._known: Optional[dict] = None
         self.cache_path.parent.mkdir(parents=True, exist_ok=True)
         self._con = sqlite3.connect(self.cache_path, timeout=10)
         self._con.execute("PRAGMA journal_mode=DELETE")
@@ -89,6 +90,10 @@ class OpenRegisterClient:
             "CREATE TABLE IF NOT EXISTS credits (ts REAL, endpoint TEXT, cost INTEGER)"
         )
         self._con.commit()
+
+    def spent_today(self) -> int:
+        midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
+        return int(self._con.execute("SELECT COALESCE(SUM(cost), 0) FROM credits WHERE ts >= ?", (midnight,)).fetchone()[0])
 
     # -- core -------------------------------------------------------------------------------
     def peek(self, key: str) -> Optional[dict]:
@@ -126,6 +131,10 @@ class OpenRegisterClient:
             return None
         if resp.status_code == 402:
             raise OutOfCredits(resp.text[:200])
+        if resp.status_code == 404:  # the register has nothing here (no owner list of an AG): an answer, kept
+            self._con.execute("INSERT OR REPLACE INTO cache VALUES (?,?,?)", (key, json.dumps({"not_found": True}), time.time()))
+            self._con.commit()
+            return {"not_found": True}
         if resp.status_code != 200:
             logger.warning(
                 "OpenRegister %s HTTP %d for %s", endpoint, resp.status_code, key
@@ -138,6 +147,10 @@ class OpenRegisterClient:
         )
         self._con.execute("INSERT INTO credits VALUES (?,?,?)", (now, endpoint, cost))
         self._con.commit()
+        if endpoint == "autocomplete" and self._known is not None:
+            for r in data.get("results") or []:
+                if r.get("company_id"):
+                    self._known.setdefault(r["company_id"], r)
         self.spent += cost
         self.paid[endpoint] += 1
         time.sleep(self.delay_s)
@@ -152,7 +165,18 @@ class OpenRegisterClient:
                 "Accept": "application/json",
             },
             timeout=20,
+            follow_redirects=True,  # a company that moved to another court answers 301 with its new id
         )
+
+    def known_company(self, cid: str) -> Optional[dict]:
+        """The firm as any paid answer described it (name, address, number, legal form), free."""
+        if self._known is None:
+            self._known = {}
+            for (v,) in self._con.execute("SELECT v FROM cache WHERE k LIKE 'ac:%'"):
+                for r in (json.loads(v) or {}).get("results") or []:
+                    if r.get("company_id"):
+                        self._known.setdefault(r["company_id"], r)
+        return self._known.get(cid)
 
     # -- endpoints ----------------------------------------------------------------------------
     def autocomplete(self, query: str) -> Optional[dict]:

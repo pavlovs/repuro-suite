@@ -636,13 +636,17 @@ def write_contact(conn: sqlite3.Connection, domain: str, res: dict) -> list[str]
     if cur["owner_phone"] not in (None, "") and cur["owner_phone"] != res.get("phone"):
         new["owner_phone_kind"] = None  # a number a person entered keeps no kind of the job's other number
     changed = []
+    # a direct line replaces the firm's main line (register, imprint), never a number a person entered
+    better = res.get("phone") and res.get("phone_kind") == "direct" and cur["owner_phone_kind"] == "switchboard"
+    if better:
+        new["owner_phone_kind"] = "direct"
     for col, val in new.items():
-        if val in (None, "") or cur[col] not in (None, ""):
+        if val in (None, "") or (cur[col] not in (None, "") and not (better and col in ("owner_phone", "owner_phone_kind"))):
             continue
         conn.execute(
             f"UPDATE company_records SET {col} = ? WHERE domain = ?", (val, domain)
         )
-        pipeline_db.log_activity(conn, domain, ACTOR, col, None, str(val))
+        pipeline_db.log_activity(conn, domain, ACTOR, col, cur[col], str(val))
         changed.append(col)
     conn.execute(
         "UPDATE company_records SET contact_checked_at = ? WHERE domain = ?",

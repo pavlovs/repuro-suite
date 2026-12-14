@@ -460,11 +460,11 @@ def test_owners_first_then_financials_pass_and_domain_scope(tmp_path, no_http):
     assert r["revenue_tsd_eur"] == 12500.0 and "financials_pending" not in json.loads(r["register_json"])
 
 
-def test_imprint_guess_is_not_written_as_owner(tmp_path, no_http, monkeypatch):
+def test_not_found_writes_no_owner_and_says_what_was_searched(tmp_path, no_http, monkeypatch):
     p = _db(tmp_path)
     _add(p, "imp.de", full_name="Imprint Only GmbH")
     cache = _cache(tmp_path, {"ac:Imprint Only GmbH": {"results": []}, "ac:Imprint Only": {"results": []}})
     monkeypatch.setattr("src.pipeline.enrich.fetch_impressum_text", lambda d: "Inhaber: Karl Imprint")
     rj.run(p, dry_run=False, cap=10, cache_path=cache)
     r = sqlite3.connect(p).execute("SELECT gesellschafter_name, register_status, register_json FROM company_records").fetchone()
-    assert r[0] is None and r[1] == "not found" and json.loads(r[2]).get("imprint_person") == "Karl Imprint"
+    assert r[0] is None and r[1] == "not found" and json.loads(r[2])["queries"] == ["Imprint Only GmbH", "Imprint Only"]

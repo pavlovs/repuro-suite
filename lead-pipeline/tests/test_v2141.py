@@ -1231,3 +1231,13 @@ def test_the_server_modules_import_with_the_packages_of_the_server() -> None:
     )
     out = subprocess.run([_sys.executable, "-c", code], cwd=root, capture_output=True, text=True, timeout=120)
     assert out.stdout.strip() == "ok", out.stderr[-600:]
+
+
+def test_a_foreign_company_is_no_family() -> None:
+    """A/S, S.A.S, B.V., Limited, Stiftung and the long form of GmbH showed as Family with the suggestion to call."""
+    firms = ["Demant A/S", "Jiliti S.A.S", "Sequotech SA", "Skills Med Europe B.V.", "Firma All Modul Health IT BV", "Nanos Medical (Shanghai) Limited", "5IVE STIFTUNG",
+             "S.M.I. MEDICAL S.R.L.", "Euronda S.P.A.", "Ccs Life Systems, Llc", "FF Fémfeldolgozó ZRT", "WEBSINGER GESELLSCHAFT M.B.H.",
+             "MMM Münchener Medizin Mechanik Gesellschaft mit beschränkter Haftung"]
+    people = ["Sabine Abel", "Maria Rosa", "Jan Oyen", "Eva Sass", "Klaus Boysen", "Anna Spa\u00dfmann", "Nils Nove", "Lea Sa\u00df", "Erbengemeinschaft nach Manfred M"]
+    js = "console.log(JSON.stringify(" + json.dumps(firms + people) + ".map(function(n) { return p2View({ domain: 'x.de', gesellschafter_name: n }).ownership; })));"
+    assert _node(js) == ["Holding"] * len(firms) + ["Family"] * len(people)

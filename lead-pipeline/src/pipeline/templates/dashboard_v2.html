@@ -2362,7 +2362,8 @@ var P2_SENT_BATCHES = ['BA1','BA2','BA3','BA4','BA5','BA6','BA7','BA8','BA9','BA
 // known consolidators and comparables (context/project-brief.md): a firm they own is part of a group (extract2.py)
 var P2_KNOWN_GROUPS = { 'asker': 'Asker, listed buy-and-build', 'healthcare holding schweiz': 'Healthcare Holding Schweiz', 'palex': 'Palex', 'probo medical': 'Probo Medical' };
 // a company as owner (extract2.py COMPANY): Family only for a named person or an Erbengemeinschaft
-var P2_COMPANY_RE = /\b(gmbh|mbh|holding|ag|kg|ug|se|beteiligung\w*|verwaltung\w*|gruppe|group|ltd|inc|b\.v\.)\b/i;
+// foreign forms too (Demant A/S, Jiliti S.A.S, Wassenburg Medical B.V.): short ones only at the end of the name
+var P2_COMPANY_RE = /\b(gmbh|mbh|holding|ag|kg|ug|se|beteiligung\w*|verwaltung\w*|gruppe|group|ltd|limited|inc|llc|llp|plc|sarl|stiftung|foundation)\b|beschr(?:ä|ae)nkter haftung|\bm\.\s?b\.\s?h\b|(?:\ba\/s|\bs\.?\s?a\.?(?:\s?s\.?)?|\bb\.?\s?v\.?|\bn\.?\s?v\.?|\bs\.?\s?r\.?\s?l\.?|\bs\.?\s?p\.?\s?a\.?|\bab|\boy|\bzrt|\bkft)\s*$/i;
 var P2_LEGAL_WORD = { gmbh: 'GmbH', mbh: 'mbH', ag: 'AG', kg: 'KG', ug: 'UG', se: 'SE', ezh: 'EZH', mr: '', mrs: '', 'co.': 'Co.' };
 var P2_SAL = { MR: 'Herr', HERR: 'Herr', MRS: 'Frau', MS: 'Frau', FRAU: 'Frau' };
 var P2_SECTOR = { INFRA: 'infrastructure', SERV: 'service', DEV: 'devices', POC: 'point of care', LAB: 'lab' };

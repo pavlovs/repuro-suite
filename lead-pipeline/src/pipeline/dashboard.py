@@ -36,7 +36,7 @@ _USE_V1: bool = False
 _LOOKUP_LOCK = threading.Lock()
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.59"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.61"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -442,6 +442,13 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
                 "SELECT * FROM company_records ORDER BY full_name"
             ).fetchall()
         records: list[dict] = []
+        # who last wrote the typed contact fields (Roman 15.12: every phone and mail says where it comes from)
+        prov: dict[str, dict] = {}
+        for dom, fld, actor in conn.execute(
+            "SELECT a.domain, a.field, a.actor FROM activity_log a JOIN (SELECT domain, field, MAX(id) AS mid"
+            " FROM activity_log WHERE field IN ('gf_email', 'gf_phone') GROUP BY domain, field) m ON a.id = m.mid"
+        ):
+            prov.setdefault(dom, {})[fld] = actor
         for row in rows:
             d = dict(row)
             # Convert any non-serialisable types to strings
@@ -452,6 +459,7 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
             # Review-set firms get the first phone number of the full text (Roman 11.12: Actionable needs it)
             if d.get("review_set"):
                 d["register_info"] = register_info(row)
+                d["contact_prov"] = prov.get(d["domain"]) or {}
             if d.get("scraped_text"):
                 if d.get("review_set"):
                     d["site_phone"] = site_phone(d["scraped_text"])
@@ -765,6 +773,11 @@ PHASE2_FIELDS: frozenset[str] = frozenset(
         "owner_email",
         "owner_phone",
         "owner_phone_kind",
+        # Roman 15.12: best route per firm and its detail (contact_job.route_label / route_detail)
+        "contact_route",
+        "contact_route_detail",
+        "contact_prov",
+        "contact_confidence",
         # Enriched panel (Roman 11.12): target owner, EBITDA band, address, region; record id (log rows)
         "target_owner",
         "ebitda_band",

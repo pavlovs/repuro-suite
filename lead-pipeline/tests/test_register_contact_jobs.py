@@ -323,7 +323,7 @@ def test_learn_format_direct_and_phone():
         "j.weiss@muster.de",
         "u",
     )
-    num, url, kind = cj.find_phone(PAGES, "weiss")
+    num, url, kind = cj.find_phone(PAGES, "juergen", "weiss")
     assert kind == "switchboard" and num == "+4922112345-0".replace(
         "-", ""
     )  # fax is never "direct"
@@ -331,7 +331,7 @@ def test_learn_format_direct_and_phone():
     pages["https://muster.de/team"] += (
         "\nJürgen Weiß, Geschäftsführung, Tel. 0221 12345-11"
     )
-    assert cj.find_phone(pages, "weiss")[2] == "direct"
+    assert cj.find_phone(pages, "juergen", "weiss")[2] == "direct"
 
 
 def _fake_fetch(url: str):
@@ -379,10 +379,12 @@ def test_research_catch_all_is_not_verifiable(monkeypatch):
         mx_lookup=lambda d: ["mx"],
         smtp_fn=lambda d, c, m: cj.SmtpVerdict("catch-all"),
     )
-    assert (
-        res["email_source"] == "pattern unverified"
-        and "not verifiable" in res["email_confidence"]
-    )
+    # a catch-all guess is never stored as found (Roman 15.12: "Guess, not tested" / not verifiable)
+    assert "email" not in res and res["guess"] == {
+        "email": "j.weiss@muster.de",
+        "label": "Guess, not verifiable (catch-all)",
+    }
+    assert res["route"] == "Switchboard only"
 
 
 def test_queue_once_and_write_fill_only(tmp_path):

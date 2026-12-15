@@ -4,6 +4,24 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.45 — 2026-12-15
+
+ALLEX dashboard v2.1.61. Roman 14.12: "Checking the website should be just the beginning." Contact workflow rebuilt (`contact_job.py`); v2.1.43 is on dev (stage tabs), v2.1.44 stays free for the call-again branch.
+
+### ALLEX — owner contact research
+- **Whole site, not eight paths**: sitemaps (robots.txt, sitemap.xml, sitemap_index.xml, page-sitemap.xml, wp-sitemap.xml, nested), the home page's links, imprint, contact, team, about and management pages first, then jobs, press, news, downloads, partners and PDFs (price lists, brochures, certificates, read with `pypdf`). At most 45 pages a firm, half a second apart.
+- **Mail links decoded**: `mailto:`, HTML entities, Cloudflare-protected addresses, "(at)", "[at]", "at ... dot".
+- **Second route**: other managing directors and owners (ALLEX and the imprint) are searched too; a firm without a person in ALLEX is searched under the people its imprint names.
+- **Direct dial** (bug: 41 of 48 live "direct" numbers were wrong): a number counts as the person's own line only if it is a valid number of the firm's country, follows the person's full name with a phone cue, has nobody else named in between, sits above the firm's address, and is not the switchboard, a fax, a date, a tax, customs or register id, or a foreign sister firm's number. Two numbers run together are split. A mobile in the firm's contact block is shown as the firm mobile; an assistant with a number is kept.
+- **Mail server check**: why it never found anything: nothing on Fly ran the job (panel requests never became jobs), the batch of 12.12 ran from a PC where port 25 is refused, and Microsoft 365's "unknown recipient" answer was read as a block. All three fixed in code; from Fly the check tells real from invented addresses at 9 of 14 call-list mail servers (4 accept anything, 1 timed out). An address it cannot confirm is never shown as found: "Guess, not tested" or "Guess, not verifiable (catch-all)".
+- **Public profiles**: exact-phrase search for LinkedIn, XING and other public pages behind a provider switch (Brave or Serper), OFF until Roman sets a key. A hit needs the full name and the firm in the snippet; it is labelled "LinkedIn profile, from search snippet, not opened".
+- **Best route per firm** (`contact_route`): Own line and email, Own email, Own line, Firm mobile, Second MD's email, Profile only, Switchboard only, No route found. A "Best route" row on the Enriched and Actionable panels with what backs it; the Mail row shows the job's own address and "Who to reach" the person it found when ALLEX had none.
+- **Every phone and mail says what it is** (Roman 15.12: "we absolutely cannot have mistakes; if unconfirmed we should add that"): Enriched, Actionable and CRM panels tag each number (switchboard / personal line beside the name on the firm's site / entered by Roman or Chris / unconfirmed: imported / unconfirmed: marked direct by the old check) and each address (function inbox / broken, do not use / personal with its source: found on the firm's site, confirmed by the mail server, entered by a person, from the imprint, or unconfirmed: imported). The source of a typed value comes from the change log (`contact_prov`). On the 123 firms set to Call or Mail on 15.12: 22 numbers read "direct" (re-read on their pages: 1 right, 19 wrong, 1 not reachable), now all tagged unconfirmed until the relabel runs; 88 addresses are function inboxes, 1 is broken (nospam), 6 are personal (1 entered by Roman, 5 imported, unconfirmed).
+- **Real data, 15.12** (read-only copy of live): the 48 "direct" numbers re-run: 7 right kept (2 of them two numbers joined, now split), 2 right own lines found instead of a colleague's, 36 wrong dropped, 3 unclear left as switchboard, none wrong. The 45 call-list firms: all 11 own addresses the hand research found on the sites, tbs.de's own line, no wrong direct number; new: Josef Helm's mobile at novomed.at.
+- **Relabel the 48 live rows**: `scripts/relabel_contact_phones.py` lists the change per row (dry run); it writes only on Roman's go, with a backup. It never overwrites a value the register rematch of 14.12 wrote last (20 of the 48: kept, listed to check by hand; 15 of them are wrong on their pages and stay tagged "unconfirmed" in the panel). Dry run on the live copy of 15.12 01:44: 24 rows to change, 3 kept direct, 1 page unreadable.
+- **Wrong website**: a firm flagged "Wrong website" (maerz.de is the fashion firm MAERZ Muenchen KG) is never researched, queued or written.
+- Dry run on any list of firms: `python -m src.pipeline.contact_job --db PATH --dry-run --domains ...` (read-only, no mail server check, no paid search).
+
 ## v2.1.43 — 2026-12-15
 
 ALLEX dashboard v2.1.59.

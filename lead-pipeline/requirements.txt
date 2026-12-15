@@ -22,3 +22,7 @@ fpdf2>=2.7.0
 # Utilities
 tqdm>=4.66.0       # progress bars for batch operations
 tenacity>=8.2.0    # retry logic for API calls
+
+# Contact job (v2.1.45): phone number validation, PDF text on firm sites
+phonenumbers>=8.13.0
+pypdf>=5.0.0

@@ -4,6 +4,20 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.50 — 2026-12-15
+
+ALLEX dashboard v2.1.65: v2.1.49 plus Roman's fixes of 15.12 evening.
+
+### ALLEX — Who to reach and editing on Actionable and CRM
+- **No block-wide link on hover**: the fold wrapper of Approach, Segment and role and Who to reach used the class of the small Fold button, so the whole block turned small, grey and underlined on hover and the edit underline of a field disappeared. The wrapper is now its own class; the button rule is scoped to buttons.
+- **Editable as on Enriched**: owner and share, owner age, staff, revenue (Actionable), phone and mail open an input on click; ownership follows the typed owner (a person = Family, a company = Holding or Group).
+
+### ALLEX — Actionable
+- **Out** next to Dig deeper (key o), with the out reason; Out again or Undo brings the firm back with its Call or Mail.
+- **EBITDA filter** next to Staff on every stage: under 0.5, 0.5 to 1, 1 to 3, 3 to 5, over 5 M€, unknown; the band the Size block shows.
+- **Hover on Revenue and EBITDA** (Actionable and Enriched): the register's filed years (up to 3: staff, revenue, EBITDA, equity, balance sheet), its estimate, or the calculation of an assumed EBITDA ("18 staff × 225 k€ = 4.0 M€ revenue; × 8% margin = 0.32 M€").
+- **Thesis fit** first on the Segment and role line on Enriched, Actionable and CRM (on Enriched it sat at the bottom, on Actionable it was missing).
+
 ## v2.1.49 — 2026-12-15
 
 ALLEX dashboard v2.1.64, deployed 15.12.2026 as Fly v155: v2.1.48 (contact job on Fly; its web search stays off until a search key is set on Fly) plus the screen fixes below. Same day on live: smtonline.de, kroener-medical.de and sani-rd.de set Out as already approached, reason in Notes, backup taken first. Roman 15.12: "look at the priority button ... SHOW THE APPROACH PROOF".

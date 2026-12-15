@@ -4,6 +4,15 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.46 — 2026-12-15 (built, not deployed)
+
+ALLEX dashboard v2.1.61 (no screen change). Roman 15.12: "personal mail: do 1 to 3".
+
+### ALLEX — the contact job runs on Fly
+- **Runner on Fly**: supervisord program `contact-job` (`contact_job.py --serve`): every 10 minutes, panel requests ("Find a direct contact") become jobs and at most 10 queued firms are researched; one runner at a time (lock file next to the DB); mail server checks stay under 30 an hour so the Fly IP stays off block lists.
+- **Queue a whole stage**: `python -m src.pipeline.contact_job --db /data/pipeline.db --queue-stage enrich` queues every Enriched firm with a person and no best route yet (wrong websites and firms without a person are left out).
+- **Address format from a web search**: when the site shows no personal address, one search for "@domain" reads other people's addresses at the firm (a name beside the address decides the format, else its shape: m.weber = f.last); the mail server check then tries that format first. Needs SERPER_API_KEY in the Fly secrets, like the profile search.
+
 ## v2.1.46 — 2026-12-15
 
 ALLEX dashboard v2.1.62. Roman 15.12: "ONE MASTER FILE for duplication / already approached check ... I will not accept one single more mistake of already approached."

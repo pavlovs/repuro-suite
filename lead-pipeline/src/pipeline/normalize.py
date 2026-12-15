@@ -402,8 +402,16 @@ _LEGAL_SUFFIX_RE_ADDR = re.compile(
     r"(?:GmbH|AG|KG|e\.?\s*K\.|mbH|OHG|UG|eG|e\.?\s*V\.)\s*$", re.IGNORECASE
 )
 
+# German town names of more than one word (review 15.12: "09356 St. Egidien" was cut to "St"): a short
+# abbreviation or Bad / Sankt / Hansestadt / Lutherstadt in front, "am Main" / "an der Ruhr" / "bei
+# Muenchen" behind, "(Saale)" after. A full word followed by a dot ("10115 Berlin. Wir ...") stays one word.
+_CITY_WORD = r"[A-ZÄÖÜa-zäöüß\x80-\xff][A-ZÄÖÜa-zäöüß\x80-\xff\-]+"
 _PLZ_CITY_RE = re.compile(
-    r"(?<!\d)(\d{5})(?!\d)\s+([A-ZÄÖÜa-zäöüß\x80-\xff][A-ZÄÖÜa-zäöüß\x80-\xff\-]+)"
+    r"(?<!\d)(\d{5})(?!\d)\s+("
+    r"(?:(?:[A-ZÄÖÜ][a-zäöüß]{0,2}\.\s?)|(?:Bad|Sankt|Hansestadt|Lutherstadt)\s+)?"
+    + _CITY_WORD
+    + r"(?:\s+(?:am|an\s+der|an|ob\s+der|in\s+der|vor\s+der|auf\s+der|bei)\s+[A-ZÄÖÜ][A-ZÄÖÜa-zäöüß\x80-\xff\-]+"
+    + r")?(?:\s?\([A-ZÄÖÜ][a-zäöüß\.]+\))?)"
 )
 
 _LABELED_STREET_RE = re.compile(

@@ -16,6 +16,12 @@ ALLEX dashboard v2.1.64: v2.1.48 (contact job on Fly) plus the screen fixes belo
 - **Header chip** in the label + value form of its neighbours: "Approached Phase 1, blocked", "Approached Linked firm, blocked", "Approached Phase 1, recontact allowed", "Approached Phase 2", "Approach To check"; red only when it blocks.
 - **Phase 2 logins** get the safe lines only (that and when a contact happened), also when there is none.
 
+### ALLEX — record and list (Roman 15.12, before the deploy)
+- **Segment and role on every stage**: Enriched, Actionable and CRM carry the Long list editor (category, segment, role, role 2, customer), folded to one line ("MIT · SER + DST · Hospital, Practice") with Change / Fold; a change saves through the same rules as on the Long list.
+- **Owner age** on Actionable and CRM (editable, as on Enriched).
+- **EBITDA assumed**: "About 0.14 M€, assumed"; the basis (staff × 225 k€ × 8% margin) is the hover.
+- **Filters**: Staff in brackets (up to 5, 6 to 19, 20 to 50, 51 to 100, 101 to 200, over 200, unknown) replaces the size filter (Platform 20 to 150 was too wide); Call or mail on Enriched, Actionable and CRM. The Size chip on the record is unchanged.
+
 ### ALLEX — town names
 - German towns of more than one word are no longer cut: "09356 St. Egidien" (was "St"), "Bad Homburg", "Frankfurt am Main", "Mülheim an der Ruhr", "Halle (Saale)". On the live copy 25 of 3,145 impressum texts parse differently, 24 now right.
 

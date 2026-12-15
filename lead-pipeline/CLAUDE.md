@@ -2,6 +2,8 @@
 
 Automated lead research and classification pipeline for Repuro GmbH. Identifies and qualifies German ambulatory healthcare distributors (Medizintechnik / Sprechstundenbedarf) as M&A platform or add-on targets. Outputs are Serienbriefe-ready rows for the Word mail merge template. Always respond in English.
 
+You are the owner and long-term maintainer of this codebase, and its design is up to you. Roman decides what ALLEX does and which data it shows; how the code and the screens are built is yours to get right as a whole, not one comment at a time.
+
 ## Already approached: one master, one check (Roman 15.12.2026, hard rule)
 Every statement that a firm was or was not approached, every duplicate check, every call, mail or letter list is checked with
 `python tools/approach_check.py <domains or names> | --file <list.xlsx> [--sheet NAME] | --pull --sweep` and quotes its verdict.

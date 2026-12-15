@@ -4,7 +4,7 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
-## v2.1.45 — 2026-12-15 (built, not deployed)
+## v2.1.45 — 2026-12-15
 
 ALLEX dashboard v2.1.61. Roman 14.12: "Checking the website should be just the beginning." Contact workflow rebuilt (`contact_job.py`); v2.1.43 is on dev (stage tabs), v2.1.44 stays free for the call-again branch.
 

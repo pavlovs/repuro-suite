@@ -15,7 +15,17 @@ Never from one field, one sheet, a batch tag or memory.
   `/data/approach_master.csv` and `.meta.json` with `fly ssh console` first (prod write: Roman's go), then put both.
 - Sources: Sent_BA1-7 / Sent_BA8 (longlist v3), Flo's tracker v6 Serienbriefe (dates, CRM status, March and September 2026 mails,
   register number), BA9/BA10 mail list, mailbox scan, HubSpot, vMaster Targets, ALLEX live fields and contact log, dealroom deals,
-  `data/approach_manual.csv` (Roman's recontact marks, aliases, sister links). Not covered: Flo's own mailbox, unlogged calls.
+  `data/approach_manual.csv` (Roman's recontact marks, aliases, sister links), and the broker lists (below). Not covered: Flo's
+  own mailbox, unlogged calls, platform messages nobody logged.
+- Broker listings (Roman 15.12.2026, after Flo's Med-Tec enquiry via Sparrings & Partner was missed and the firm re-approached):
+  sale listings on DUB, nexxt-change, Calandi, biz-trade, itukv, Everto, DealCircle, Sparrings & Partner ... are anonymous, so the
+  firm-keyed master never saw them. The build reads Flo's lists (`3_Deals/2_Target approach/260824_Broker_Deals_Uebersicht_FC.xlsx`,
+  `3_Deals/1_Sourcing/_Archive/250310_Repuro_Target database_v1.xlsx` sheet Broker) plus `data/approach_broker_manual.csv`
+  (every broker thread from mail, documents and calls, with the firm when identified) and writes `data/approach_broker.csv`.
+  Check a listing BEFORE any enquiry: `python tools/approach_check.py "<listing URL>" "Projekt <name>" "<listing title>" "<platform no.>"`.
+  An enquiry, a teaser from a broker or a listing on a Repuro broker list = APPROACHED (Roman 15.12.2026: on the list = approached,
+  also without a logged contact); a title-words match only = CHECK.
+  Every new broker enquiry or teaser goes into `approach_broker_manual.csv` the same day, then rebuild.
 - Match on domain, company name, register number, address and owners: the same firm under a new domain (zimeda.de = zimeda.eu)
   and sister firms at the same address or with the same owning company are caught.
 - Verdicts: APPROACHED (proof), RELATED (linked firm approached), CHECK (tag without proof, same owner person, other TLD),

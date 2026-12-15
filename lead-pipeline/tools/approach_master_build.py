@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
 import re
 import shutil
@@ -44,9 +45,12 @@ LP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(LP))
 
 from src.pipeline.approach import (  # noqa: E402
+    BROKER_COLUMNS,
+    BROKER_NAME,
     GENERIC_MAIL_DOMAINS,
     MAIL_ALIAS,
     MASTER_COLUMNS,
+    BrokerListing,
     TAG_ONLY_BATCHES,
     Evidence,
     Firm,
@@ -86,6 +90,19 @@ SRC = {
     "manual": LP_DATA / "approach_manual.csv",
     "deals_md": REPURO / "deals.md",
     "deal_folders": KAMU / "3_Deals" / "3_Targets",
+    # broker lists (Roman 15.12.2026: the Med-Tec miss). Flo's 2026 list of platform listings,
+    # his 2025 Broker sheet (enquiries on nexxt, DUB, Calandi, Amber) and the manual file for
+    # broker threads and identified firms
+    "broker_2026": KAMU
+    / "3_Deals"
+    / "2_Target approach"
+    / "260824_Broker_Deals_Uebersicht_FC.xlsx",
+    "broker_2025": KAMU
+    / "3_Deals"
+    / "1_Sourcing"
+    / "_Archive"
+    / "250310_Repuro_Target database_v1.xlsx",
+    "broker_manual": LP_DATA / "approach_broker_manual.csv",
     "graph_secret": Path(r"C:\Users\RomanDobriakov\.secrets\email-proxy.json"),
 }
 MAILBOXES = ("roman.dobriakov@repuro.de", "roman@kamukapital.de")
@@ -109,6 +126,7 @@ class Builder:
         self.counts: Counter = Counter()
         self.notes: list = []
         self.sources_read: dict = {}
+        self.broker_rows: list = []  # BrokerListing, written to approach_broker.csv
 
     # -- firm merge -------------------------------------------------------
     def firm(self, domain: str = "", name: str = "") -> Firm:
@@ -560,7 +578,12 @@ class Builder:
         """Firms with a deal folder (3_Deals/3_Targets) or a deals.md row: a deal needs a contact."""
         root = SRC["deal_folders"]
         if root.exists():
-            self.sources_read["deal_folders"] = {"path": str(root), "modified": datetime.fromtimestamp(root.stat().st_mtime).isoformat(timespec="minutes")}
+            self.sources_read["deal_folders"] = {
+                "path": str(root),
+                "modified": datetime.fromtimestamp(root.stat().st_mtime).isoformat(
+                    timespec="minutes"
+                ),
+            }
             for d in sorted(root.iterdir()):
                 if not d.is_dir() or d.name.startswith(("0_", "_")):
                     continue
@@ -570,14 +593,26 @@ class Builder:
                 firm = re.sub(r"\(.*?\)", " ", label).replace("_", " ").strip()
                 firm = re.sub(r"^(Projekt|Project)\s+", "", firm, flags=re.I).strip()
                 if firm:
-                    self.add("deal folders", Evidence(date, "deal", f"deal folder opened ({firm})", "3_Targets"), "", firm)
+                    self.add(
+                        "deal folders",
+                        Evidence(
+                            date, "deal", f"deal folder opened ({firm})", "3_Targets"
+                        ),
+                        "",
+                        firm,
+                    )
         else:
             self.notes.append(f"MISSING source deal folders: {root}")
         p = SRC["deals_md"]
         if not p.exists():
             self.notes.append(f"MISSING source deals.md: {p}")
             return
-        self.sources_read["deals_md"] = {"path": str(p), "modified": datetime.fromtimestamp(p.stat().st_mtime).isoformat(timespec="minutes")}
+        self.sources_read["deals_md"] = {
+            "path": str(p),
+            "modified": datetime.fromtimestamp(p.stat().st_mtime).isoformat(
+                timespec="minutes"
+            ),
+        }
         col = None
         for ln in p.read_text(encoding="utf-8").splitlines():
             if not ln.startswith("|"):
@@ -590,30 +625,52 @@ class Builder:
                 continue
             if col < 0 or col >= len(cells) or set(cells[col]) <= set("-: "):
                 continue
-            firm = re.sub(r"\(.*?\)|\*", " ", cells[col]).split("/")[0].split("+")[0].strip()
+            firm = (
+                re.sub(r"\(.*?\)|\*", " ", cells[col])
+                .split("/")[0]
+                .split("+")[0]
+                .strip()
+            )
             if firm:
-                self.add("deals.md", Evidence("", "deal", f"deals.md row ({firm})", "deals.md"), "", firm)
+                self.add(
+                    "deals.md",
+                    Evidence("", "deal", f"deals.md row ({firm})", "deals.md"),
+                    "",
+                    firm,
+                )
 
     def mailboxes(self, known: set, cache: Path):
         """Every mail in Roman's two mailboxes since 2025 (Microsoft Graph, read only): per external
         domain the mails sent to it (by Roman or Flo with Roman in copy) and received from it. Only
         domains of firms in ALLEX or in this master are kept. Sent = proof; received only = check."""
         msgs = None
-        if cache and cache.exists() and (datetime.now().timestamp() - cache.stat().st_mtime) < 6 * 3600:
+        if (
+            cache
+            and cache.exists()
+            and (datetime.now().timestamp() - cache.stat().st_mtime) < 6 * 3600
+        ):
             msgs = json.loads(cache.read_text(encoding="utf-8"))
         if msgs is None:
             sec = SRC["graph_secret"]
             if not sec.exists():
-                self.notes.append(f"MISSING Graph credentials {sec}: mailboxes not read live (the 08.12 scan stands in)")
+                self.notes.append(
+                    f"MISSING Graph credentials {sec}: mailboxes not read live (the 08.12 scan stands in)"
+                )
                 return
             try:
                 msgs = _graph_export(sec)
             except Exception as exc:  # network or auth: say so, never pass silently
-                self.notes.append(f"Graph mailbox export FAILED ({exc}): mailboxes not read live (the 08.12 scan stands in)")
+                self.notes.append(
+                    f"Graph mailbox export FAILED ({exc}): mailboxes not read live (the 08.12 scan stands in)"
+                )
                 return
             if cache:
                 cache.write_text(json.dumps(msgs), encoding="utf-8")
-        self.sources_read["mailboxes_live"] = {"path": ", ".join(MAILBOXES), "modified": datetime.now().isoformat(timespec="minutes"), "messages": len(msgs)}
+        self.sources_read["mailboxes_live"] = {
+            "path": ", ".join(MAILBOXES),
+            "modified": datetime.now().isoformat(timespec="minutes"),
+            "messages": len(msgs),
+        }
         per = defaultdict(lambda: {"out": 0, "in": 0, "first": "", "last": ""})
         for m in msgs:
             date = (m.get("d") or "")[:10]
@@ -633,10 +690,163 @@ class Builder:
                 x["last"] = max(x["last"], date)
         for d, x in per.items():
             if x["out"]:
-                ev = Evidence(x["first"], "mail", f"{x['out']} mails sent to the firm, {x['in']} received, {x['first']} to {x['last']}", "mailboxes live")
+                ev = Evidence(
+                    x["first"],
+                    "mail",
+                    f"{x['out']} mails sent to the firm, {x['in']} received, {x['first']} to {x['last']}",
+                    "mailboxes live",
+                )
             else:
-                ev = Evidence(x["first"], "tag", f"{x['in']} mails received from the firm, none sent ({x['first']} to {x['last']})", "mailboxes live", proof=False)
+                ev = Evidence(
+                    x["first"],
+                    "tag",
+                    f"{x['in']} mails received from the firm, none sent ({x['first']} to {x['last']})",
+                    "mailboxes live",
+                    proof=False,
+                )
             self.add("mailboxes live", ev, d)
+
+    # -- broker listings ------------------------------------------------------
+    def _broker_add(self, b: BrokerListing) -> None:
+        self.broker_rows.append(b)
+        self.counts[f"broker {b.source.split(':')[0]}: {b.contact} rows"] += 1
+        if b.domain or b.firm_name:
+            self.add(
+                "broker",
+                Evidence(
+                    b.date,
+                    "broker" if b.approached else "listed",
+                    b.detail(),
+                    # the master joins evidence with ' | ' and ends each with [source]
+                    "broker list:" + re.sub(r"[\[\]|]", "/", b.source),
+                    proof=b.approached,
+                ),
+                b.domain,
+                b.firm_name,
+            )
+
+    def broker_sheet(self, wb, key: str, sheet: str, by: str, listed: str) -> None:
+        """A broker list sheet, columns found by header: platform, listing number, title, link,
+        and (2025 sheet) the contact columns Kontakt, Status, Next step, Comment."""
+        if sheet not in wb.sheetnames:
+            self.notes.append(f"{key}: sheet {sheet!r} missing")
+            return
+        rows = list(wb[sheet].iter_rows(values_only=True))
+        hi = next(
+            (
+                i
+                for i, r in enumerate(rows[:10])
+                if any(
+                    isinstance(v, str)
+                    and re.match(r"^(platt|plat)form", v.strip(), re.I)
+                    for v in r
+                )
+            ),
+            None,
+        )
+        if hi is None:
+            self.notes.append(f"{key}: no header row with Platform in {sheet!r}")
+            return
+        head = [str(v or "").strip().strip('"').lower() for v in rows[hi]]
+
+        def col(*names):
+            for n in names:
+                for i, h in enumerate(head):
+                    if h == n or h.startswith(n):
+                        return i
+            return None
+
+        c = {
+            "platform": col("plattform", "platform"),
+            "ref": col("chiffre", "id"),
+            "title": col("projekt / titel", "projekt", "titel", "core service"),
+            "name": col("name"),
+            "region": col("region"),
+            "link": col("link"),
+            "date": col("date"),  # our entry date; Veröffentlicht is the platform's
+            "kontakt": col("kontakt"),
+            "status": col("status"),
+            "next": col("next step"),
+            "comment": col("comment"),
+            "person": col("ansprechpartner"),
+        }
+
+        def v(r, k):
+            i = c[k]
+            return "" if i is None or i >= len(r) or r[i] is None else str(r[i]).strip()
+
+        for r in rows[hi + 1 :]:
+            title = v(r, "title")
+            link = v(r, "link")
+            if not (title or link):
+                continue
+            # Status is our contact status only on a sheet with a Kontakt column (2025); on the
+            # 2026 list it is the platform's listing status ("Aktiv, verifiziert")
+            ck = (
+                ("kontakt", "status", "next", "comment")
+                if c["kontakt"] is not None
+                else ("next", "comment")
+            )
+            contact_txt = " ".join(v(r, k) for k in ck)
+            enquired = bool(
+                re.search(
+                    r"\bsent\b|abgeschickt|called|abgesagt|absage|reply|e-?mail|dealcircle|nda|teaser|exposé|expose",
+                    contact_txt,
+                    re.I,
+                )
+            )
+            plat = v(r, "platform")
+            self._broker_add(
+                BrokerListing(
+                    platform=plat,
+                    broker=v(r, "person"),
+                    project="",
+                    listing_ref=v(r, "ref") or v(r, "name"),
+                    url=link if "." in link else "",
+                    title=title,
+                    region=v(r, "region"),
+                    contact="enquired" if enquired else "listed",
+                    date=norm_date(v(r, "date")) or listed,
+                    by=by,
+                    status=" / ".join(
+                        x
+                        for x in (
+                            v(r, "kontakt"),
+                            v(r, "status"),
+                            v(r, "next"),
+                            v(r, "comment"),
+                        )
+                        if x
+                    )[:200],
+                    source=f"{key}:{SRC[key].name}",
+                )
+            )
+
+    def broker_manual(self) -> None:
+        p = SRC["broker_manual"]
+        if not p.exists():
+            self.notes.append(f"MISSING source broker_manual: {p}")
+            return
+        self.sources_read["broker_manual"] = {
+            "path": str(p),
+            "modified": datetime.fromtimestamp(p.stat().st_mtime).isoformat(
+                timespec="minutes"
+            ),
+        }
+        with open(p, encoding="utf-8-sig", newline="") as fh:
+            for r in csv.DictReader(fh):
+                b = BrokerListing(
+                    **{k: (r.get(k) or "").strip() for k in BROKER_COLUMNS}
+                )
+                if b.contact not in ("enquired", "listed"):
+                    self.notes.append(
+                        f"broker_manual: contact {b.contact!r} for {b.title or b.project} (enquired or listed)"
+                    )
+                    continue
+                b.source = b.source or "manual"
+                if not b.source.startswith("broker_manual"):
+                    b.source = f"broker_manual:{b.source}"
+                self._broker_add(b)
 
     def manual(self):
         p = SRC["manual"]
@@ -713,9 +923,19 @@ def _graph_export(secret: Path) -> list:
     cfg = json.loads(secret.read_text(encoding="utf-8"))
     tenant = cfg.get("tenant_id") or cfg.get("tenant")
     data = urllib.parse.urlencode(
-        {"client_id": cfg["client_id"], "client_secret": cfg["client_secret"], "grant_type": "client_credentials", "scope": "https://graph.microsoft.com/.default"}
+        {
+            "client_id": cfg["client_id"],
+            "client_secret": cfg["client_secret"],
+            "grant_type": "client_credentials",
+            "scope": "https://graph.microsoft.com/.default",
+        }
     ).encode()
-    with urllib.request.urlopen(urllib.request.Request(f"https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token", data=data), timeout=30) as r:
+    with urllib.request.urlopen(
+        urllib.request.Request(
+            f"https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token", data=data
+        ),
+        timeout=30,
+    ) as r:
         token = json.load(r)["access_token"]
     out = []
     for mb in MAILBOXES:
@@ -727,22 +947,37 @@ def _graph_export(secret: Path) -> list:
         while url:
             for attempt in range(6):
                 try:
-                    with urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": "Bearer " + token}), timeout=120) as r:
+                    with urllib.request.urlopen(
+                        urllib.request.Request(
+                            url, headers={"Authorization": "Bearer " + token}
+                        ),
+                        timeout=120,
+                    ) as r:
                         page = json.load(r)
                     break
                 except urllib.error.HTTPError as e:
                     if e.code in (429, 503, 504) and attempt < 5:
-                        time.sleep(float(e.headers.get("Retry-After") or 5) + attempt * 2)
+                        time.sleep(
+                            float(e.headers.get("Retry-After") or 5) + attempt * 2
+                        )
                         continue
                     raise
             for m in page.get("value", []):
-                f = ((m.get("from") or {}).get("emailAddress") or {}).get("address") or ""
+                f = ((m.get("from") or {}).get("emailAddress") or {}).get(
+                    "address"
+                ) or ""
                 t = [
                     (x.get("emailAddress") or {}).get("address") or ""
                     for k in ("toRecipients", "ccRecipients")
                     for x in (m.get(k) or [])
                 ]
-                out.append({"f": f.lower(), "t": [a.lower() for a in t if a], "d": m.get("receivedDateTime") or ""})
+                out.append(
+                    {
+                        "f": f.lower(),
+                        "t": [a.lower() for a in t if a],
+                        "d": m.get("receivedDateTime") or "",
+                    }
+                )
             url = page.get("@odata.nextLink")
     return out
 
@@ -782,8 +1017,15 @@ def main(argv=None) -> int:
         type=Path,
         help="copy of the live ALLEX pipeline.db (pull it from Fly first)",
     )
-    ap.add_argument("--no-mail", action="store_true", help="skip the live mailbox export (Graph)")
-    ap.add_argument("--mail-cache", type=Path, default=Path(tempfile.gettempdir()) / "approach_master_mail_cache.json", help="Graph export cache, reused for 6 hours")
+    ap.add_argument(
+        "--no-mail", action="store_true", help="skip the live mailbox export (Graph)"
+    )
+    ap.add_argument(
+        "--mail-cache",
+        type=Path,
+        default=Path(tempfile.gettempdir()) / "approach_master_mail_cache.json",
+        help="Graph export cache, reused for 6 hours",
+    )
     ap.add_argument(
         "--out",
         type=Path,
@@ -806,6 +1048,17 @@ def main(argv=None) -> int:
                     step(wb)
                 finally:
                     wb.close()  # read-only workbooks hold the file open until closed
+        for key, sheet, by, listed in (
+            ("broker_2026", "Broker Deals", "Flo", "2026-08-24"),
+            ("broker_2025", "Broker", "Flo", "2025-03-10"),
+        ):
+            wb = b.read_xlsx(key, tmp)
+            if wb:
+                try:
+                    b.broker_sheet(wb, key, sheet, by, listed)
+                finally:
+                    wb.close()
+        b.broker_manual()
         b.mails()
         b.hubspot()
         b.allex(a.db)
@@ -816,7 +1069,10 @@ def main(argv=None) -> int:
         known = {d for f in b.firms.values() for d in f.domains}
         if a.db and Path(a.db).exists():
             _c = sqlite3.connect(f"file:{a.db}?mode=ro", uri=True)
-            known |= {reg_domain(r[0]) for r in _c.execute("SELECT domain FROM company_records")}
+            known |= {
+                reg_domain(r[0])
+                for r in _c.execute("SELECT domain FROM company_records")
+            }
             _c.close()
         if not a.no_mail:
             b.mailboxes(known, a.mail_cache)
@@ -861,7 +1117,8 @@ def main(argv=None) -> int:
         "counts": dict(sorted(b.counts.items())),
         "notes": b.notes,
         "not_covered": [
-            "Flo's own mailbox (not reachable with the mail tool); his outreach is covered where Roman was in cc or the tracker logged it",
+            "Flo's own mailbox (not reachable with the mail tool); his outreach is covered where Roman was in cc, the tracker or a broker list logged it",
+            "broker listings not on a broker list and not in approach_broker_manual.csv (add every broker thread there)",
             (
                 f"mails after this build ({datetime.now():%d.%m.%Y %H:%M}); Roman's two mailboxes were read live"
                 if "mailboxes_live" in b.sources_read
@@ -875,14 +1132,54 @@ def main(argv=None) -> int:
     if a.db and Path(a.db).exists():
         _c = sqlite3.connect(f"file:{a.db}?mode=ro", uri=True)
         _c.row_factory = sqlite3.Row
-        _cols = ("domain", "full_name", "impressum_name", "plz_ort", "street", "hrb_number", "openregister_address",
-                 "all_gesellschafter", "parent_owners", "gesellschafter_name", "owner_name", "review_decision", "act_decision")
+        _cols = (
+            "domain",
+            "full_name",
+            "impressum_name",
+            "plz_ort",
+            "street",
+            "hrb_number",
+            "openregister_address",
+            "all_gesellschafter",
+            "parent_owners",
+            "gesellschafter_name",
+            "owner_name",
+            "review_decision",
+            "act_decision",
+        )
         _have = {r[1] for r in _c.execute("PRAGMA table_info(company_records)")}
         _sel = ", ".join(c for c in _cols if c in _have)
-        _keys = {r["domain"]: {k: r[k] for k in r.keys() if r[k] is not None} for r in _c.execute(f"SELECT {_sel} FROM company_records")}
+        _keys = {
+            r["domain"]: {k: r[k] for k in r.keys() if r[k] is not None}
+            for r in _c.execute(f"SELECT {_sel} FROM company_records")
+        }
         _c.close()
-        _write_atomic(a.out / "approach_allex_keys.json", json.dumps({"built_at": datetime.now().isoformat(timespec="minutes"), "records": _keys}, ensure_ascii=False))
-    _write_atomic(a.out / "approach_master.meta.json", json.dumps(meta, indent=1, ensure_ascii=False))
+        _write_atomic(
+            a.out / "approach_allex_keys.json",
+            json.dumps(
+                {
+                    "built_at": datetime.now().isoformat(timespec="minutes"),
+                    "records": _keys,
+                },
+                ensure_ascii=False,
+            ),
+        )
+    # every broker listing (anonymous ones too): approach_check matches URL, number, project, title
+    bbuf = io.StringIO()
+    bw = csv.DictWriter(bbuf, fieldnames=BROKER_COLUMNS, lineterminator="\n")
+    bw.writeheader()
+    for bl in sorted(
+        b.broker_rows,
+        key=lambda x: (not x.enquired, x.date or "0", x.platform),
+    ):
+        bw.writerow({k: getattr(bl, k) for k in BROKER_COLUMNS})
+    _write_atomic(a.out / BROKER_NAME, "﻿" + bbuf.getvalue())
+    meta["broker_listings"] = len(b.broker_rows)
+    meta["broker_enquired"] = sum(1 for x in b.broker_rows if x.enquired)
+    _write_atomic(
+        a.out / "approach_master.meta.json",
+        json.dumps(meta, indent=1, ensure_ascii=False),
+    )
 
     # report: tag-only firms and firms with one source only
     lines = [

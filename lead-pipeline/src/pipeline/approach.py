@@ -319,10 +319,14 @@ def norm_date(v) -> str:
 # ---------------------------------------------------------------------------
 
 
+# evidence kinds that are no proof of a contact: a batch tag, a listing on a broker list
+NON_PROOF_KINDS = frozenset({"tag", "listed"})
+
+
 @dataclass(frozen=True)
 class Evidence:
     date: str  # ISO date, 'YYYY-MM' or ''
-    kind: str  # letter, mail, crm, status, stage, deal, contact, link, tag
+    kind: str  # letter, mail, crm, status, stage, deal, contact, link, broker, tag, listed
     detail: str
     source: str
     proof: bool = True
@@ -339,6 +343,8 @@ class Evidence:
             return f"{d}{self.kind}"
         if self.kind == "tag":
             return "batch tag, no proof"
+        if self.kind == "listed":
+            return "on a broker list, no contact logged"
         return f"{d}contact recorded"
 
     @property
@@ -356,7 +362,7 @@ def parse_evidence(text: str) -> Optional[Evidence]:
     if not m:
         return None
     date, kind, detail, source = m.groups()
-    return Evidence(date or "", kind, detail, source, kind != "tag")
+    return Evidence(date or "", kind, detail, source, kind not in NON_PROOF_KINDS)
 
 
 @dataclass
@@ -571,7 +577,11 @@ class Registry:
                     add([f], "owner company", "related" if confirmed(f, e) else "check")
                 # a sister firm under the same owning company was approached (review 15.12)
                 for f in self.by_owner.get(e) or ():
-                    add([f], "same owning company", "related" if confirmed(f, e) else "check")
+                    add(
+                        [f],
+                        "same owning company",
+                        "related" if confirmed(f, e) else "check",
+                    )
         for n in keys["names"]:
             if name_is_distinctive(n):
                 # this firm owns an approached firm
@@ -878,3 +888,219 @@ def load_master(path: Optional[Path] = None) -> Optional[Registry]:
     reg = Registry(firms, meta)
     _CACHE[str(p)] = (mt, reg)
     return reg
+
+
+# ---------------------------------------------------------------------------
+# Broker listings (Roman 15.12.2026, after the Med-Tec miss)
+# ---------------------------------------------------------------------------
+# A listing on DUB, nexxt-change, Calandi, biz-trade, itukv, Sparrings & Partner ... is anonymous:
+# no domain, often no name. Repuro enquired about many of them (Flo 2025 and 2026, Roman 15.12),
+# so a listing is matched by its own keys: platform listing number, listing URL, project name
+# ("Projekt Med-Tec") and title. A listing whose firm is known also puts its record on that firm
+# in the master. approach_broker.csv is written by approach_master_build.py from every broker list
+# plus data/approach_broker_manual.csv (broker threads, identified firms).
+
+BROKER_NAME = "approach_broker.csv"
+BROKER_COLUMNS = (
+    "platform",
+    "broker",
+    "project",
+    "listing_ref",
+    "url",
+    "title",
+    "region",
+    "contact",  # enquired (proof: a message, NDA, teaser, call) | listed (on a Repuro broker list)
+    "date",
+    "by",
+    "status",
+    "firm_name",
+    "domain",
+    "source",
+)
+# words every second listing title carries: a title match needs other shared words
+_TITLE_STOP = frozenset(
+    """
+    medizintechnik medizintechnische medizintechnischer medizinische medizinischer medizinischen
+    medizin unternehmen unternehmens gmbh handel handels handelsunternehmen service services
+    dienstleister dienstleistung vertrieb sanitaetshaus sanitaetsfachhandel fachhandel fachhandels
+    etabliertes etablierter etablierte erfolgreiches erfolgreicher langjaehrig profitables
+    profitabler spezialisierter spezialisiertes innovatives mit fuer und der die das von im in
+    zur zum des bereich region deutschland nachfolge verkauf projekt sucht systeme system
+    gesundheitswesen schwerpunkt standorten standort zwei drei bester lage eigener eigene
+    medical care health healthcare technik technology group holding solutions
+    """.split()
+)
+
+
+@dataclass
+class BrokerListing:
+    platform: str = ""
+    broker: str = ""
+    project: str = ""
+    listing_ref: str = ""
+    url: str = ""
+    title: str = ""
+    region: str = ""
+    contact: str = ""
+    date: str = ""
+    by: str = ""
+    status: str = ""
+    firm_name: str = ""
+    domain: str = ""
+    source: str = ""
+
+    @property
+    def enquired(self) -> bool:
+        return self.contact == "enquired"
+
+    @property
+    def approached(self) -> bool:
+        """Roman 15.12.2026: a listing on a Repuro broker list counts as approached (blocking),
+        also when the list logs no contact, like an enquiry or a teaser the broker sent us."""
+        return self.contact in ("enquired", "listed")
+
+    def text(self) -> str:
+        d = (self.date + " ") if self.date else ""
+        return f"{d}broker: {self.detail()} [{self.source}]"
+
+    def detail(self) -> str:
+        """One line without | [ ] (the master joins evidence with ' | ' and ends it with [source])."""
+        what = " ".join(
+            x
+            for x in (
+                self.platform,
+                f"Projekt {self.project}" if self.project else "",
+                self.listing_ref,
+            )
+            if x
+        )
+        via = (
+            f" via {self.broker}"
+            if self.broker and self.broker != self.platform
+            else ""
+        )
+        firm = (
+            f" = {self.firm_name or self.domain}"
+            if (self.firm_name or self.domain)
+            else ""
+        )
+        how = (
+            "enquired"
+            if self.enquired
+            else "on Repuro broker list, contact not logged there"
+        )
+        who = f" by {self.by}" if self.by else ""
+        st = f", {self.status}" if self.status else ""
+        line = f"{what}{via}{firm}: {how}{who}{st}; {self.title[:90]}"
+        return re.sub(
+            r"\s+", " ", line.replace("|", "/").replace("[", "(").replace("]", ")")
+        )
+
+
+def url_key(u: Optional[str]) -> str:
+    """host label + listing id of a listing URL: nexxt adId, else the last path segment."""
+    s = (u or "").strip().lower()
+    if not s or "." not in s:
+        return ""
+    s = re.sub(r"^[a-z]+://", "", s)
+    s = re.sub(r"^www\.", "", s)
+    host, _, rest = s.partition("/")
+    m = re.search(r"adid=(\d+)", rest)
+    if m:
+        lid = m.group(1)
+    else:
+        segs = [x for x in re.split(r"[/?#]", rest) if x]
+        if not segs:
+            return ""
+        lid = re.sub(r"\.html?$", "", segs[-1])
+    return f"{domain_label(host)}:{lid}"
+
+
+def ref_keys(text: Optional[str]) -> set:
+    """Listing numbers in a text: UUIDs, ma-/mb-/ad-numbers, 5+ digit ids, 'Chiffre' codes."""
+    s = fold(text or "")
+    out = set(
+        re.findall(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", s)
+    )
+    out |= {f"{a}{b}" for a, b in re.findall(r"\b(ma|mb|ad|ac|lm|m)[ -]?(\d{2,})\b", s)}
+    out |= set(re.findall(r"\b\d{5,}\b", s))
+    return out
+
+
+def project_key(text: Optional[str]) -> str:
+    s = fold(text or "")
+    s = re.sub(r"^\s*(projekt|project|proj\.?)\s+", "", s)
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+def title_tokens(text: Optional[str]) -> set:
+    return {
+        t for t in re.findall(r"[a-z0-9]{4,}", fold(text or "")) if t not in _TITLE_STOP
+    }
+
+
+def broker_path(master: Optional[Path] = None) -> Path:
+    return (Path(master) if master else master_path()).with_name(BROKER_NAME)
+
+
+def load_broker(path: Optional[Path] = None) -> list:
+    p = Path(path) if path else broker_path()
+    if not p.exists():
+        return []
+    with open(p, encoding="utf-8-sig", newline="") as fh:
+        return [
+            BrokerListing(**{k: (r.get(k) or "").strip() for k in BROKER_COLUMNS})
+            for r in csv.DictReader(fh)
+        ]
+
+
+def broker_hits(
+    query: str, listings: Iterable[BrokerListing], name: str = "", by_title: bool = True
+) -> list:
+    """Listings a query (URL, listing number, project name, title, domain or firm name) names.
+    Returns (listing, how, strength) with strength direct (number, URL, project, firm) or check
+    (title words only)."""
+    q = (query or "").strip()
+    qf = fold(q)
+    q_url = url_key(q) if ("/" in q and "." in q) else ""
+    q_refs = ref_keys(q)
+    q_dom = reg_domain(q) if (" " not in q and "." in q and "/" not in q) else ""
+    q_names = {name_key(x) for x in (q, name) if x and name_is_distinctive(name_key(x))}
+    q_proj = project_key(q) if re.match(r"^\s*(projekt|project|proj\.?)\s", qf) else ""
+    q_title = title_tokens(q)
+    out = []
+    for b in listings:
+        how = ""
+        if q_url and b.url and url_key(b.url) == q_url:
+            how = "listing URL"
+        elif q_refs & (ref_keys(b.listing_ref) | ref_keys(b.url)):
+            how = "listing number"
+        elif q_proj and b.project and project_key(b.project) == q_proj:
+            how = "project name"
+        elif q_dom and b.domain and reg_domain(b.domain) == q_dom:
+            how = "firm domain"
+        elif q_names and b.firm_name and name_key(b.firm_name) in q_names:
+            how = "firm name"
+        if how:
+            out.append((b, how, "direct"))
+            continue
+        # the same title (or the query is the listing's full title) = the same listing
+        bt_full = re.sub(r"[^a-z0-9]", "", fold(b.title))
+        q_full = re.sub(r"[^a-z0-9]", "", qf)
+        if (
+            by_title
+            and len(q_full) >= 20
+            and bt_full
+            and (q_full == bt_full or (len(q_full) >= 30 and q_full in bt_full))
+        ):
+            out.append((b, "listing title", "direct"))
+            continue
+        # a domain or a firm name from a list matches a listing by its firm only, never by
+        # title words (15.12: "optimIT Medical Care" matched Projekt CARE on two words)
+        if q_dom or not by_title:
+            continue
+        bt = title_tokens(b.title)
+        shared = q_title & bt
+        if len(shared) >= 2 and len(shared) >= 0.6 * min(len(q_title), len(bt)):
+            out.append((b, "title words: " + ", ".join(sorted(shared)[:5]), "check"))
+    return out

@@ -516,3 +516,65 @@ def test_phase2_contact_stays_workable():
     assert a.state == "approached" and a.phase == "2" and not A.blocks(a)
     old = A.assess({"domain": "x-firm.de", "outreach_sent_at": "2025-06-10"}, None)
     assert A.blocks(old)
+
+
+# -- broker listings (15.12.2026: Flo's Med-Tec enquiry via Sparrings & Partner was missed) ----
+
+
+def _listings():
+    B = A.BrokerListing
+    return [
+        B(platform="Sparrings & Partner", project="Med-Tec", contact="enquired", by="Flo",
+          title="Projekt Med-Tec: Medizintechnik, DDC-Software", firm_name="Mesa Medizintechnik GmbH",
+          domain="mesamed.de", source="mail"),
+        B(platform="DUB", listing_ref="22fc94ce-971e-4dea-b80e-c0037a1b6901", contact="listed", by="Flo",
+          url="https://www.dub.de/de/unternehmen-kaufen/expose/dienstleister-fuer-service-refurbishment-und-handel-von-ct-mrt-und/",
+          title="Dienstleister für Service, Refurbishment und Handel von CT-, MRT- und Röntgensystemen",
+          source="broker_2026"),
+        B(platform="biz-trade", listing_ref="ma-12351", url="https://www.biz-trade.de/ma-12351.htm",
+          contact="listed", title="Medizintechnik / Orthopädietechnik Vollversorger", source="broker_2026"),
+        B(platform="nexxt-change", listing_ref="adId 431024", contact="listed",
+          url="https://www.nexxt-change.org/DE/Verkaufsangebot/Detailseite/detailseite_jsp?adId=431024",
+          title="Dentaldepot Medizintechnik mit bundesweitem Einsatzgebiet", source="broker_2026"),
+    ]
+
+
+def _hit(q, name=""):
+    return [(b.project or b.listing_ref, how, s) for b, how, s in A.broker_hits(q, _listings(), name)]
+
+
+def test_broker_project_name_and_firm_match():
+    assert _hit("Projekt Med-Tec")[0][1:] == ("project name", "direct")
+    assert _hit("mesamed.de")[0][1:] == ("firm domain", "direct")
+    assert _hit("Mesa Medizintechnik GmbH")[0][1:] == ("firm name", "direct")
+
+
+def test_broker_url_and_number_match():
+    assert _hit("https://www.biz-trade.de/ma-12351.htm")[0][1] == "listing URL"
+    assert _hit("biz-trade ma-12351")[0][1] == "listing number"
+    assert _hit("https://www.nexxt-change.org/DE/Verkaufsangebot/Detailseite/detailseite_jsp.html?adId=431024")[0][1] == "listing URL"
+    assert _hit("dub.de/de/unternehmen-kaufen/expose/dienstleister-fuer-service-refurbishment-und-handel-von-ct-mrt-und")[0][1] == "listing URL"
+
+
+def test_broker_title_match_is_check_and_generic_words_do_not_match():
+    full = _hit("Dienstleister für Service, Refurbishment und Handel von CT-, MRT- und Röntgensystemen")
+    assert full and full[0][1:] == ("listing title", "direct")
+    hits = _hit("DUB CT/MRT Röntgensystemen Refurbishment")
+    assert hits and hits[0][2] == "check"
+    assert _hit("Sanitätshaus Medizintechnik Handel Service") == []
+    assert _hit("kroener-medical.de") == []
+
+
+def test_listed_broker_evidence_is_no_proof_after_reload():
+    ev = A.parse_evidence("2026-08-24 listed: DUB 22fc: on Repuro broker list [broker list:broker_2026]")
+    assert ev and not ev.proof
+    ev = A.parse_evidence("broker: Sparrings Projekt Med-Tec: enquired by Flo [broker list:mail]")
+    assert ev and ev.proof
+    assert "|" not in _listings()[0].detail() and "[" not in _listings()[0].detail()
+
+
+def test_listing_on_a_broker_list_counts_as_approached():
+    """Roman 15.12.2026: on a Repuro broker list = approached (blocking), contact logged or not."""
+    B = A.BrokerListing
+    assert B(contact="listed").approached and B(contact="enquired").approached
+    assert not B(contact="").approached

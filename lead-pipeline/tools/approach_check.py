@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import sqlite3
 import subprocess
 import sys
@@ -31,8 +32,12 @@ LP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(LP))
 
 from src.pipeline.approach import (  # noqa: E402
+    PHASE2_START,
     assess,
     blocks,
+    broker_hits,
+    broker_path,
+    load_broker,
     load_master,
     reg_domain,
 )
@@ -149,10 +154,54 @@ def read_list(p: Path, sheet: str = "") -> list:
 
 
 def _query(q: str) -> dict:
-    return {"domain": q} if reg_domain(q) and " " not in q else {"name": q}
+    """A bare domain, a listing URL (matched against the broker listings only) or a name, a
+    listing title, a listing number or a project name ("Projekt Med-Tec")."""
+    if re.match(r"^(https?://)?[^/\s]+\.[a-z]{2,}/\S+", q.strip(), re.I):
+        return {"raw": q}
+    if reg_domain(q) and " " not in q:
+        return {"domain": q, "raw": q}
+    return {"name": q, "raw": q}
 
 
-def check_one(q: dict, reg, recs, logs, by_reg) -> dict:
+def apply_broker(a, q: dict, listings: list) -> list:
+    """Broker listings the query names (URL, number, project, title, firm). An enquiry on the
+    listing is proof (APPROACHED), a listing on a Repuro broker list or a title-only match is
+    CHECK. Returns the hit lines."""
+    hits, seen = [], set()
+    raw = q.get("raw") or ""
+    for text in {raw, q.get("domain") or "", q.get("name") or ""}:
+        if not text:
+            continue
+        # titles only for a listing title typed as a query, never for a firm name from a list
+        # or a sweep (15.12: "optimIT Medical Care" matched Projekt CARE on two words)
+        for b, how, strength in broker_hits(
+            text, listings, q.get("name") or "", by_title=bool(raw) and text == raw
+        ):
+            if id(b) in seen:
+                continue
+            seen.add(id(b))
+            hits.append((b, how, strength))
+    for b, how, strength in sorted(
+        hits, key=lambda h: (h[2] != "direct", not h[0].enquired)
+    ):
+        line = f"{b.text()} (matched by {how})"
+        if strength == "direct" and b.approached:
+            if line not in a.proof:
+                a.proof.insert(0, line)
+            # phase "2" when any proof is dated in Phase 2 (same rule as assess)
+            if b.date and b.date >= PHASE2_START:
+                a.phase = "2"
+            elif a.state != "approached":
+                a.phase = "1"
+            a.state = "approached"
+        else:
+            a.links.append(("check " if strength == "check" else "") + line)
+            if not a.state:
+                a.state = "check"
+    return hits
+
+
+def check_one(q: dict, reg, recs, logs, by_reg, listings=()) -> dict:
     """Assessment for one query; uses the ALLEX record when the domain is in the live copy."""
     rec = None
     d = reg_domain(q.get("domain"))
@@ -166,9 +215,13 @@ def check_one(q: dict, reg, recs, logs, by_reg) -> dict:
     )
     if q.get("name") and not target.get("full_name"):
         target["full_name"] = q["name"]
-    a = assess(target, reg, logs.get(rec["domain"], ()) if rec else ())
+    if target.get("domain") or target.get("full_name"):
+        a = assess(target, reg, logs.get(rec["domain"], ()) if rec else ())
+    else:  # a listing URL: only the broker listings can name it
+        a = assess({}, None)
+    apply_broker(a, q, list(listings))
     return {
-        "query": q.get("domain") or q.get("name"),
+        "query": q.get("domain") or q.get("name") or q.get("raw"),
         "allex": bool(rec),
         "name": (rec or {}).get("full_name") or q.get("name") or "",
         "state": a.state,
@@ -191,6 +244,10 @@ def footer(reg, live: str) -> list:
         "Sources: " + ", ".join(sorted((m.get("sources") or {}).keys())) + ".",
         f"ALLEX live fields: {live}.",
     ]
+    if m.get("broker_listings") is not None:
+        lines.append(
+            f"Broker listings: {m['broker_listings']} ({m.get('broker_enquired', '?')} enquired), matched by listing URL, number, project name, title and firm."
+        )
     for x in m.get("not_covered") or []:
         lines.append(f"Not covered: {x}.")
     return lines
@@ -241,7 +298,9 @@ def main(argv=None) -> int:
     else:
         logs = {}
         side = a.master.with_name("approach_allex_keys.json")
-        if side.exists():  # names, addresses and owners of every ALLEX firm at build time
+        if (
+            side.exists()
+        ):  # names, addresses and owners of every ALLEX firm at build time
             snap = json.loads(side.read_text(encoding="utf-8"))
             recs = snap.get("records") or {}
             by_reg = defaultdict(list)
@@ -269,7 +328,15 @@ def main(argv=None) -> int:
         ap.print_help()
         return 2
 
-    results = [check_one(q, reg, recs, logs, by_reg) for q in queries]
+    bpath = broker_path(a.master)
+    listings = load_broker(bpath)
+    if not listings:
+        print(
+            f"ERROR: broker listings missing: {bpath}. Rebuild: python tools/approach_master_build.py --db <live copy>",
+            file=sys.stderr,
+        )
+        return 2
+    results = [check_one(q, reg, recs, logs, by_reg, listings) for q in queries]
     if a.json:
         print(
             json.dumps(

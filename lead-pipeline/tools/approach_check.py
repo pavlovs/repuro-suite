@@ -240,12 +240,20 @@ def main(argv=None) -> int:
         live = f"read from {db} ({datetime.fromtimestamp(db.stat().st_mtime):%d.%m.%Y %H:%M})"
     else:
         logs = {}
+        side = a.master.with_name("approach_allex_keys.json")
+        if side.exists():  # names, addresses and owners of every ALLEX firm at build time
+            snap = json.loads(side.read_text(encoding="utf-8"))
+            recs = snap.get("records") or {}
+            by_reg = defaultdict(list)
+            for d, r in recs.items():
+                by_reg[reg_domain(d)].append(r)
+            live = f"names, addresses and owners from the ALLEX snapshot of {snap.get('built_at', '?')}; status fields after that not read (add --pull)"
 
     queries = [_query(x) for x in a.firms]
     if a.file:
         queries += read_list(a.file, a.sheet or "")
     if a.sweep:
-        if recs is None:
+        if not db:
             print("ERROR: --sweep needs --db or --pull", file=sys.stderr)
             return 2
         for r in recs.values():

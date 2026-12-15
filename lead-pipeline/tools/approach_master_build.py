@@ -870,6 +870,18 @@ def main(argv=None) -> int:
             "phone calls not logged in HubSpot, the tracker or the ALLEX contact log",
         ],
     }
+    # every ALLEX firm's match keys (name, address, register, owners) for approach_check.py runs
+    # without a live copy: a domain-only query still matches the master by name and address
+    if a.db and Path(a.db).exists():
+        _c = sqlite3.connect(f"file:{a.db}?mode=ro", uri=True)
+        _c.row_factory = sqlite3.Row
+        _cols = ("domain", "full_name", "impressum_name", "plz_ort", "street", "hrb_number", "openregister_address",
+                 "all_gesellschafter", "parent_owners", "gesellschafter_name", "owner_name", "review_decision", "act_decision")
+        _have = {r[1] for r in _c.execute("PRAGMA table_info(company_records)")}
+        _sel = ", ".join(c for c in _cols if c in _have)
+        _keys = {r["domain"]: {k: r[k] for k in r.keys() if r[k] is not None} for r in _c.execute(f"SELECT {_sel} FROM company_records")}
+        _c.close()
+        _write_atomic(a.out / "approach_allex_keys.json", json.dumps({"built_at": datetime.now().isoformat(timespec="minutes"), "records": _keys}, ensure_ascii=False))
     _write_atomic(a.out / "approach_master.meta.json", json.dumps(meta, indent=1, ensure_ascii=False))
 
     # report: tag-only firms and firms with one source only

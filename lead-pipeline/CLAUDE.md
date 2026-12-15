@@ -8,7 +8,9 @@ Every statement that a firm was or was not approached, every duplicate check, ev
 Never from one field, one sheet, a batch tag or memory.
 - Master file: `data/approach_master.csv` (one row per firm, every proof with date and source; `.meta.json` = sources and gaps;
   `approach_master_report.md` = tag-only firms). Copy on Fly: `/data/approach_master.csv`. Rebuild after any new proof source or
-  outreach wave: `python tools/approach_master_build.py --db <fresh live copy>`, then `fly sftp put` both files to `/data/`.
+  outreach wave: `python tools/approach_master_build.py --db <fresh live copy>` (also writes `approach_allex_keys.json`, the
+  ALLEX names and addresses the CLI uses without `--pull`). On Fly, `fly sftp put` never overwrites: remove the old
+  `/data/approach_master.csv` and `.meta.json` with `fly ssh console` first (prod write: Roman's go), then put both.
 - Sources: Sent_BA1-7 / Sent_BA8 (longlist v3), Flo's tracker v6 Serienbriefe (dates, CRM status, March and September 2026 mails,
   register number), BA9/BA10 mail list, mailbox scan, HubSpot, vMaster Targets, ALLEX live fields and contact log, dealroom deals,
   `data/approach_manual.csv` (Roman's recontact marks, aliases, sister links). Not covered: Flo's own mailbox, unlogged calls.

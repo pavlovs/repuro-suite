@@ -1562,6 +1562,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .facts dt.wide { grid-column: 1; } .pf .facts dd.wide { grid-column: 2 / -1; }  /* Priority: one row across both columns when the site is hidden (Roman 15.12) */
 .pf.no-site .p-info .sec > dl.facts.appr { grid-template-columns: 116px 1fr; }
 .pf .facts.appr .apsrc { color: var(--ink-3); }
+.pf .facts.appr dd.lead { font-weight: 600; }
 .pf .resp button { flex: none; white-space: nowrap; height: 22px; line-height: 1; padding: 0 9px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); font-size: 12px; font-weight: 500; color: var(--ink-2); }
 .pf .resp button.on { font-weight: 700; }
 .pf .resp button.on { background: var(--ci-brand); border-color: var(--ci-brand); color: var(--ci-white); }
@@ -2434,42 +2435,75 @@ var P2_APPR = { approached: ['Already approached', 'bad'], related: ['Linked fir
 function p2ApprChip(r) {
   var a = P2_APPR[r.appr || ''];
   if (!a) return '';
-  return '<span class="fl ' + a[1] + '" title="' + p2Esc(r.appr_proof || '') + '">' + a[0] + (r.appr_recontact ? ', recontact allowed' : '') + '</span>';
+  var blocks = (r.appr === 'related' || (r.appr === 'approached' && r.appr_phase !== '2')) && !r.appr_recontact;
+  return '<span class="fl ' + (blocks ? 'bad' : '') + '" title="' + p2Esc(r.appr_proof || '') + '">' + a[0] + (r.appr_recontact ? ', recontact allowed' : '') + '</span>';
 }
-// the Approach section on every record: one line per proof (date, what, where recorded), same proof
-// from two places once, newest first (Roman 15.12: show the proof)
-var P2_APPR_WORDS = [[/^outreach sent date$/, 'sent date in ALLEX'], [/^outreach status (\w+)$/, function(m, st) { return 'ALLEX status ' + (P2_OUTREACH_LABEL[st] || st); }],
-  [/^already approached flag$/, 'ALLEX approached flag'], [/^pipeline stage approached$/, 'ALLEX stage approached'], [/^followup(\d)$/, 'Follow-up $1'], [/\b(\w+) \1\b/i, '$1']];
+// the Approach section on every record (Roman 15.12: show the proof; review 15.12: one row shape on every
+// stage). One row per event: date, what, sources. A linked firm gets a lead row, its proof below. Undated
+// flags fold into one Status row, tags into one No proof row. Oldest first, as the Log; 4 rows, then Show all.
 var P2_OUTREACH_LABEL = { mailsent: 'Mail sent', noanswer: 'No answer', callback: 'Call back', declined: 'Declined', meeting: 'Meeting', offer: 'Offer', deal: 'Deal', bounced: 'Bounced', contacted: 'Contacted', replied: 'Replied' };
-function p2ApprLine(t) {  // "2025-06-10 letter: detail [source]" -> {date, what, src}
-  var src = '', m = / \[([^\]]*)\]$/.exec(t);
+var P2_APPR_WORDS = [[/^outreach sent date$/, 'sent date recorded'], [/^outreach status (\w+)$/, function(m, st) { return 'status ' + (P2_OUTREACH_LABEL[st] || st); }],
+  [/^already approached flag$/, 'approached flag'], [/^pipeline stage approached$/, 'stage approached'], [/^followup(\d)$/, 'follow-up $1 sent'],
+  [/\b(\w+) \1\b/i, '$1'], [/(\d{4})-(\d{2})-(\d{2})/g, '$3.$2.$1']];
+function p2ApprLine(t) {  // "2025-06-10 letter: detail [source]" -> {iso, kind, what, src, title, proof}
+  var src = '', title = '', m = / \[([^\]]*)\]$/.exec(t);
   if (m) { src = m[1].split(':')[0].replace(/ live copy$| live$/, ''); t = t.slice(0, m.index); }
   var d = /^(\d{4}-\d{2}(?:-\d{2})?) /.exec(t), iso = d ? d[1] : '';
   if (d) t = t.slice(d[0].length);
-  var k = /^([a-z]+): /.exec(t), kind = k ? k[1] : '', what = k ? t.slice(k[0].length) : t;
+  var k = /^([a-z]+): /.exec(t), kind = k ? k[1] : (/^(letter|mail)$/.test(t) ? t : ''), what = k ? t.slice(k[0].length) : t;
+  var prov = /\s*(\([^()]*(?:\/|Claude)[^()]*\)\s*)+$/.exec(what);  // file paths and who wrote the record: tooltip
+  if (prov) { title = prov[0].trim(); what = what.slice(0, prov.index); }
   P2_APPR_WORDS.forEach(function(w) { what = what.replace(w[0], w[1]); });
-  if (kind === 'letter' || kind === 'mail') { what = what.replace(new RegExp('^' + kind + '\\b[,:]?\\s*', 'i'), ''); what = (kind === 'letter' ? 'Letter' : 'Mail') + (what ? ': ' + what : ''); }
-  return { iso: iso, date: iso.length === 10 ? p2Date(iso) : iso ? iso.slice(5) + '.' + iso.slice(0, 4) : '', what: what.charAt(0).toUpperCase() + what.slice(1), src: src };
+  if (src && what.indexOf(src + ' ') === 0) what = what.slice(src.length + 1);
+  var ba = /\bBA\d+\b/.exec(what);
+  if (kind === 'letter') what = 'Letter sent' + (ba ? ' (' + ba[0] + ')' : '');
+  else if (kind === 'mail' && (/^mail$/i.test(what) || !what)) what = 'Mail sent';
+  var proof = !(kind === 'tag' || kind === 'listed' || /no proof|no contact logged/.test(what));
+  return { iso: iso, kind: kind, what: what.charAt(0).toUpperCase() + what.slice(1), src: src, title: title, proof: proof };
 }
+function p2ApprDate(iso) { return iso.length === 10 ? p2Date(iso) : iso ? iso.slice(5) + '.' + iso.slice(0, 4) : '-'; }
 function p2ApprSec(r) {
   var a = P2_APPR[r.appr || ''];
   if (!a) return '';
   var lines = Array.isArray(r.appr_lines) && r.appr_lines.length ? r.appr_lines : String(r.appr_proof || '').split('; ').filter(Boolean);
-  var seen = {}, rows = [];
+  var own = [], linked = {}, order = [];
   lines.forEach(function(t) {
-    var head = '', lk = /^(related to|check) (.+?), (domain|name|register|address|owner company|same owning company|owns the firm|owner person|other TLD|[a-z ]+?) ?(?:match)?: (.*)$/.exec(t);
-    if (lk) { head = lk[2] + ', ' + (lk[3] === 'address' ? 'same address' : lk[3] + ' match') + ': '; t = lk[4]; }
-    else if (/^check /.test(t)) t = t.slice(6);
-    var e = p2ApprLine(t), key = (lk ? lk[1] : '') + '|' + e.date + '|' + head + e.what;
-    if (seen[key]) { if (e.src && seen[key].src.indexOf(e.src) < 0) seen[key].src += ', ' + e.src; return; }
-    e.dt = lk ? (lk[1] === 'check' ? 'To check' : 'Linked firm') : e.date;
-    e.what = head + (head ? e.date + (e.date ? ' ' : '') : '') + e.what;
-    seen[key] = e; rows.push(e);
+    var lk = /^(related to|check) (.+?), (domain|name|register|address|owner company|same owning company|owns the firm|owner person|other TLD|[a-z ]+?): (.*)$/.exec(t);
+    if (!lk) { own.push(p2ApprLine(/^check /.test(t) ? t.slice(6) : t)); return; }
+    var head = lk[2] + ', ' + (lk[3] === 'address' ? 'same address' : lk[3] + ' match');
+    if (!linked[head]) { linked[head] = { check: lk[1] === 'check', rows: [] }; order.push(head); }
+    linked[head].rows.push(p2ApprLine(lk[4]));
   });
-  rows.sort(function(x, y) { return (y.iso ? 1 : 0) - (x.iso ? 1 : 0) || (y.iso < x.iso ? -1 : y.iso > x.iso ? 1 : 0); });
-  var note = a[0] + (r.appr_recontact ? ', recontact allowed' : r.appr === 'approached' && r.appr_phase === '2' ? ', in Phase 2' : '');
-  return p2Sec('Approach', note, a[1] === 'bad' && !r.appr_recontact, '<dl class="facts appr">' + rows.map(function(e) {
-    return '<dt>' + p2Esc(e.dt) + '</dt><dd>' + p2Esc(e.what) + (e.src ? ' <span class="apsrc">' + p2Esc(e.src) + '</span>' : '') + '</dd>'; }).join('') + '</dl>');
+  function rowsOf(list) {  // same event from several sources once; undated flags and tags folded
+    var by = {}, out = [], status = null, tags = null;
+    list.forEach(function(e) {
+      if (!e.iso) {
+        var g = e.proof ? (status = status || { dt: 'Status', what: [], src: [] }) : (tags = tags || { dt: 'No proof', what: [], src: [] });
+        var w = e.what.replace(/ \(no proof\)$/, '');
+        if (g.what.indexOf(w) < 0) g.what.push(w);
+        if (e.src && g.src.indexOf(e.src) < 0) g.src.push(e.src);
+        return;
+      }
+      var key = e.iso + '|' + e.what;
+      if (by[key]) { if (e.src && by[key].src.indexOf(e.src) < 0) by[key].src.push(e.src); return; }
+      var dt = p2ApprDate(e.iso), w = e.what.split(' ' + dt).join('').replace(/\s+,/g, ',');
+      by[key] = { iso: e.iso, dt: dt, what: w, src: e.src ? [e.src] : [], title: e.title };
+      out.push(by[key]);
+    });
+    out.sort(function(x, y) { return x.iso < y.iso ? -1 : x.iso > y.iso ? 1 : 0; });
+    [status, tags].forEach(function(g) { if (g) out.push({ dt: g.dt, what: g.what.join('; '), src: g.src }); });
+    return out;
+  }
+  var rows = rowsOf(own), first = rows.filter(function(x) { return x.iso; }).map(function(x) { return x.iso; }).sort()[0];
+  order.forEach(function(h) { rows.push({ dt: linked[h].check ? 'To check' : 'Linked firm', what: h, src: [], lead: true }); rows = rows.concat(rowsOf(linked[h].rows)); });
+  var all = p2Ui.apprAll === r.domain, shown = all || rows.length <= 5 ? rows : rows.slice(0, 4);
+  var html = shown.map(function(e) {
+    var w = e.what.length > 140 ? e.what.slice(0, 139) + '\u2026' : e.what, tip = (e.what.length > 140 ? e.what : '') + (e.title ? ' ' + e.title : '');
+    return '<dt>' + p2Esc(e.dt) + '</dt><dd' + (e.lead ? ' class="lead"' : '') + (tip ? ' title="' + p2Esc(tip.trim()) + '"' : '') + '>' + p2Esc(w) +
+      (e.src && e.src.length ? ' <span class="apsrc">' + p2Esc(e.src.join(', ')) + '</span>' : '') + '</dd>';
+  }).join('');
+  if (shown.length < rows.length) html += '<dt></dt><dd><button type="button" class="more" id="pf-apprall">Show all ' + rows.length + '</button></dd>';
+  return p2Sec('Approach', first ? 'First contact ' + p2ApprDate(first) : '', false, '<dl class="facts appr">' + html + '</dl>');
 }
 // CRM holds only firms contacted in Phase 2: a logged call or mail, or a status only a Phase 2 result sets
 var P2_P2_STATUS = { noanswer: 1, callback: 1, mailsent: 1, bounced: 1 };
@@ -3631,6 +3665,7 @@ function renderP2Record() {
   var im = document.getElementById('pf-imprint'); if (im) im.onclick = function() { p2OpenImprint(r); im.blur(); };
   var cn = document.getElementById('pf-callnote'); if (cn) cn.oninput = function() { p2Ui.drafts[r.domain] = cn.value; };
   var m = document.getElementById('pf-more'); if (m) m.onclick = function() { p2Ui.more = true; renderP2Record(); };
+  var aa = document.getElementById('pf-apprall'); if (aa) aa.onclick = function() { p2Ui.apprAll = r.domain; renderP2Record(); };
   var orr = document.getElementById('pf-outreason'); if (orr) orr.onchange = function() { p2SetFields(r, { out_reason: orr.value }); orr.blur(); };
   var fo = document.getElementById('pf-findout'); if (fo) fo.onchange = function() { p2SetFields(r, { act_note: fo.value }, true); };
   var nx = document.getElementById('pf-next'); if (nx) nx.onchange = function() { p2SetFields(r, { next_step: nx.value }, true); };

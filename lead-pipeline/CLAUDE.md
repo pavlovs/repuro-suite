@@ -16,7 +16,7 @@ Never from one field, one sheet, a batch tag or memory.
   and sister firms at the same address or with the same owning company are caught.
 - Verdicts: APPROACHED (proof), RELATED (linked firm approached), CHECK (tag without proof, same owner person, other TLD),
   NO RECORD FOUND (in the listed sources; never "not approached" as a fact). A batch tag alone is never proof (Roman 11.12).
-- ALLEX shows the verdict as a chip on every panel and refuses Enrich, Call, Mail, Dig deeper and contact research (409) for
+- ALLEX shows the verdict as a chip on every panel and every proof line (date, what, sources) in the Approach section at the top of each record (v2.1.49) and refuses Enrich, Call, Mail, Dig deeper and contact research (409) for
   APPROACHED and RELATED firms unless `approach_manual.csv` holds Roman's `recontact` mark (`src/pipeline/approach.py`).
 
 ## Core Working Principles

@@ -798,3 +798,64 @@ def test_wrong_website_is_never_researched_queued_or_written(tmp_path):
     assert cj.queue(c, "maerz.de", "roman") is None
     assert cj.write_contact(c, "maerz.de", {"status": "done", "phone": "+4989123", "phone_kind": "direct",
                                             "phone_source": "site", "name": "Eva Roth"}) == []
+
+
+# -- Fly runner and address format from search (v2.1.46) -----------------------------------------
+
+
+def test_lock_allows_one_runner_and_takes_over_a_stale_lock(tmp_path):
+    import os as _os
+
+    lock = tmp_path / "contact_job.lock"
+    assert cj._take_lock(lock) and not cj._take_lock(lock)
+    old = lock.stat().st_mtime - cj.LOCK_STALE_S - 10
+    _os.utime(lock, (old, old))
+    assert cj._take_lock(lock)
+
+
+def test_serve_runs_capped_rounds_and_respects_the_hourly_mail_check_limit(tmp_path, monkeypatch):
+    p = _db(tmp_path)
+    calls = []
+    monkeypatch.setattr(cj.time, "sleep", lambda s: None)
+    monkeypatch.setattr(cj, "SMTP_PER_HOUR", 3)
+
+    def fake_run(db, limit=None, smtp=True, dry_run=False):
+        calls.append((limit, smtp))
+        return [{"domain": f"d{i}.de", "status": "done", "route": "Own email"} for i in range(limit)]
+
+    monkeypatch.setattr(cj, "run", fake_run)
+    cj.serve(p, interval=0, cap=2, rounds=3)
+    assert calls == [(2, True), (1, True), (2, False)]  # 2 + 1 checks reach the limit of 3; then no mail check
+    assert not (tmp_path / "contact_job.lock").exists()
+
+
+def test_queue_stage_takes_enriched_firms_with_a_person_and_no_route(tmp_path):
+    p = tmp_path / "s.db"
+    pipeline_db.ensure_schema(p)
+    with sqlite3.connect(p) as c:
+        for d, gf, route, flags, stage in (
+            ("a.de", "Eva Roth", None, None, "enrich"),
+            ("b.de", "Tom Kurz", "Own email", None, "enrich"),  # already has a route
+            ("c.de", None, None, None, "enrich"),  # nobody to research
+            ("maerz.de", "Eva Roth", None, "Wrong website: other firm", "enrich"),
+            ("e.de", "Eva Roth", None, None, "long list"),
+        ):
+            c.execute("INSERT INTO company_records (id, domain, full_name, profile_id, source, ingested_at, gf_name,"
+                      " contact_route, red_flags, review_decision) VALUES (?, ?, 'F', 'x', 't', '2026', ?, ?, ?, ?)",
+                      (d, d, gf, route, flags, stage))
+    c = sqlite3.connect(p)
+    c.row_factory = sqlite3.Row
+    assert len(cj.queue_stage(c, "enrich", "roman")) == 1
+    assert [r[0] for r in c.execute("SELECT domain FROM enrich_jobs")] == ["a.de"]
+
+
+def test_address_format_from_a_search_for_the_domain(monkeypatch):
+    monkeypatch.setattr(cj.time, "sleep", lambda s: None)
+    s = FakeSearch([
+        cj.Hit("Kontakt", "https://x.de/k", "Ansprechpartner Anna Berg a.berg@muster.de, Vertrieb info@muster.de"),
+        cj.Hit("Messe", "https://medica.de/x", "t.kurz@muster.de Tel. 0221 1"),
+        cj.Hit("Other", "https://y.de", "jan.ott@other.de"),
+    ])
+    assert cj.format_from_search("muster.de", s) == "f.last"
+    assert s.queries == ['"@muster.de"']
+    assert cj._shape("max.muster") == "first.last" and cj._shape("info") is None

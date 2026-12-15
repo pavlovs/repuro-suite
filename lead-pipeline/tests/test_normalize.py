@@ -386,6 +386,16 @@ class TestParseImpressumAddress:
         street, plz_ort = parse_impressum_address(text)
         assert plz_ort == "09356 St. Egidien"
 
+    def test_multi_word_towns(self):
+        """Review 15.12: towns of more than one word were cut to the first (25 of 3,145 live texts)."""
+        for town in ("Bad Homburg", "Frankfurt am Main", "Mülheim an der Ruhr", "Halle (Saale)", "Haar bei München"):
+            street, plz_ort = parse_impressum_address(f"Industriestr. 7\n61348 {town}\nTel. 0611 1234")
+            assert plz_ort == f"61348 {town}"
+
+    def test_word_with_full_stop_stays_one_word(self):
+        street, plz_ort = parse_impressum_address("Hauptstr. 1\n10115 Berlin. Wir sind für Sie da")
+        assert plz_ort == "10115 Berlin"
+
     def test_no_address(self):
         text = "Willkommen auf unserer Webseite. Wir bieten Medizintechnik."
         street, plz_ort = parse_impressum_address(text)

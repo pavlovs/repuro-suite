@@ -337,6 +337,27 @@ def test_annotation_and_phase2_payload_are_safe(guard_db, monkeypatch):
     assert out["approach_master"]["loaded"] is True
 
 
+def test_proof_lines_for_the_record_and_safe_lines_for_phase2(guard_db):
+    """Roman 15.12: the Approach section lists every proof line; a Phase 2 login gets only the
+    safe lines, also when the firm has no safe line at all (the full proof never leaks)."""
+    from src.pipeline import dashboard as D
+
+    recs = [dict(r) for r in guard_db.execute("SELECT * FROM company_records")]
+    D._annotate_approach(recs, {})
+    by = {r["domain"]: r for r in recs}
+    z = by["zimeda.de"]
+    assert z["appr_lines"] and len(z["appr_lines"]) == len(set(z["appr_lines"]))
+    assert all("[" in t for t in z["appr_lines"])  # every line names its source
+    for r in recs:
+        r["review_set"] = "vMaster"
+    z["appr_safe_lines"] = []
+    z["appr_safe"] = ""
+    out = D._phase2_payload({"records": recs, "approach_master": {}})
+    zz = next(r for r in out["records"] if r["domain"] == "zimeda.de")
+    assert zz["appr_lines"] == [] and zz["appr_proof"] == ""
+    assert "appr_safe_lines" not in zz
+
+
 # --- review 15.12: safe text, over-matching, robustness ----------------------------------------
 
 

@@ -37,7 +37,7 @@ _USE_V1: bool = False
 _LOOKUP_LOCK = threading.Lock()
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.62"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.64"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -694,6 +694,9 @@ def _annotate_approach(records: list[dict], contact_log: dict) -> dict:
         d["appr"] = a.state
         d["appr_proof"] = a.short(n=3)
         d["appr_safe"] = a.short(safe=True, n=2)
+        # every proof line for the Approach block of the record (Roman 15.12: show the proof)
+        d["appr_lines"] = list(dict.fromkeys(list(a.proof) + list(a.links)))[:12]
+        d["appr_safe_lines"] = list(dict.fromkeys(a.safe_items))[:6]
         d["appr_phase"] = a.phase
         if a.recontact:
             d["appr_recontact"] = a.recontact
@@ -862,6 +865,7 @@ PHASE2_FIELDS: frozenset[str] = frozenset(
         # Roman 15.12: approach master state (appr_proof is replaced by the safe text for Phase 2)
         "appr",
         "appr_proof",
+        "appr_lines",
         "appr_phase",
         "appr_recontact",
     }
@@ -1063,8 +1067,16 @@ def _phase2_payload(data: dict) -> dict:
     recs = [
         dict(
             {k: v for k, v in r.items() if k in PHASE2_FIELDS},
-            # no LOI or deal wording for a Phase 2 login (sharing rule 08.12)
-            **({"appr_proof": r["appr_safe"]} if r.get("appr_safe") else {}),
+            # no LOI or deal wording for a Phase 2 login (sharing rule 08.12): the safe text
+            # always replaces the full proof, also when it is empty
+            **(
+                {
+                    "appr_proof": r.get("appr_safe") or "",
+                    "appr_lines": r.get("appr_safe_lines") or [],
+                }
+                if r.get("appr")
+                else {}
+            ),
         )
         for r in data.get("records", [])
         if r.get("review_set")

@@ -44,18 +44,26 @@ def test_the_priority_row_marks_the_stored_word_and_offers_none_for_an_out_firm(
 
 
 def test_the_list_filters_by_the_flags_under_the_name() -> None:
+    """v2.1.49 (Roman 15.12): staff in brackets replaces the size filter ("Platform 20-150 is too wide"),
+    and the list filters by Call or Mail; ownership and contact filter by the flags under the name."""
     got = _node(
-        SETUP + "var out = {}; [['size', 'Too small'], ['size', 'Unknown'], ['own', 'Holding (owner unknown)'], ['own', 'PE-owned'], ['contact', 'General inbox only'], ['contact', 'None']]"
+        SETUP + "var out = {}; [['staff', 's1'], ['staff', 's2'], ['staff', 's3'], ['staff', 'none'], ['own', 'Holding (owner unknown)'], ['own', 'PE-owned'], ['contact', 'General inbox only'], ['contact', 'None']]"
         ".forEach(function(x) { pf.f = {}; pf.f[x[0]] = [x[1]]; out[x[1]] = doms('enriched'); });"
-        "pf.f = { size: ['Too small', 'Add-on'], own: ['Family'] }; out.both = doms('enriched'); out.on = p2FilterOn(); pf.f = {};"
+        "pf.f = { staff: ['s1', 's2'], own: ['Family'] }; out.both = doms('enriched'); out.on = p2FilterOn();"
+        "pf.f = { size: ['Too small'] }; out.oldsize = doms('enriched'); out.oldon = p2FilterOn();"
+        "DATA.records[0].act_decision = 'mail'; DATA.records[1].act_decision = 'call';"
+        "pf.f = { act: ['mail'] }; out.mail = doms('actionable'); pf.f = { act: ['call', 'mail'] }; out.callmail = doms('actionable'); pf.f = { act: [''] }; out.undecided = doms('enriched');"
+        "pf.f = {};"
         "out.same = DATA.records.every(function(r) { var v = p2View(r), x = p2Flags(v, true), h = p2FlagRow(v, true, ''); return ['size', 'own', 'contact'].every(function(k) { return h.indexOf('</span>' + x[k][0] + '</span>') > 0; }); });"
         "console.log(JSON.stringify(out));"
     )
-    assert got["Too small"] == ["c.de"] and got["Unknown"] == ["d.de"]
+    assert got["s1"] == ["c.de"] and got["s2"] == ["a.de"] and got["s3"] == ["b.de"] and got["none"] == ["d.de"]
     assert got["Holding (owner unknown)"] == ["b.de"] and got["PE-owned"] == ["d.de"]
     assert got["General inbox only"] == ["b.de"] and got["None"] == ["d.de", "c.de"]
     assert got["both"] == ["a.de", "c.de"] and got["on"] is True
-    assert got["same"] is True  # the filter and the line under the name say the same word
+    assert got["mail"] == ["a.de"] and sorted(got["callmail"]) == ["a.de", "b.de"] and sorted(got["undecided"]) == ["c.de", "d.de"]
+    assert len(got["oldsize"]) == 4 and got["oldon"] is False  # a size filter stored before v2.1.49 no longer filters
+    assert got["same"] is True  # the size chip under the name still says the same word as before
 
 
 def test_a_priority_changes_nothing_else_and_never_reopens_an_out_firm(server: str, db: Path) -> None:  # noqa: F811

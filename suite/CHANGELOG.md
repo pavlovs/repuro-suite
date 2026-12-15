@@ -4,6 +4,37 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.49 — 2026-12-15
+
+ALLEX dashboard v2.1.64, deployed 15.12.2026 as Fly v155: v2.1.48 (contact job on Fly; its web search stays off until a search key is set on Fly) plus the screen fixes below. Same day on live: smtonline.de, kroener-medical.de and sani-rd.de set Out as already approached, reason in Notes, backup taken first. Roman 15.12: "look at the priority button ... SHOW THE APPROACH PROOF".
+
+### ALLEX — Priority buttons
+- **No wrap, no clip**: the buttons never break inside; with the site hidden the Priority row spans the record width (it was about 190 px for 220 px of buttons, and the fixed 22 px height clipped "1 Platform").
+
+### ALLEX — the approach proof on every record
+- **Approach section** at the top of Long list, Enriched, Actionable and CRM: one row per event (date, what, sources after a middot); the same letter from ALLEX, longlist v3 and tracker v6 is one row; a linked firm gets a lead row ("mts (mts-ffm.de), same address") with its proof below; undated flags fold into one Status row, tags into one No proof row; oldest first, as the Log; 4 rows, then Show all.
+- **Header chip** in the label + value form of its neighbours: "Approached Phase 1, blocked", "Approached Linked firm, blocked", "Approached Phase 1, recontact allowed", "Approached Phase 2", "Approach To check"; red only when it blocks.
+- **Phase 2 logins** get the safe lines only (that and when a contact happened), also when there is none.
+
+### ALLEX — record and list (Roman 15.12, before the deploy)
+- **Segment and role on every stage**: Enriched, Actionable and CRM carry the Long list editor (category, segment, role, role 2, customer), folded to one line ("MIT · SER + DST · Hospital, Practice") with Change / Fold; a change saves through the same rules as on the Long list.
+- **Fold Approach, Segment and role, Who to reach** (Roman 15.12): each folds to one line ("6 lines, 10.06.2025 to 15.12.2026", "Linked firm: mts (mts-ffm.de), same address", "Malte Schneider, Managing director · +49 ..."); the choice holds for every firm and after a reload. CRM's contact block now has the Who to reach heading.
+- **Owner age** on Actionable and CRM (editable, as on Enriched).
+- **EBITDA assumed**: "About 0.14 M€, assumed"; the basis (staff × 225 k€ × 8% margin) is the hover.
+- **Filters**: Staff in brackets (up to 5, 6 to 19, 20 to 50, 51 to 100, 101 to 200, over 200, unknown) replaces the size filter (Platform 20 to 150 was too wide); Call or mail on Enriched, Actionable and CRM. The Size chip on the record is unchanged.
+
+### ALLEX — town names
+- German towns of more than one word are no longer cut: "09356 St. Egidien" (was "St"), "Bad Homburg", "Frankfurt am Main", "Mülheim an der Ruhr", "Halle (Saale)". On the live copy 25 of 3,145 impressum texts parse differently, 24 now right.
+
+## v2.1.48 — 2026-12-15
+
+ALLEX dashboard v2.1.63 (no screen change; built on v2.1.46). Roman 15.12: "personal mail: do 1 to 3".
+
+### ALLEX — the contact job runs on Fly
+- **Runner on Fly**: supervisord program `contact-job` (`contact_job.py --serve`): every 10 minutes, panel requests ("Find a direct contact") become jobs and at most 10 queued firms are researched; one runner at a time (lock file next to the DB); mail server checks stay under 30 an hour so the Fly IP stays off block lists.
+- **Queue a whole stage**: `python -m src.pipeline.contact_job --db /data/pipeline.db --queue-stage enrich` queues every Enriched firm with a person and no best route yet (wrong websites and firms without a person are left out).
+- **Address format from a web search**: when the site shows no personal address, one search for "@domain" reads other people's addresses at the firm (a name beside the address decides the format, else its shape: m.weber = f.last); the mail server check then tries that format first. Needs SERPER_API_KEY in the Fly secrets, like the profile search.
+
 ## v2.1.46 — 2026-12-15
 
 ALLEX dashboard v2.1.62, deployed 15.12.2026 as Fly v154 with `/data/approach_master.csv` (build of 14:03, 1,510 firms). Roman 15.12: "ONE MASTER FILE for duplication / already approached check ... I will not accept one single more mistake of already approached."

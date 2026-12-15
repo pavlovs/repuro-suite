@@ -4,6 +4,17 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.46 — 2026-12-15
+
+ALLEX dashboard v2.1.62. Roman 15.12: "ONE MASTER FILE for duplication / already approached check ... I will not accept one single more mistake of already approached."
+
+### ALLEX — approach master
+- **One master file** `data/approach_master.csv` (Fly: `/data/approach_master.csv`), built by `tools/approach_master_build.py` from every proof source of Phase 1 and Phase 2: the letter sheets Sent_BA1-7 and Sent_BA8, Flo's tracker (Serienbriefe: dates, CRM status, the March and September 2026 mail waves, register number, owner), the BA9/BA10 mail list, the mailbox scan, HubSpot engagements, the vMaster Targets, the ALLEX outreach fields and contact log, the dealroom deals and Roman's recontact marks (`data/approach_manual.csv`). Build of 15.12: 1,433 firms, 821 with proof, 612 tag only.
+- **One check** `tools/approach_check.py` (domains, names, a list file or `--sweep` of every firm in active work) and `src/pipeline/approach.py` behind it: matches on domain, company name, register number, address and owners. A batch tag alone is "check", never proof (rule of 11.12).
+- **Every panel shows the verdict** (Long list, Enriched, Actionable, CRM): Already approached / Linked firm approached / Approach to check, the first proof on the chip, every proof on hover; a Phase 2 login sees no deal or LOI wording.
+- **Guard**: Enrich, Call, Mail, Dig deeper and contact research are refused (409, with the proof) for approached and linked firms unless Roman marked them for recontact; the batch edit refuses the whole batch.
+- **Funnel**: a firm the master proves approached in Phase 1 counts as "Approached in Phase 1" (out of the funnel) like one with an ALLEX send date: 24 review-set firms on 15.12 (e.g. zimeda.de = zimeda.eu, letter 17.06.2025; drwmuellergmbh.de = med-geraete.de).
+
 ## v2.1.45 — 2026-12-15
 
 ALLEX dashboard v2.1.61. Roman 14.12: "Checking the website should be just the beginning." Contact workflow rebuilt (`contact_job.py`); v2.1.43 is on dev (stage tabs), v2.1.44 stays free for the call-again branch.

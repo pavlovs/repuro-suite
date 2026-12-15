@@ -1874,6 +1874,7 @@ if (SERVE_MODE) {
     .then(function(r){ return r.json(); })
     .then(function(d){
       DATA = d;
+      if (DATA.approach_master && DATA.approach_master.loaded === false) showToast('Approach master not loaded: approach flags come from ALLEX fields only', 'error', 10000);
       p2MergeLocal(_dataFetchAt);  // funnel saves made while this load was on its way
       assignRefIds(DATA.records);
       // Restore last-viewed record: localStorage → activity_log fallback → first sorted
@@ -2063,7 +2064,7 @@ function applyAutoSalutation(rec) {
 
 var APPROACHED_BAS = ['BA1','BA2','BA3','BA4','BA5','BA6','BA7'];
 function isApproached(r) {
-  return !!r.outreach_sent_at || APPROACHED_BAS.indexOf(r.briefaktion) >= 0;
+  return !!r.outreach_sent_at || APPROACHED_BAS.indexOf(r.briefaktion) >= 0 || r.appr === 'approached';
 }
 
 function getFilteredRows() {
@@ -2422,7 +2423,18 @@ function p2Log(r) { var l = (DATA.contact_log || {})[r.domain]; return Array.isA
 function p2LetterSent(r) { return P2_SENT_BATCHES.indexOf(r.briefaktion || '') >= 0 || !!r.outreach_sent_at; }
 // Phase 1 approached, with proof (Roman 11.12): a sent letter date, a Phase 1 outreach status (the 2025 chain,
 // no Phase 2 log row) or the master's Approached = "Phase 1". A batch tag alone (BA3, BA11) is not approached.
-function p2Phase1(r) { return !!r.outreach_sent_at || r.master_approached === 'Phase 1' || (!!r.outreach_status && !p2Log(r).length); }
+function p2Phase1(r) { return !!r.outreach_sent_at || r.master_approached === 'Phase 1' || (!!r.outreach_status && !p2Log(r).length) || (r.appr === 'approached' && r.appr_phase !== '2'); }
+// Roman 15.12: the approach master's verdict on every panel (approach.py: master file plus live fields, matched on
+// domain, name, register number, address and owners). The server refuses Enrich, Call and Mail for approached and
+// linked firms unless Roman marked them for recontact; the chip says why, the hover lists every proof.
+var P2_APPR = { approached: ['Already approached', 'bad'], related: ['Linked firm approached', 'bad'], check: ['Approach to check', ''] };
+function p2ApprChip(r) {
+  var a = P2_APPR[r.appr || ''];
+  if (!a) return '';
+  var first = String(r.appr_proof || '').split('; ')[0].replace(/ \[[^\]]*\]/, '');
+  if (first.length > 80) first = first.slice(0, 79) + '\u2026';
+  return '<span class="fl ' + a[1] + '" title="' + p2Esc(r.appr_proof || '') + '"><span>' + a[0] + (r.appr_recontact ? ', recontact allowed' : '') + '</span>' + p2Esc(first) + '</span>';
+}
 // CRM holds only firms contacted in Phase 2: a logged call or mail, or a status only a Phase 2 result sets
 var P2_P2_STATUS = { noanswer: 1, callback: 1, mailsent: 1, bounced: 1 };
 function p2Reached(r) { return p2Log(r).length > 0 || !!P2_P2_STATUS[r.outreach_status || '']; }
@@ -3279,8 +3291,8 @@ function p2PanelLonglist(r) {
   // Roman 11.12: no Phase I / MTI line; one meta line, fixed head height. Phase 1 as a flag: "Approached in
   // Phase 1" only with proof (sent date, status, master), a batch tag alone is just the batch
   var meta = '<div class="meta1">' + [staff, ownerLl ? 'owner ' + p2Esc(ownerLl) : ''].filter(Boolean).join(', ') + '</div>';
-  var sentFlag = p2Phase1(r) ? '<span class="fl"><span>Approached in Phase 1</span>' + p2Esc(r.outreach_sent_at ? p2Date(r.outreach_sent_at) : letter ? 'batch ' + letter.replace('BA', '') : 'master') + '</span>'
-    : letter ? '<span class="fl"><span>Phase 1 batch</span>' + p2Esc(letter === 'testbatch' ? 'test' : letter.replace('BA', '')) + ', no send record</span>' : '';
+  var sentFlag = p2ApprChip(r) || (p2Phase1(r) ? '<span class="fl"><span>Approached in Phase 1</span>' + p2Esc(r.outreach_sent_at ? p2Date(r.outreach_sent_at) : letter ? 'batch ' + letter.replace('BA', '') : 'master') + '</span>'
+    : letter ? '<span class="fl"><span>Phase 1 batch</span>' + p2Esc(letter === 'testbatch' ? 'test' : letter.replace('BA', '')) + ', no send record</span>' : '');
   var nf = v.red_flags.length, flags = t2Flags(r);
   var top = p2FitLines(v, flags.length ? ' <span class="flagtag">' + p2Esc(flags.join(', ')) + '</span>' : '') +
     (v.fit_reason ? '<div class="reason">' + p2Esc(v.fit_reason) + '</div>' : '') +
@@ -3449,7 +3461,7 @@ function p2PanelEnriched(r) {
     : '<div class="sugg">Suggested: <b>' + p2Esc(s.act) + '</b> (' + p2Esc(s.why) + ')</div>';
   // a pull that found nothing is one flag, first on the row (Roman 11.12: never a column of Unknowns without a reason)
   var regFlag = !noMatch ? '' : '<span class="fl bad"><span>Register</span>' + (p2RegInfo(r).foreign ? 'Not German' : p2RegInfo(r).due ? 'Search open' : 'No match') + '</span>';
-  var meta = p2Esc(v.city || v.region) + p2FlagRow(v, true, regFlag);
+  var meta = p2Esc(v.city || v.region) + p2FlagRow(v, true, regFlag + p2ApprChip(r));
   return p2Head(r, v, meta) +
     p2Info(facts + p2NotesField(v) + p2History(r) + '<div class="fitblock"><div class="label">Fit</div>' + p2FitLines(v) + res + '</div>') +
     p2Decide(slot, '', thin ? p2DecRow([['Call', 'c'], ['Mail', 'm'], ['Dig deeper', 'd'], ['Out', 'o']], d, s.act) : p2DecRow([['Call', 'c'], ['Mail', 'm'], ['Out', 'o']], d, s.act, 'c3'),
@@ -3478,7 +3490,7 @@ function p2PanelActionable(r) {
     '<dt>Revenue</dt><dd>' + p2Revenue(r, v) + '</dd><dt>EBITDA</dt><dd>' + p2EbitdaText(r, v) + '</dd>' + p2PrioRow(r) + p2RespRow(r) + p2AddressRow(r, v) + p2RegisterRow(r, v) + '</dl>';
   var buttons = call ? p2DecRow(P2_RESULTS.Call, '') : p2DecRow(P2_RESULTS.Mail, '', '', 'c2');
   // the channel is a switch here too (Roman 11.12): Call or Mail, then who decided it and when
-  return p2Head(r, v, '<span class="who"><button type="button" class="' + (call ? 'on' : '') + '" data-ch="call">Call</button> <button type="button" class="' + (call ? '' : 'on') + '" data-ch="mail">Mail</button></span> set by ' + p2Esc(actorLabel(r.act_set_by)) + (r.act_set_at ? ', ' + p2Date(r.act_set_at) : '')) +
+  return p2Head(r, v, '<span class="who"><button type="button" class="' + (call ? 'on' : '') + '" data-ch="call">Call</button> <button type="button" class="' + (call ? '' : 'on') + '" data-ch="mail">Mail</button></span> set by ' + p2Esc(actorLabel(r.act_set_by)) + (r.act_set_at ? ', ' + p2Date(r.act_set_at) : '') + (p2ApprChip(r) ? '<div class="flagrow">' + p2ApprChip(r) + '</div>' : '')) +
     p2Info('<div><div class="label">Who to reach</div>' +
         (person ? '<div class="reach-name">' + p2Esc(sal + person) + '</div><div class="reach-role">' + roleTxt + '</div>' : '<div class="reach-name none">No person known</div><div class="reach-role"></div>') +
         ((p2General(v.email) || !v.email || !v.phone) && !(r.owner_email || r.owner_phone) ? '<div class="reach-find">' + p2ResearchBlock(r, v) + '</div>' : '') +
@@ -3529,7 +3541,7 @@ function p2PanelCrm(r) {
     p2AddressRow(r, v) + p2RegisterRow(r, v) +
     '<dt>Thesis fit</dt><dd>' + (v.thesis_fit ? '<b>' + v.thesis_fit + ' of 4</b> <span class="none">' + p2Esc([v.klass_segment, p2Role(v)].filter(Boolean).join(' × ')) + '</span>' : '<span class="none">Unknown</span>') + '</dd>' +
     '</dl>';
-  return p2Head(r, v, p2Esc(v.city || v.region) + p2FlagRow(v, true)) +
+  return p2Head(r, v, p2Esc(v.city || v.region) + p2FlagRow(v, true, p2ApprChip(r))) +
     p2Info(crmFacts + '<div><div class="label">Log<button class="addlink" id="pf-addlog">Log a call or mail' + p2K('l') + '</button></div><ul class="log">' + log.join('') + '</ul>' +
       form + '</div>' + p2NotesField(v)) +
     p2Decide('<div class="nextstep"><input id="pf-next" placeholder="Next step" value="' + p2Esc(r.next_step || '') + '"><input id="pf-nextat" placeholder="Date" value="' + p2Esc(p2Date(r.next_step_at)) + '"></div>', '',

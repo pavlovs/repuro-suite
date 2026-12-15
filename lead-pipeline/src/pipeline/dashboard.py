@@ -22,6 +22,7 @@ from urllib.parse import parse_qs, urlparse
 
 from src.config import settings
 from src.config.profile import IndustryProfile
+from src.pipeline import approach
 from src.pipeline import db as pipeline_db
 from src.pipeline import taxonomy_v2
 from src.pipeline.db import get_connection, log_activity
@@ -36,7 +37,7 @@ _USE_V1: bool = False
 _LOOKUP_LOCK = threading.Lock()
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.61"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.62"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -655,8 +656,13 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
         logger.warning("contact_log / register_events read failed: %s", exc)
         contact_log, register_events = {}, {}
 
+    # Roman 15.12.2026: already approached = the approach master plus the firm's own live fields,
+    # matched on domain, name, register number, address and owners (src/pipeline/approach.py)
+    approach_meta = _annotate_approach(records, contact_log)
+
     return {
         "records": records,
+        "approach_master": approach_meta,
         "contact_log": contact_log,
         "register_events": register_events,
         "funnel": funnel,
@@ -675,6 +681,63 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
         # Roman 11.12: register sidecar (owners, people behind a holding, financials) for review-set firms
         "review_register": _review_register(records),
     }
+
+
+def _annotate_approach(records: list[dict], contact_log: dict) -> dict:
+    """Write appr (approached / related / check), appr_proof, appr_safe, appr_phase and
+    appr_recontact on every record that has a record in the approach master or its own fields."""
+    reg = approach.load_master()
+    for d in records:
+        a = approach.assess(d, reg, contact_log.get(d.get("domain"), ()))
+        if not a.state:
+            continue
+        d["appr"] = a.state
+        d["appr_proof"] = a.short(n=3)
+        d["appr_safe"] = a.short(safe=True, n=2)
+        d["appr_phase"] = a.phase
+        if a.recontact:
+            d["appr_recontact"] = a.recontact
+    m = reg.meta if reg else {}
+    return {
+        "loaded": reg is not None,
+        "built_at": m.get("built_at") or "",
+        "rows": m.get("rows") or 0,
+        "approached": m.get("approached") or 0,
+    }
+
+
+# Moves an approached firm may not make without Roman's recontact mark (Roman 15.12.2026)
+_APPROACH_MOVES: tuple = (
+    ("review_decision", ("enrich",)),
+    ("act_decision", ("call", "mail", "deeper")),
+)
+
+
+def _approach_block(conn: sqlite3.Connection, domain: str, updates: dict, safe: bool = False) -> Optional[str]:
+    """Refusal text when `updates` moves an approached (or related) firm to Enrich, Call, Mail, Dig
+    deeper or contact research and the firm has no recontact mark; None otherwise."""
+    moves = [k for k, vals in _APPROACH_MOVES if updates.get(k) in vals]
+    if updates.get("contact_research_at"):
+        moves.append("contact_research_at")
+    if not moves:
+        return None
+    row = conn.execute("SELECT * FROM company_records WHERE domain = ?", (domain,)).fetchone()
+    if row is None:
+        return None
+    cur = dict(row)
+    if not [k for k in moves if cur.get(k) != updates.get(k)]:
+        return None  # the same decision saved again
+    try:
+        logs = [dict(r) for r in conn.execute("SELECT at, channel, result FROM contact_log WHERE domain = ?", (domain,))]
+    except sqlite3.Error:
+        logs = []
+    a = approach.assess(cur, approach.load_master(), logs)
+    if not approach.blocks(a):
+        return None
+    return (
+        f"{cur.get('full_name') or domain} was already approached: {a.short(safe=safe, n=2)}. "
+        "It goes to Enrich, Call or Mail only with Roman's recontact mark (approach master)."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -796,6 +859,11 @@ PHASE2_FIELDS: frozenset[str] = frozenset(
         "master_stage_no",
         "master_stage",
         "master_approached",
+        # Roman 15.12: approach master state (appr_proof is replaced by the safe text for Phase 2)
+        "appr",
+        "appr_proof",
+        "appr_phase",
+        "appr_recontact",
     }
 )
 # Contact and CRM fields a later Phase 2 step will write (the Phase 1 contact and outreach columns).
@@ -993,7 +1061,11 @@ def _phase2_payload(data: dict) -> dict:
     """The dashboard payload for a Phase 2 login: review-set firms only, Taxonomy fields only,
     no Phase 1 aggregates (empty values of the same type, so the page never breaks)."""
     recs = [
-        {k: v for k, v in r.items() if k in PHASE2_FIELDS}
+        dict(
+            {k: v for k, v in r.items() if k in PHASE2_FIELDS},
+            # no LOI or deal wording for a Phase 2 login (sharing rule 08.12)
+            **({"appr_proof": r["appr_safe"]} if r.get("appr_safe") else {}),
+        )
         for r in data.get("records", [])
         if r.get("review_set")
     ]
@@ -1011,6 +1083,7 @@ def _phase2_payload(data: dict) -> dict:
         "outreach_breakdown": {},
         "dropoff": {"stages": [], "total": 0},
         "required_fields": data.get("required_fields", []),
+        "approach_master": data.get("approach_master") or {},
         "last_edited_domain": last if last in doms else "",
         "review_research": {
             d: v for d, v in (data.get("review_research") or {}).items() if d in doms
@@ -2098,6 +2171,9 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                     else:
                         edits[f] = {"by": actor, "at": stamp}
                 updates["field_edits"] = json.dumps(edits, ensure_ascii=False)
+            blocked = _approach_block(conn, domain, updates, safe=self._scope() == "phase2")
+            if blocked:
+                return 409, blocked
             return None
 
         last_exc: Exception = RuntimeError("no attempts made")
@@ -2383,6 +2459,16 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             parse_qs(urlparse(self.path).query).get("actor", [None])[0]
         )
         last_exc: Exception = RuntimeError("no attempts made")
+        # Roman 15.12.2026: no batch moves an approached firm to Enrich or contact research
+        with get_connection(db_path) as conn:
+            refused = [b for b in (_approach_block(conn, d, updates) for d in domains) if b]
+        if refused:
+            self._json_error(
+                409,
+                f"{len(refused)} of {len(domains)} firms were already approached, nothing saved. "
+                + " | ".join(refused[:3]),
+            )
+            return
         for attempt in range(5):
             try:
                 with get_connection(db_path) as conn:

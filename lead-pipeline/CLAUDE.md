@@ -2,6 +2,23 @@
 
 Automated lead research and classification pipeline for Repuro GmbH. Identifies and qualifies German ambulatory healthcare distributors (Medizintechnik / Sprechstundenbedarf) as M&A platform or add-on targets. Outputs are Serienbriefe-ready rows for the Word mail merge template. Always respond in English.
 
+## Already approached: one master, one check (Roman 15.12.2026, hard rule)
+Every statement that a firm was or was not approached, every duplicate check, every call, mail or letter list is checked with
+`python tools/approach_check.py <domains or names> | --file <list.xlsx> [--sheet NAME] | --pull --sweep` and quotes its verdict.
+Never from one field, one sheet, a batch tag or memory.
+- Master file: `data/approach_master.csv` (one row per firm, every proof with date and source; `.meta.json` = sources and gaps;
+  `approach_master_report.md` = tag-only firms). Copy on Fly: `/data/approach_master.csv`. Rebuild after any new proof source or
+  outreach wave: `python tools/approach_master_build.py --db <fresh live copy>`, then `fly sftp put` both files to `/data/`.
+- Sources: Sent_BA1-7 / Sent_BA8 (longlist v3), Flo's tracker v6 Serienbriefe (dates, CRM status, March and September 2026 mails,
+  register number), BA9/BA10 mail list, mailbox scan, HubSpot, vMaster Targets, ALLEX live fields and contact log, dealroom deals,
+  `data/approach_manual.csv` (Roman's recontact marks, aliases, sister links). Not covered: Flo's own mailbox, unlogged calls.
+- Match on domain, company name, register number, address and owners: the same firm under a new domain (zimeda.de = zimeda.eu)
+  and sister firms at the same address or with the same owning company are caught.
+- Verdicts: APPROACHED (proof), RELATED (linked firm approached), CHECK (tag without proof, same owner person, other TLD),
+  NO RECORD FOUND (in the listed sources; never "not approached" as a fact). A batch tag alone is never proof (Roman 11.12).
+- ALLEX shows the verdict as a chip on every panel and refuses Enrich, Call, Mail, Dig deeper and contact research (409) for
+  APPROACHED and RELATED firms unless `approach_manual.csv` holds Roman's `recontact` mark (`src/pipeline/approach.py`).
+
 ## Core Working Principles
 1. Invoke multiple independent operations simultaneously where possible.
 2. Verify solutions before finishing — run the CLI, check output files.
@@ -117,7 +134,7 @@ data/output/                 # Final deliverables (Excel, PDF, dashboard HTML)
   - Sheet `ORBIS_search`: ~498 unique companies with NACE, revenue, MA, ownership
   - Sheet `MASTER_Cleaning`: pre-ORBIS company universe (~2,000 total scope)
   - Sheet `LLM_prep1`: 128 already-classified companies (ground truth for few-shot)
-  - Sheet `Serienbriefe`: 378 already-approached companies (deduplication reference)
+  - Sheet `Serienbriefe`: 2025 letters (one source of the approach master; never a dedup check on its own)
   - Sheet `Städte-Regionen-Matching`: 709-city region lookup (city → region + preposition)
 - `data/staging/00_wlw_raw.csv` — WLW scraper output (input to ingest, read-only after)
 

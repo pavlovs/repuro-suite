@@ -1122,6 +1122,48 @@ def _profile_label(url: str) -> str:
     return "Public page naming the person, from search snippet, not opened"
 
 
+def _shape(local: str) -> Optional[str]:
+    """The address format from the shape of a personal local part alone ('m.weber' -> 'f.last')."""
+    if local in GENERIC or any(w in local for w in ("info", "service", "kontakt", "vertrieb", "sales")):
+        return None
+    if re.fullmatch(r"[a-z]\.[a-z][a-z\-]{2,}", local):
+        return "f.last"
+    if re.fullmatch(r"[a-z]{2,}\.[a-z][a-z\-]{2,}", local):
+        return "first.last"
+    if re.fullmatch(r"[a-z]{2,}-[a-z]{3,}", local):
+        return "first-last"
+    return None
+
+
+def format_from_search(domain: str, provider: SearchProvider, pause: float = 1.0) -> Optional[str]:
+    """The firm's address format from other people's addresses at the domain in web search results
+    (a name beside the address decides it; else the address's shape). One query."""
+    d = _site(domain)
+    try:
+        hits = provider.search(f'"@{d}"')
+    except (httpx.HTTPError, ValueError) as e:
+        logger.warning("format search failed (%s): %s", provider.name, e)
+        return None
+    time.sleep(pause)
+    keys: Counter[str] = Counter()
+    for h in hits:
+        blob = f"{h.title} {h.snippet}"
+        for e in EMAIL_RE.findall(blob):
+            e = e.lower()
+            if e.split("@")[1] != d:
+                continue
+            local = e.split("@")[0]
+            named = None
+            for f, l in NAME_RE.findall(blob):
+                for k, v in pattern_locals(translit(f), translit(l)).items():
+                    if v == local:
+                        named = k
+            k = named or _shape(local)
+            if k:
+                keys[k] += 1
+    return keys.most_common(1)[0][0] if keys else None
+
+
 def find_profiles(
     p: Person, firm: str, domain: str, provider: SearchProvider, pause: float = 1.0
 ) -> list[dict]:
@@ -1517,6 +1559,9 @@ def research(
             }
             break
     learned = learn_format(pages, emails)
+    if "email" not in res and not learned and search is not None:
+        learned = format_from_search(domain, search)
+        res["tried"].append(f"address format from a web search for @{domain}: {learned or 'none found'}")
     res["learned_format"] = learned
     if learned:
         res["tried"].append(f"format at the domain: {learned}")
@@ -1743,6 +1788,61 @@ def _cached_fetch(cache_dir: Path) -> Fetch:
     return fetch
 
 
+# -- runner on Fly ---------------------------------------------------------------------------------
+
+LOCK_STALE_S = 2 * 3600
+SMTP_PER_HOUR = 30  # mail server checks per hour from the Fly IP: slow enough to stay off block lists
+
+
+def _take_lock(path: Path) -> bool:
+    """One runner at a time: a lock file with the pid; a lock older than LOCK_STALE_S is taken over."""
+    try:
+        if path.exists() and time.time() - path.stat().st_mtime > LOCK_STALE_S:
+            path.unlink()
+        fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        return False
+    os.write(fd, str(os.getpid()).encode())
+    os.close(fd)
+    return True
+
+
+def queue_stage(conn: sqlite3.Connection, stage: str, by: str) -> list[int]:
+    """Jobs for every firm of a funnel stage ('enrich' = Enriched and later) that has a person and no
+    best route yet. Wrong websites and firms without a target are left out by queue()."""
+    rows = conn.execute(
+        "SELECT domain FROM company_records WHERE review_decision = ?"
+        " AND (contact_route IS NULL OR contact_route = '') ORDER BY domain",
+        (stage,),
+    ).fetchall()
+    return [j for j in (queue(conn, r[0], by) for r in rows) if j]
+
+
+def serve(db_path: Path, interval: int = 600, cap: int = 10, rounds: Optional[int] = None) -> None:
+    """The Fly runner (supervisord program contact-job): every `interval` seconds, panel requests become
+    jobs and at most `cap` queued firms are researched; mail server checks stay under SMTP_PER_HOUR."""
+    lock = Path(db_path).with_name("contact_job.lock")
+    done = 0
+    window: list[float] = []
+    while rounds is None or done < rounds:
+        done += 1
+        if _take_lock(lock):
+            try:
+                now = time.time()
+                window[:] = [t for t in window if now - t < 3600]
+                smtp_left = max(0, SMTP_PER_HOUR - len(window))
+                out = run(db_path, limit=min(cap, smtp_left) or cap, smtp=smtp_left > 0)
+                window.extend([time.time()] * min(len(out), smtp_left))
+                for r in out:
+                    logger.warning("contact job %s: %s, %s", r.get("domain"), r.get("status"), r.get("route"))
+            except Exception:  # noqa: BLE001 - the runner keeps going; the next round retries
+                logger.exception("contact runner round failed")
+            finally:
+                lock.unlink(missing_ok=True)
+        if rounds is None or done < rounds:
+            time.sleep(interval)
+
+
 def dry_run_domains(
     db_path: Path,
     domains: list[str],
@@ -1786,6 +1886,9 @@ def main(argv: Optional[list[str]] = None) -> None:
     ap.add_argument("--db", type=Path, required=True)
     ap.add_argument("--queue", nargs="*", default=None, help="domains to queue")
     ap.add_argument("--by", default="cli")
+    ap.add_argument("--queue-stage", default=None, help="queue every firm of this review stage (e.g. enrich) without a route")
+    ap.add_argument("--serve", action="store_true", help="the Fly runner: loop, lock, capped rounds")
+    ap.add_argument("--interval", type=int, default=600, help="with --serve: seconds between rounds")
     ap.add_argument("--run", action="store_true")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--no-smtp", action="store_true", help="skip the mail server check")
@@ -1831,7 +1934,17 @@ def main(argv: Optional[list[str]] = None) -> None:
             search=search_provider_from_env() if a.search_in_dry_run else None,
             cache_dir=a.cache,
         )
+    elif a.serve:
+        logging.getLogger().setLevel(logging.WARNING)
+        serve(a.db, interval=a.interval, cap=a.limit or 10)
     else:
+        if a.queue_stage:
+            conn = sqlite3.connect(a.db, timeout=10)
+            conn.row_factory = sqlite3.Row
+            ids = queue_stage(conn, a.queue_stage, a.by)
+            conn.commit()
+            conn.close()
+            print(f"queued {len(ids)} firms of stage {a.queue_stage}")
         if a.queue:
             conn = sqlite3.connect(a.db, timeout=10)
             conn.row_factory = sqlite3.Row

@@ -6,7 +6,7 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ## v2.1.49 — 2026-12-15
 
-ALLEX dashboard v2.1.64: v2.1.48 (contact job on Fly) plus the screen fixes below. Roman 15.12: "look at the priority button ... SHOW THE APPROACH PROOF".
+ALLEX dashboard v2.1.64, deployed 15.12.2026 as Fly v155: v2.1.48 (contact job on Fly; its web search stays off until a search key is set on Fly) plus the screen fixes below. Same day on live: smtonline.de, kroener-medical.de and sani-rd.de set Out as already approached, reason in Notes, backup taken first. Roman 15.12: "look at the priority button ... SHOW THE APPROACH PROOF".
 
 ### ALLEX — Priority buttons
 - **No wrap, no clip**: the buttons never break inside; with the site hidden the Priority row spans the record width (it was about 190 px for 220 px of buttons, and the fixed 22 px height clipped "1 Platform").

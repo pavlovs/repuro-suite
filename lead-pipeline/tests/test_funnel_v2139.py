@@ -127,7 +127,7 @@ def test_count_lines_copy_and_no_match_grid() -> None:
     )
     assert got["n1"] == "1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a" and got["n2"].endswith("GmbH & Co. KG")  # whole, with the legal form (Roman 14.12)
     assert got["s3"] == {"act": "Call", "why": "owner aged 62, family-owned, no contact yet"}
-    assert got["s1"] == "family-owned, phone known" and got["kind"] == ' <span class="none">(direct)</span>' and got["kind2"] == ""  # the job's number shows, a different number carries no kind
+    assert got["s1"] == "family-owned, phone known" and got["kind"] == ' <span class="none">(unconfirmed: marked direct by the old check, may be wrong)</span>' and got["kind2"] == ' <span class="none">(unconfirmed: source unknown)</span>'  # Roman 15.12: every number says what it is and whether it is confirmed
 
 
 # --- I: the phone kind column and the contact job's write

@@ -1571,6 +1571,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .research .cands { color: var(--ink-3); margin-top: 2px; }
 .pf .linkbtn { padding: 0; font-size: 13px; font-weight: 700; color: var(--ci-brand); text-align: left; }
 .pf .tag { font-size: 12px; color: var(--ink-3); margin-left: 6px; }
+.pf .tag.bad { color: var(--ci-alert); }
 .pf .ptag { font-size: 12px; font-weight: 600; color: var(--ci-white); background: var(--ok); padding: 1px 7px; border-radius: 4px; margin-left: 6px; white-space: nowrap; }
 .pf .whosel { font-size: 12px; font-weight: 600; color: var(--ink); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 4px; height: 22px; background: var(--surface); }
 .pf .bandsel { font-size: 12px; font-weight: 500; color: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r); padding: 0 4px; height: 22px; background: var(--surface); }
@@ -2475,7 +2476,21 @@ function p2FmtPhone(x) {  // "+499417886215" -> "+49 941 788 6215"; a number som
   parts.push(rest);
   return '+' + m[1] + ' ' + parts.join(' ');
 }
-function p2PhoneKind(r, v) { return v.phone && r.owner_phone_kind && p2Digits(v.phone) === p2Digits(r.owner_phone) ? ' <span class="none">(' + p2Esc(r.owner_phone_kind) + ')</span>' : ''; }
+// Every number says what it is and whether anyone confirmed it (Roman 15.12: "we absolutely cannot have mistakes;
+// if unconfirmed we should add that"). Who typed gf_phone comes from the change log (contact_prov)
+function p2ByPerson(a) { return a === 'roman' || a === 'chris' || a === 'team'; }
+function p2PhoneKind(r, v) {
+  if (!v.phone) return '';
+  var d = p2Digits(v.phone), a = (r.contact_prov || {}).gf_phone, t;
+  if (r.gf_phone && d === p2Digits(r.gf_phone)) t = p2ByPerson(a) ? 'entered by ' + actorLabel(a) : 'unconfirmed: imported, may be the switchboard';
+  else if (r.owner_phone && d === p2Digits(r.owner_phone)) {
+    if (r.owner_phone_kind === 'direct') t = r.contact_route ? "personal line, beside the name on the firm's site" : 'unconfirmed: marked direct by the old check, may be wrong';
+    else if (r.owner_phone_kind === 'switchboard') t = 'switchboard';
+    else t = 'unconfirmed: kind unknown';
+  } else if (r.site_phone && d === p2Digits(r.site_phone)) t = "switchboard, from the firm's site";
+  else t = 'unconfirmed: source unknown';
+  return ' <span class="none">(' + p2Esc(t) + ')</span>';
+}
 function p2Phone(r) {
   if (r.gf_phone) return String(r.gf_phone);
   if (r.owner_phone) return String(r.owner_phone);  // the contact job's number (direct or switchboard)
@@ -2605,7 +2620,7 @@ function p2View(r) {
     owner: own || null, owner_share: p2OwnerTotal(r) || (r.gesellschafter_share_pct != null && r.gesellschafter_share_pct !== '' ? +r.gesellschafter_share_pct : null),
     owner_is_person: person, owner_age: person ? p2OwnerAge(r) : null,
     revenue_m_eur: +r.revenue_tsd_eur ? Math.round(+r.revenue_tsd_eur / 100) / 10 : null, revenue_fy: r.revenue_year ? String(r.revenue_year) : (r.revenue_fy || ''),
-    managing_director: p2Nice(r.gf_name) || null, phone: p2Phone(r), email: r.gf_email || null,
+    managing_director: p2Nice(r.gf_name) || null, phone: p2Phone(r), email: r.gf_email || r.owner_email || null,  // the contact job's own address when none was typed (Roman 15.12)
     sal: P2_SAL[String(r.anrede || '').toUpperCase()] || null,
     ownership: (r.is_pe_backed || (!family && !grp && resOwn === 'pe')) ? 'PE' : (regGroup || grp || resGroup) ? 'Group' : family ? (p2NoMajority(r) ? 'Mixed' : 'Family') : own ? 'Holding' : '',
     group: regGroup ? regGroup : grp ? P2_KNOWN_GROUPS[grp] : resGroup ? 'a group (per the website)' : '',
@@ -3014,7 +3029,31 @@ function p2Target(v) {
   if (v.managing_director) return { name: v.managing_director, role: 'Managing director' };
   return null;
 }
-function p2General(mail) { return /^(info|service|kontakt|contact|office|mail|post|vertrieb|sales|zentrale)@/i.test(mail || ''); }
+// a function inbox (info@, technik@, kundendienst@, ...) or an address that cannot be written to is no personal contact
+function p2General(mail) { return p2FunctionMail(mail) || p2Broken(mail); }
+function p2FunctionMail(mail) {
+  var at = String(mail || '').toLowerCase().split('@');
+  if (at[1] && at[0] === at[1].split('.')[0]) return true;  // optiplan@optiplan.org: the firm's own name
+  return /^(info|service|kontakt|contact|office|mail|post|vertrieb|sales|zentrale|technik|kundendienst|kundenservice|marktplatz|call|request|anfrage|einkauf|shop|impressum|datenschutz|support|team|empfang|verwaltung|buchhaltung|rechnung|bestellung|auftrag|order|hallo|hello|karriere|jobs|bewerbung|presse|marketing|webmaster|admin|praxis|labor|hotline|dispo|lager|versand|werkstatt|reparatur|termin|wartung|[a-z]*(shop|service|info|vertrieb|technik))([._-][a-z]+)*@/i.test(mail || '');
+}
+function p2Broken(mail) { return !!mail && (/nospam|spam|remove|entfernen/i.test(mail) || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(mail)); }
+// what the shown address is and where it comes from; a guess is never shown as an address (contact_route_detail)
+function p2MailTag(r, v) {
+  var m = String(v.email || '');
+  if (!m) return '';
+  if (p2Broken(m)) return '<span class="tag bad">broken address, do not use</span>';
+  if (p2FunctionMail(m)) return '<span class="tag">function inbox, not personal</span>';
+  var a = (r.contact_prov || {}).gf_email, src;
+  if (r.owner_email && !r.gf_email && m.toLowerCase() === String(r.owner_email).toLowerCase())
+    src = r.contact_confidence === 'pattern confirmed by the mail server' ? 'confirmed by the mail server' : "found on the firm's site";
+  else if (p2ByPerson(a)) src = 'entered by ' + actorLabel(a);
+  else if (a === 'imprint') src = 'from the imprint';
+  else src = 'unconfirmed: imported';
+  var who = [v.managing_director, v.owner_is_person ? v.owner : '', r.contact_name].filter(Boolean).join(' ');
+  var local = m.split('@')[0].toLowerCase();
+  var named = p2NameTokens(who).map(p2Translit).some(function(t) { return t.length >= 3 && local.indexOf(t) >= 0; });
+  return ' <span class="none">(' + (named ? 'personal, ' : 'personal or a colleague, ') + p2Esc(src) + ')</span>';
+}
 function p2Translit(x) { return x.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z-]/g, ''); }
 // the usual address patterns, tested by the agent, never claimed as found
 function p2Patterns(t, domain) {
@@ -3030,6 +3069,19 @@ function p2ResearchBlock(r, v) {
   if (!r.contact_research_at) return '<div class="research"><button class="linkbtn" id="pf-research">Find a direct contact</button></div>';
   var when = String(r.contact_research_at).slice(0, 10);
   return '<div class="research">Contact search running since ' + (when === p2Today() ? 'today' : p2Date(when)) + ' (' + p2Esc(actorLabel(r.contact_research_by)) + ')</div>';
+}
+// Best route (Roman 15.12): the contact job's one label per firm, with what backs it. Guesses carry their
+// label ("Guess, not tested"), profiles their source ("from search snippet, not opened"); never shown as found
+function p2Route(r) {
+  if (!r.contact_route) return '';
+  var d = {}; try { d = JSON.parse(r.contact_route_detail || '{}') || {}; } catch (e) { d = {}; }
+  var bits = [];
+  if (d.firm_mobile) bits.push('firm mobile ' + p2Esc(p2FmtPhone(d.firm_mobile.phone)));
+  if (d.second_email) bits.push(p2Esc(d.second_email.name) + ': ' + p2Esc(d.second_email.email));
+  (d.profiles || []).slice(0, 2).forEach(function(p) { if (/^https:\/\//.test(p.url || '')) bits.push('<a href="' + p2Esc(p.url) + '" target="_blank" rel="noopener noreferrer">' + p2Esc(p.label) + '</a>'); });
+  if (d.assistant) bits.push(p2Esc(d.assistant.name) + ' (' + p2Esc(d.assistant.role) + ') ' + p2Esc(p2FmtPhone(d.assistant.phone)));
+  if (d.guess) bits.push(p2Esc(d.guess.email) + ' <span class="none">(' + p2Esc(d.guess.label) + ')</span>');
+  return '<dt>Best route</dt><dd>' + p2Esc(r.contact_route) + (bits.length ? '<div class="none">' + bits.join('<br>') + '</div>' : '') + '</dd>';
 }
 function p2NameTokens(n) {  // lower-case name tokens without titles and legal forms, 3 letters or more
   return String(n || '').toLowerCase().replace(/\b(gmbh|mbh|kg|ag|holding|erbengemeinschaft|besitzgesellschaft|dr|prof|dipl|ing|med|herr|frau)\b\.?/g, ' ')
@@ -3376,8 +3428,8 @@ function p2PanelEnriched(r) {
   // 4 Contact
   var contact = '<dl class="facts">' +
     '<dt>Phone</dt><dd>' + p2Ed(r, 'gf_phone', val(v.phone ? p2FmtPhone(v.phone) : '', 'Unknown'), r.gf_phone || v.phone) + p2PhoneKind(r, v) + '</dd>' +
-    '<dt>Mail</dt><dd>' + p2Ed(r, 'gf_email', val(v.email, 'Unknown'), r.gf_email) + (p2General(v.email) ? '<span class="tag">general inbox</span>' : '') + '</dd>' +
-    (p2Target(v) && !(r.owner_email || r.owner_phone) ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + '</dl>';
+    '<dt>Mail</dt><dd>' + p2Ed(r, 'gf_email', val(v.email, 'Unknown'), r.gf_email) + p2MailTag(r, v) + '</dd>' +
+    (p2Target(v) && !(r.owner_email || r.owner_phone) ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r) + '</dl>';
 
   var facts = p2Sec('Company', coNote || miss([['address', !v.street && !v.plz_ort]]), agree === false || noMatch, company) +
     p2Sec('Owner', miss([['owner', !v.owner], ['age', v.owner_is_person && !ageNow], ['managing director', !v.managing_director]]), !v.owner, ownerSec) +
@@ -3413,13 +3465,13 @@ function p2RespRow(r) {
 function p2Who(r) { var o = r && r.target_owner; return o === 'chris' ? 'Chris' : o === 'roman' ? 'Roman' : (getActor() === 'chris' ? 'Chris' : 'Roman'); }
 function p2PanelActionable(r) {
   var v = p2View(r);
-  var person = v.managing_director || (v.owner_is_person ? v.owner : '');
-  var roleTxt = v.managing_director ? 'Managing director' : (person ? 'Owner' : '');
+  var person = v.managing_director || (v.owner_is_person ? v.owner : '') || r.contact_name || '';  // the contact job's person when ALLEX has none (Roman 15.12)
+  var roleTxt = v.managing_director ? 'Managing director' : v.owner_is_person && v.owner ? 'Owner' : person ? (r.contact_role || '') : '';
   var sal = !v.managing_director && v.owner_is_person && v.sal ? v.sal + ' ' : '';
   var call = r.act_decision === 'call';
-  function line(lbl, val, none, big) { return '<dt>' + lbl + '</dt>' + (val ? '<dd' + (big ? ' class="big"' : '') + '>' + p2Esc(lbl === 'Phone' ? p2FmtPhone(val) : val) + (lbl === 'Phone' ? p2PhoneKind(r, v) : '') + '</dd>' : '<dd><span class="none">' + none + '</span></dd>'); }
+  function line(lbl, val, none, big) { return '<dt>' + lbl + '</dt>' + (val ? '<dd' + (big ? ' class="big"' : '') + '>' + p2Esc(lbl === 'Phone' ? p2FmtPhone(val) : val) + (lbl === 'Phone' ? p2PhoneKind(r, v) : lbl === 'Mail' ? p2MailTag(r, v) : '') + '</dd>' : '<dd><span class="none">' + none + '</span></dd>'); }
   var facts = '<dl class="facts">' +
-    (call ? line('Phone', v.phone, 'Unknown', true) + line('Mail', v.email, 'Unknown') : line('Mail', v.email, 'Unknown', true) + line('Phone', v.phone, 'Unknown')) +
+    (call ? line('Phone', v.phone, 'Unknown', true) + line('Mail', v.email, 'Unknown') : line('Mail', v.email, 'Unknown', true) + line('Phone', v.phone, 'Unknown')) + p2Route(r) +
     '<dt>Owner</dt><dd>' + (v.owner ? p2Esc(v.owner) + (v.owner_share != null ? ', ' + p2Pct(v.owner_share) : '') : '<span class="none">Not listed</span>') + '</dd>' +
     '<dt>Ownership</dt><dd>' + (v.ownership === 'Family' ? '<span class="green">Family</span>' : v.ownership === 'Mixed' ? 'No person majority' : v.ownership === 'Holding' ? 'Holding (owner unknown)' : v.ownership === 'PE' ? 'PE-owned' : v.ownership === 'Group' ? 'Part of ' + p2Esc(v.group) : '<span class="none">Unknown</span>') + '</dd>' +
     '<dt>Staff</dt><dd>' + (v.staff || '<span class="none">Unknown</span>') + '</dd>' +
@@ -3471,7 +3523,7 @@ function p2PanelCrm(r) {
     '<dt>Contact</dt><dd>' + contact + '</dd>' +
     p2RespRow(r) +
     '<dt>Phone</dt><dd>' + (v.phone ? p2Esc(p2FmtPhone(v.phone)) + p2PhoneKind(r, v) : '<span class="none">Unknown</span>') + '</dd>' +
-    (v.email ? '<dt>Mail</dt><dd>' + p2Esc(v.email) + '</dd>' : '') +
+    (v.email ? '<dt>Mail</dt><dd>' + p2Esc(v.email) + p2MailTag(r, v) + '</dd>' : '') +
     '<dt>Owner</dt><dd>' + (v.owner ? p2Esc(v.owner) + (v.owner_share != null ? ', ' + p2Pct(v.owner_share) : '') : '<span class="none">Not listed</span>') + '</dd>' +
     '<dt>Staff</dt><dd>' + (v.staff || '<span class="none">Unknown</span>') + '</dd>' +
     p2AddressRow(r, v) + p2RegisterRow(r, v) +

@@ -276,6 +276,10 @@ _OUTREACH_COLUMNS: list[tuple[str, str]] = [
     ),  # found on a page / confirmed by the mail server / not verifiable
     ("contact_url", "TEXT"),  # page the address or number was found on
     ("contact_checked_at", "TEXT"),
+    # Roman 15.12: best route per firm (contact_job.route_label: Own line and email ... Switchboard only)
+    # and its detail as JSON (profiles from search snippets, second MD's email, assistant, guesses)
+    ("contact_route", "TEXT"),
+    ("contact_route_detail", "TEXT"),
     # Roman 11.12: Phase 2 funnel screen. CRM next step (free text) and its date (YYYY-MM-DD);
     # the "Find <name>'s own mail and phone" request (server-set: when, which login). The research
     # job itself (contact_job.py) picks up rows with contact_research_at set.

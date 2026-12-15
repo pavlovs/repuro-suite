@@ -12,3 +12,7 @@ fpdf2>=2.7.0
 # Utilities
 tenacity>=8.2.0
 httpx>=0.27.0  # site_frame (M41 site-mode / site-proxy)
+
+# Contact job (v2.1.45): phone number validation, PDF text on firm sites
+phonenumbers>=8.13.0
+pypdf>=5.0.0

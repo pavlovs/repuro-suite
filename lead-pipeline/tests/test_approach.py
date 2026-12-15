@@ -498,3 +498,21 @@ def test_sister_under_the_same_owning_company_is_related(tmp_path):
 def test_signed_and_dd_stages_are_proof():
     for st in ("NDA signed", "DD", "Signed"):
         assert A.assess({"domain": "x-firm.de", "master_stage": st}, None).state == "approached", st
+
+
+def test_every_allex_outreach_status_counts_as_contact():
+    """Every db.OUTREACH_STATUSES value is a contact or an attempt (15.12: 'mailsent' was missed)."""
+    from src.pipeline import db as pipeline_db
+
+    assert set(pipeline_db.OUTREACH_STATUSES) <= A.CONTACT_STATUSES
+    a = A.assess({"domain": "x-firm.de", "outreach_status": "mailsent"}, None)
+    assert a.state == "approached"
+
+
+def test_phase2_contact_stays_workable():
+    """A firm Roman contacted in Phase 2 (contact log 15.12) is approached but not blocked."""
+    log = [{"at": "2026-12-15T12:51:29", "channel": "Mail", "result": "Mail sent"}]
+    a = A.assess({"domain": "sysmedo.de", "outreach_status": "mailsent"}, None, log)
+    assert a.state == "approached" and a.phase == "2" and not A.blocks(a)
+    old = A.assess({"domain": "x-firm.de", "outreach_sent_at": "2025-06-10"}, None)
+    assert A.blocks(old)

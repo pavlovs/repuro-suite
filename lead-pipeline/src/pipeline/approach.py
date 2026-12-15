@@ -56,6 +56,13 @@ CONTACT_STATUSES = frozenset(
         "followup2",
         "hold",
         "meeting",
+        "offer",
+        "deal",
+        # Phase 2 first contact (contact_log results): an attempt counts, nobody contacts twice
+        "noanswer",
+        "callback",
+        "mailsent",
+        "bounced",
     }
 )
 # vMaster / CRM stages that only exist after a contact (Hold = parked: not proof on its own)
@@ -812,8 +819,12 @@ def assess(
 
 
 def blocks(a: Assessment) -> bool:
-    """True when the firm may not move to Enrich, Call or Mail (no recontact mark)."""
-    return a.state in BLOCKING_STATES and not a.recontact
+    """True when the firm may not move to Enrich, Call or Mail: approached before Phase 2 (or a
+    linked firm was) and no recontact mark. A firm someone contacted in Phase 2 is in the funnel's
+    CRM already and stays workable there (15.12: Roman's broker inquiries)."""
+    if a.recontact or a.state not in BLOCKING_STATES:
+        return False
+    return not (a.state == "approached" and a.phase == "2")
 
 
 # ---------------------------------------------------------------------------

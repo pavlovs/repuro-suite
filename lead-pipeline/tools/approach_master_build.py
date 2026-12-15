@@ -1010,6 +1010,34 @@ def _hs_date(t) -> str:
         return norm_date(str(t)[:10])
 
 
+OUT_OF_SCOPE_ONLY = ("HubSpot", "mailboxes live")
+MEDICAL_NAME = re.compile(
+    r"medi|med\b|klinik|praxis|dental|labor|sani|health|pharma|endo|ortho|radiolog|sono|ultraschall"
+    r"|hygien|steri|reha|care|pflege|arzt|aerzt|hospital|vital|diagnost|therap|chirurg|optik|hör|hoer",
+    re.I,
+)
+
+
+def _in_scope(f, allex_domains: set = frozenset()) -> bool:
+    """In ALLEX (the medtech universe), a medtech source, or only HubSpot / the live mailbox read
+    but a medical name or domain. A firm in ALLEX always stays: its block must never drop."""
+    if f.domains & allex_domains:
+        return True
+    if any(e.source.split(":")[0] not in OUT_OF_SCOPE_ONLY for e in f.evidence):
+        return True
+    return bool(MEDICAL_NAME.search(" ".join(sorted(f.names) + sorted(f.domains))))
+
+
+def _write_rows(path: Path, firms: list) -> None:
+    tmp = path.with_suffix(".csv.tmp")
+    with open(tmp, "w", encoding="utf-8-sig", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=MASTER_COLUMNS)
+        w.writeheader()
+        for f in firms:
+            w.writerow(firm_to_row(f))
+    tmp.replace(path)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument(
@@ -1083,6 +1111,18 @@ def main(argv=None) -> int:
         if id(f) not in seen:
             seen.add(id(f))
             firms.append(f)
+    # scope (Roman 15.12.2026: "don't count the industry firms"): HubSpot and the live mailbox read
+    # log every mail, so they also bring the 2025 industry campaign (Briefaktion 1), investors and
+    # advisers. A firm stays only with a medtech source (ALLEX, tracker, longlist, vMaster, BA9/BA10,
+    # mailbox scan, manual, deal folders, deals.md, broker lists, dealroom) or a medical name; the
+    # rest goes to approach_out_of_scope.csv for review, never counted.
+    allex_domains: set = set()
+    if a.db and Path(a.db).exists():
+        _c = sqlite3.connect(f"file:{a.db}?mode=ro", uri=True)
+        allex_domains = {reg_domain(r[0]) for r in _c.execute("SELECT domain FROM company_records")}
+        _c.close()
+    out_scope = [f for f in firms if not _in_scope(f, allex_domains)]
+    firms = [f for f in firms if _in_scope(f, allex_domains)]
     firms.sort(key=lambda f: (f.state != "approached", f.domain or f.name))
     a.out.mkdir(parents=True, exist_ok=True)
     out = a.out / "approach_master.csv"
@@ -1100,6 +1140,7 @@ def main(argv=None) -> int:
         tmp_out.unlink(missing_ok=True)
         return 1
     tmp_out.replace(out)
+    _write_rows(a.out / "approach_out_of_scope.csv", sorted(out_scope, key=lambda f: f.domain or f.name))
 
     n_appr = sum(1 for f in firms if f.state == "approached")
     n_tag = sum(1 for f in firms if f.state == "check")
@@ -1113,6 +1154,7 @@ def main(argv=None) -> int:
         "tag_only": n_tag,
         "phase2_proof": phase2,
         "recontact": sum(1 for f in firms if f.recontact),
+        "out_of_scope": len(out_scope),
         "sources": b.sources_read,
         "counts": dict(sorted(b.counts.items())),
         "notes": b.notes,
@@ -1185,7 +1227,7 @@ def main(argv=None) -> int:
     lines = [
         f"# Approach master build {meta['built_at']}",
         "",
-        f"{len(firms)} firms: {n_appr} approached (proof), {n_tag} tag only (no proof), {phase2} with Phase 2 proof, {meta['recontact']} marked for recontact.",
+        f"{len(firms)} firms: {n_appr} approached (proof), {n_tag} tag only (no proof), {phase2} with Phase 2 proof, {meta['recontact']} marked for recontact. {meta['out_of_scope']} firms out of scope (industry 2025, investors, advisers: only HubSpot or the live mailbox read, no medical name) are in approach_out_of_scope.csv, not counted.",
         "",
         "## Sources read",
         *[

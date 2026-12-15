@@ -29,6 +29,10 @@ Never from one field, one sheet, a batch tag or memory.
 - NDAs (Roman 15.12.2026, "sweep all NDAs"): one `evidence` row per NDA in `data/approach_manual.csv` (by "Claude NDA sweep": 77 rows from
   3_Deals/3_Targets incl. `_archive`, full legal name from the document, domain from dealroom or ALLEX, broker named). The deal-folder
   source reads only folder names and skips `_archive`; every new NDA gets its row the same day, then rebuild.
+- Scope (Roman 15.12.2026, "don't count the industry firms"): a firm counts only when it is in ALLEX, has a medtech source (tracker,
+  longlist, vMaster, BA9/BA10, mailbox scan, manual, deal folders, deals.md, broker lists, dealroom) or a medical name. Firms seen only in
+  HubSpot or the live mailbox read (the 2025 industry campaign Briefaktion 1, investors, advisers) go to `data/approach_out_of_scope.csv`
+  for review, never counted. The 2025 industry NDAs (`3_Targets/_archive`) are not in `approach_manual.csv`.
 - Match on domain, company name, register number, address and owners: the same firm under a new domain (zimeda.de = zimeda.eu)
   and sister firms at the same address or with the same owning company are caught.
 - Verdicts: APPROACHED (proof), RELATED (linked firm approached), CHECK (tag without proof, same owner person, other TLD),

@@ -4,6 +4,16 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.43 — 2026-12-15
+
+ALLEX dashboard v2.1.59.
+
+### ALLEX — stage tabs (Roman 15.12)
+- **Tabs read "to do / reached the stage"**: Long list 568 / 1,700 (every funnel firm starts there), Enriched 7 / 129, Actionable 122 / 122 on all batches. Before, the second number was "decided there" and matched nothing on screen.
+- **Dig deeper counts as to do at Enriched**: it is not done until Call, Mail or Out. The box reads "Not decided or Dig deeper".
+- **No "151 approached in Phase 1" line under the tabs**; the list "Approached in Phase 1 (n)" under the Long list stays.
+- **Dig deeper question**: the field is empty with a prompt when nobody typed a question; the placeholder "What to find out before the call" or a suggestion's reason is no longer stored as the question.
+
 ## v2.1.42 — 2026-12-14
 
 ALLEX dashboard v2.1.58.

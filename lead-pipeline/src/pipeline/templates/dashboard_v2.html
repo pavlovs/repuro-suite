@@ -1410,7 +1410,6 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .funnel button .n { font-size: 13px; font-weight: 700; color: var(--ink-2); line-height: 1.2; }
 .pf .funnel button .n .w { font-size: 13px; font-weight: 700; color: var(--ink-3); }
 .pf .funnel button.on .n .w { color: var(--ink-3); }
-.pf .funnel-total { font-size: 12px; color: var(--ink-3); text-align: center; margin-top: -4px; }
 .pf .funnel button:hover { color: var(--ink); }
 .pf .funnel button { position: relative; padding-bottom: 6px; }
 .pf .funnel button.on, .pf .funnel button.on .n { color: var(--ci-brand); font-weight: 700; }
@@ -2645,26 +2644,26 @@ function p2StageOf(r) {
 }
 function p2InStage(id, r) { return p2StageOf(r) === id; }
 function p2Waiting(r) { return p2StageOf(r) === 'enriched' && !p2RegIn(r); }
-// open = waiting for a decision at the stage; done = decided there, whatever the decision (Longlist: Long list,
-// Enrich or Out; Enriched: Call, Mail or Dig deeper; Actionable: a logged result; CRM: Lost or Deal)
+// open = still to do at the stage (Longlist: no outcome; Enriched: no decision, or Dig deeper, which is not done
+// until it is Call, Mail or Out (Roman 15.12); Actionable: not contacted; CRM: neither Lost nor Deal)
 function p2Open(id, r) {
   if (id === 'longlist') return !r.review_decision;
-  if (id === 'enriched') return p2RegIn(r) && !r.act_decision;
+  if (id === 'enriched') return p2RegIn(r) && (!r.act_decision || r.act_decision === 'deeper');
   if (id === 'actionable') return !p2Reached(r);
   return r.outreach_status !== 'declined' && r.outreach_status !== 'deal';
 }
-function p2Decided(id, r) {  // decided at this stage (the firm may sit in a later stage by now)
-  if (id === 'longlist') return !!r.review_decision;
-  if (id === 'enriched') return r.review_decision === 'enrich' && !!r.act_decision;
-  if (id === 'actionable') return r.review_decision === 'enrich' && (r.act_decision === 'call' || r.act_decision === 'mail') && p2Reached(r);
-  return p2Reached(r) && !p2Open('crm', r);
+function p2Entered(id, r) {  // reached this stage (the firm may sit in a later stage by now): every funnel firm starts on Longlist
+  if (id === 'longlist') return true;
+  if (id === 'enriched') return r.review_decision === 'enrich';
+  if (id === 'actionable') return r.review_decision === 'enrich' && (r.act_decision === 'call' || r.act_decision === 'mail');
+  return p2Reached(r);
 }
-// the stage tab: "<open> open · <done> done" of the batch (Roman 11.12)
+// the stage tab: "<to do> / <reached the stage>" of the batch (Roman 15.12: Enriched 7 / 129, Longlist adds up to the batch)
 function p2Tally(id) {
   var rows = p2FunnelRows();  // a cell's firms too: a Phase 1 approached firm has no stage and no count
   var open = rows.filter(function(r) { return p2InStage(id, r) && p2Open(id, r); }).length;
-  var done = rows.filter(function(r) { return p2Decided(id, r); }).length;
-  return { open: open, done: done };
+  var all = rows.filter(function(r) { return p2Entered(id, r); }).length;
+  return { open: open, all: all };
 }
 // the "Not yet reviewed" box on Longlist and Enriched: ticked = open firms only; unticked = every firm of the
 // stage with its decision word (clickable, changeable). Default: ticked while open firms exist.
@@ -2675,6 +2674,8 @@ function p2OpenOnlyOn(id) {
   return id in p2OpenOnly ? p2OpenOnly[id] : p2Tally(id).open > 0;
 }
 // the decision word in the list (and the pressed button); Enriched: "No register match" while undecided
+// Dig deeper's question, typed by a person (Roman 15.12): never a placeholder or a suggestion's reason stored as one
+function p2FindOut(r) { var q = String(r.act_note || '').trim(); return q === 'What to find out before the call' ? '' : q; }
 function p2Word(id, r) {
   if (id === 'longlist') return { 'long list': 'Long list', enrich: 'Enrich', out: 'Out' }[r.review_decision] || '';
   if (id === 'enriched') return r.review_decision === 'out' ? 'Out' : r.act_decision === 'deeper' ? 'Dig deeper' : r.act_decision === 'call' ? 'Call' : r.act_decision === 'mail' ? 'Mail' : p2EnrichedMark(r);
@@ -2894,15 +2895,9 @@ function renderP2Funnel() {
   var el = document.getElementById('pf-funnel'), st = p2Stage();
   el.innerHTML = P2_STAGE_DEFS.map(function(s) {
     var t = p2Tally(s.id);
-    return '<button class="' + (s.id === st ? 'on' : '') + '" data-s="' + s.id + '" title="' + t.open.toLocaleString('en') + ' open, ' + t.done.toLocaleString('en') + ' done">' + s.label + '<span class="n">' + t.open.toLocaleString('en') + '<span class="w"> / ' + t.done.toLocaleString('en') + '</span></span></button>';
+    return '<button class="' + (s.id === st ? 'on' : '') + '" data-s="' + s.id + '" title="' + t.open.toLocaleString('en') + ' to do of ' + t.all.toLocaleString('en') + ' that reached ' + s.label + '">' + s.label + '<span class="n">' + t.open.toLocaleString('en') + '<span class="w"> / ' + t.all.toLocaleString('en') + '</span></span></button>';
   }).join('');
-  // every firm accounted for (Roman 11.12): the batch total, and how many sit outside the funnel as approached in Phase 1
-  var all = p2SetRows().length, p1 = pf.only ? 0 : p2SetRows().filter(function(r) { return !p2InFunnel(r); }).length;
-  var tot = document.getElementById('pf-total');
-  if (!tot) { tot = document.createElement('div'); tot.className = 'funnel-total'; tot.id = 'pf-total'; el.parentNode.insertBefore(tot, el.nextSibling); }
-  tot.innerHTML = p1 ? '<button type="button" class="filter-link" id="pf-p1top">' + p1.toLocaleString('en') + ' approached in Phase 1</button>' : '';
-  var p1t = document.getElementById('pf-p1top');
-  if (p1t) p1t.onclick = function() { p2Ui.p1Open = true; if (pf.stage !== 'longlist') { pf.stage = 'longlist'; p2Persist(); } renderP2Queue(); renderP2Record(); var b = document.getElementById('pf-p1'); if (b) b.scrollIntoView({ block: 'nearest' }); };
+  // no line under the tabs (Roman 15.12): the Phase 1 firms are listed under the Longlist on request
   el.querySelectorAll('button').forEach(function(b) { b.onclick = function() { p2GoStage(b.dataset.s); }; });
 }
 function p2GoStage(id) { pf.stage = id; delete p2Ui.prioHold; p2Ui.more = p2Ui.logOpen = false; p2Persist(); renderP2Filters(); renderP2Queue(); renderP2Record(); }
@@ -2925,7 +2920,7 @@ function renderP2Queue() {
       ' <button class="filter-link" id="pf-only-clear">Show the batch</button></div>';
   } else if (p2HasOpenBox(id)) {
     html = '<label class="list-note open-only"><input type="checkbox" id="pf-openonly"' + (p2OpenOnlyOn(id) ? ' checked' : '') + '> ' +
-      (id === 'longlist' ? 'Not yet reviewed' : 'Not yet decided') + ' (' + p2Tally(id).open.toLocaleString('en') + ')</label>';
+      (id === 'longlist' ? 'Not yet reviewed' : 'Not decided or Dig deeper') + ' (' + p2Tally(id).open.toLocaleString('en') + ')</label>';
     if (id === 'longlist' && !p2OpenOnlyOn(id)) {  // every firm shown: the decided ones counted, so a parked firm is never invisible (Roman 12.12)
       var fr = p2FunnelRows(), dc = {};
       fr.forEach(function(r) { if (r.review_decision) dc[r.review_decision] = (dc[r.review_decision] || 0) + 1; });
@@ -3398,7 +3393,7 @@ function p2PanelEnriched(r) {
   var thin = s.act === 'Dig deeper' || d === 'Dig deeper' || noMatch;   // Roman 11.12: Dig deeper only when the register data is not enough
   var outPre = p2OutReason(r.out_reason) || '';
   var slot = d === 'Out' ? p2OutPicker(outPre)
-    : d === 'Dig deeper' ? '<input class="find-out" id="pf-findout" value="' + p2Esc(r.act_note || s.q || s.why) + '">'
+    : d === 'Dig deeper' ? '<input class="find-out" id="pf-findout" placeholder="' + p2Esc(s.q || 'What to find out before Call or Mail?') + '" value="' + p2Esc(p2FindOut(r)) + '">'
     : '<div class="sugg">Suggested: <b>' + p2Esc(s.act) + '</b> (' + p2Esc(s.why) + ')</div>';
   // a pull that found nothing is one flag, first on the row (Roman 11.12: never a column of Unknowns without a reason)
   var regFlag = !noMatch ? '' : '<span class="fl bad"><span>Register</span>' + (p2RegInfo(r).foreign ? 'Not German' : p2RegInfo(r).due ? 'Search open' : 'No match') + '</span>';
@@ -3838,7 +3833,7 @@ function p2DecideFirm(r, d) {
       p2SetFields(r, u);
       return;
     }
-    if (d === 'Dig deeper') { p2SetFields(r, cur === d ? { act_decision: '' } : { act_decision: 'deeper', act_note: r.act_note || v.suggestion.q || v.suggestion.why }); return; }
+    if (d === 'Dig deeper') { p2SetFields(r, cur === d ? { act_decision: '' } : { act_decision: 'deeper', act_note: p2FindOut(r) }); return; }
     if (d === 'Out') {
       if (cur === 'Out') { var back = { review_decision: 'enrich', out_reason: '' }; if (r.prio_taxo === '4 Out') back.prio_taxo = '3 Review'; p2SetFields(r, back); return; }
       var o = { review_decision: 'out' };
@@ -3901,7 +3896,7 @@ function p2Tool(t) {
   else if (t === 'deeper' && r) {  // back to Enriched with the question: the notes typed here, else what was stored
     var ta = document.getElementById('pf-callnote'), q = ta && ta.value.trim();
     delete p2Ui.drafts[r.domain];
-    p2SetFields(r, { act_decision: 'deeper', act_note: q || r.act_note || 'What to find out before the call' });
+    p2SetFields(r, { act_decision: 'deeper', act_note: q || p2FindOut(r) });
   }
   else if (t === 'draft' && r) { var v = p2View(r); if (v.email) window.open('mailto:' + encodeURIComponent(v.email).replace(/%40/g, '@'), '_blank'); else showToast('No mail address for this firm', 'err', 2000); }
 }

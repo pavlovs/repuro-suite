@@ -878,6 +878,8 @@ def _next_step(rd: dict) -> str:
     if rd.get("review_decision") != "enrich" or rd.get("act_decision") != "deeper":
         return ""
     note = (rd.get("act_note") or "").strip()
+    if note == "What to find out before the call":  # the old placeholder, never a question (Roman 15.12)
+        note = ""
     return f"Dig deeper: {note}" if note else "Dig deeper"
 
 

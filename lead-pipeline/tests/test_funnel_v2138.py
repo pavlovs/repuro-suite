@@ -1,5 +1,5 @@
 """Roman's funnel fixes of 11.12.2026 (v2.1.38, dashboard v2.1.54): "All batches" in the batch dropdown, the
-review list's filter controls and the "Not yet reviewed" box, stage tabs "<open> open · <done> done", each
+review list's filter controls and the "Not yet reviewed" box, stage tabs "<to do> / <reached the stage>" (since 15.12), each
 firm in exactly one stage (Longlist = every firm that did not go to Enrich), Phase 1 approached firms out of
 the funnel (proof only: a sent date, a Phase 1 status or the master; a batch tag alone is nothing), CRM =
 Phase 2 contacts only, the funnel analysis as the first page of Review, "No register match" as one state,
@@ -191,15 +191,15 @@ def test_each_firm_sits_in_one_stage_and_phase1_firms_are_out() -> None:
     assert got["waiting"] == ["w.de"]
 
 
-def test_tabs_count_open_and_done_per_stage() -> None:
+def test_tabs_count_to_do_of_reached_per_stage() -> None:
     got = _run(
         "console.log(JSON.stringify({ ll: p2Tally('longlist'), en: p2Tally('enriched'), ac: p2Tally('actionable'), crm: p2Tally('crm') }));"
     )
-    # Longlist: b.de open; decided there: tag, a, c, o, n, w (p1 and m are not in the funnel)
-    assert got["ll"] == {"open": 1, "done": 6}
-    # Enriched: tag, a, n open (n = no register match), c decided Call; w waits for the register
-    assert got["en"] == {"open": 3, "done": 1}
-    assert got["ac"] == {"open": 1, "done": 0} and got["crm"] == {"open": 0, "done": 0}
+    # Longlist: b.de open of the 7 funnel firms (p1 and m are not in the funnel)
+    assert got["ll"] == {"open": 1, "all": 7}
+    # Enriched: tag, a, n open (n = no register match) of the 5 Enrich firms (c went on to Call; w waits for the register)
+    assert got["en"] == {"open": 3, "all": 5}
+    assert got["ac"] == {"open": 1, "all": 1} and got["crm"] == {"open": 0, "all": 0}
 
 
 def test_phase2_contact_makes_a_firm_crm_even_after_phase1() -> None:
@@ -209,7 +209,7 @@ def test_phase2_contact_makes_a_firm_crm_even_after_phase1() -> None:
         " crm: p2Tally('crm'), ac: p2Tally('actionable'), rows: p2StageAll('crm').map(function(r) { return r.domain; }).sort() }));"
     )
     assert got["p1"] == [True, "crm"] and got["c"] == "crm"
-    assert got["crm"] == {"open": 2, "done": 0} and got["ac"] == {"open": 0, "done": 1}
+    assert got["crm"] == {"open": 2, "all": 2} and got["ac"] == {"open": 0, "all": 1}
     assert got["rows"] == ["c.de", "p1.de"]
 
 
@@ -306,9 +306,9 @@ def test_analysis_is_a_rail_item_and_phase1_holds_the_old_pages() -> None:
 def test_batch_dropdown_tabs_and_box_markup() -> None:
     tpl = TPL.read_text(encoding="utf-8")
     assert "> All batches</label>" in tpl and "var P2_ALL = '*';" in tpl
-    assert "'<span class=\"w\"> / ' + t.done.toLocaleString('en') + '</span></span></button>'" in tpl and "funnel-total" in tpl
+    assert "'<span class=\"w\"> / ' + t.all.toLocaleString('en') + '</span></span></button>'" in tpl and "funnel-total" not in tpl
     assert "ms('who', 'Responsible'" in tpl and "who.indexOf(r.target_owner || '') < 0" in tpl  # Responsible filter (Roman 12.12)
-    assert "'Not yet reviewed' : 'Not yet decided'" in tpl
+    assert "'Not yet reviewed' : 'Not decided or Dig deeper'" in tpl
     for s in (
         "ms('seg', 'Segment'",
         "ms('role', 'Role'",
@@ -389,7 +389,7 @@ def test_phase1_firm_in_an_analysis_cell_is_not_listed_or_counted() -> None:
         "console.log(JSON.stringify({ ll: p2Tally('longlist'), rows: p2StageAll('longlist').map(function(r) { return r.domain; }).sort() }));"
     )
     # pf.only lists every cell firm on every stage, except a Phase 1 approached one: no stage, no count
-    assert got["ll"] == {"open": 1, "done": 1} and got["rows"] == ["b.de", "o.de"]
+    assert got["ll"] == {"open": 1, "all": 2} and got["rows"] == ["b.de", "o.de"]
 
 
 # --- Roman's points of 11.12 (evening): marks, Phase 1 list, several batches, editable red flags, the Actionable flow

@@ -38,8 +38,8 @@ def test_rewritten_links_never_start_with_http_on_an_https_page() -> None:
     assert anchors and all(a.startswith("https://repuro-suite.fly.dev/api/site-proxy?domain=huecker-gmbh.de") for a in anchors), anchors
 
 
-def test_total_line_is_the_phase1_link_only() -> None:
+def test_no_line_under_the_tabs_the_phase1_list_stays_under_the_longlist() -> None:
     tpl = TPL.read_text(encoding="utf-8")
     assert "' firm' + (all === 1 ? '' : 's')" not in tpl  # no "1,850 firms" (Roman 12.12: no decorative text)
-    assert "tot.innerHTML = p1 ? '<button type=\"button\" class=\"filter-link\" id=\"pf-p1top\">' + p1.toLocaleString('en') + ' approached in Phase 1</button>' : '';" in tpl
-    assert "p2Ui.p1Open = true; if (pf.stage !== 'longlist')" in tpl  # the link opens the Phase 1 list under the Longlist
+    assert "pf-p1top" not in tpl and "pf-total" not in tpl  # Roman 15.12: the 151 under the tabs did not add up to anything shown
+    assert 'id="pf-p1">Approached in Phase 1 (' in tpl  # the list under the Longlist stays

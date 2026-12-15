@@ -2459,19 +2459,21 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             parse_qs(urlparse(self.path).query).get("actor", [None])[0]
         )
         last_exc: Exception = RuntimeError("no attempts made")
-        # Roman 15.12.2026: no batch moves an approached firm to Enrich or contact research
-        with get_connection(db_path) as conn:
-            refused = [b for b in (_approach_block(conn, d, updates) for d in domains) if b]
-        if refused:
-            self._json_error(
-                409,
-                f"{len(refused)} of {len(domains)} firms were already approached, nothing saved. "
-                + " | ".join(refused[:3]),
-            )
-            return
         for attempt in range(5):
             try:
                 with get_connection(db_path) as conn:
+                    # Roman 15.12.2026: no batch moves an approached firm to Enrich or contact
+                    # research; checked and written in one write transaction
+                    conn.execute("BEGIN IMMEDIATE")
+                    refused = [b for b in (_approach_block(conn, d, updates) for d in domains) if b]
+                    if refused:
+                        conn.rollback()
+                        self._json_error(
+                            409,
+                            f"{len(refused)} of {len(domains)} firms were already approached, nothing saved. "
+                            + " | ".join(refused[:3]),
+                        )
+                        return
                     for domain in domains:
                         values = list(updates.values()) + [domain]
                         conn.execute(

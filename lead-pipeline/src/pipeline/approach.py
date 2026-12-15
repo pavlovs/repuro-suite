@@ -6,32 +6,35 @@ the firm's own live ALLEX fields. Nothing else decides it: not a batch tag, not 
 session's memory.
 
 Rule (Roman 11.12.2026): approached only with proof. Proof = a sent letter (Sent sheets, tracker
-dates), a mail to the firm (Flo's BA9/BA10 list, mailbox scan), a CRM status or HubSpot
+dates), a mail to the firm (Flo's BA9/BA10 list, mailbox scan or export), a CRM status or HubSpot
 engagement, a deal, a Phase 2 letter or contact, or an ALLEX outreach field. A batch tag alone
 (BA8 to BA12, testbatch, "Uploaded (BA9)") is not proof: state "check", shown, never silent.
 
 States, strongest first:
   approached  direct proof on this firm (domain, company name or register number match)
-  related     a linked firm is approached: same address, same owning company, or a manual link
+  related     a linked firm is approached: same address or same owning company
               (Roman 14.12: a sister firm of the same owner counts as approached)
   check       a person must look: tag without proof, same owner person, same name under another
-              top-level domain
+              top-level domain, a one-word name or owner match without a second key
   ""          no record found in the sources of the master (listed in its build report)
 
 An approached or related firm is never moved to Enrich, Call or Mail unless Roman marked it for
-recontact (manual.csv kind "recontact", e.g. the 14.12 call-again rule).
+recontact (approach_manual.csv kind "recontact", e.g. the 14.12 call-again rule).
 """
 
 from __future__ import annotations
 
 import csv
 import json
+import logging
 import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Optional
+
+logger = logging.getLogger(__name__)
 
 STATE_ORDER = ("approached", "related", "check", "")
 BLOCKING_STATES = frozenset({"approached", "related"})
@@ -55,26 +58,24 @@ CONTACT_STATUSES = frozenset(
         "meeting",
     }
 )
-# vMaster / CRM stages that only exist after a contact
+# vMaster / CRM stages that only exist after a contact (Hold = parked: not proof on its own)
 CONTACT_STAGES = frozenset(
     {
         "letter sent",
         "follow-up sent",
         "follow-up 2 sent",
+        "follow-up call done",
         "contact made",
         "initial meeting done",
         "financials received",
         "loi",
         "lost",
         "indicative offer sent",
-        "nda signed",
-        "dd",
-        "signed",
         "converted to deal",
     }
 )
 
-# Mail domains that are mailbox providers or advisers, never a target firm
+# Mail domains that are mailbox providers, advisers or our own, never a target firm
 # (from tools/funnel/funnel_engine.py SKIP_MAIL, 08.12.2026)
 GENERIC_MAIL_DOMAINS = frozenset(
     {
@@ -120,6 +121,7 @@ MAIL_ALIAS = {
     "hansagt.com": "hansagt.de",
 }
 
+# Second-level suffixes and hosting platforms: the firm is the label in front of them
 _TWO_LEVEL_SUFFIXES = frozenset(
     {
         "co.uk",
@@ -132,6 +134,17 @@ _TWO_LEVEL_SUFFIXES = frozenset(
         "com.br",
         "co.za",
         "com.pl",
+        "de.com",
+        "us.com",
+        "eu.com",
+        "jimdofree.com",
+        "jimdo.com",
+        "jimdosite.com",
+        "wixsite.com",
+        "business.site",
+        "myshopify.com",
+        "webnode.com",
+        "webnode.page",
     }
 )
 
@@ -145,13 +158,16 @@ _GENERIC_NAME_TOKENS = frozenset(
     deutschland international innovation innovations equipment instruments instrumente
     sanitaetshaus orthopaedie technologies technology tech trading partner partners group
     hygiene diagnostik diagnostics fachhandel versand shop online center centre zentrum
+    holding beteiligungs beteiligung beteiligungen verwaltungs verwaltung gesellschaft
     """.split()
 )
+# Legal forms only. Holding, Beteiligungs and Verwaltungs stay in the key (review 15.12: "Müller
+# Holding GmbH" and "Müller GmbH" are two firms) but count as generic words.
 _LEGAL_FORMS = re.compile(
     r"\b(gmbh\s*&\s*co\.?\s*kgaa|gmbh\s*&\s*co\.?\s*kg|gmbh\s*&\s*co|ag\s*&\s*co\.?\s*kg|"
     r"ug\s*\(haftungsbeschr[a-z]*\)|e\.\s*k\.?|e\.\s*kfm\.?|e\.\s*kfr\.?|e\.\s*v\.?|"
     r"gmbh|mbh|ag|se|kg|kgaa|gbr|ohg|ug|inc|ltd|llc|plc|corp|b\.?\s*v\.?|s\.?\s*a\.?\s*s\.?|"
-    r"s\.?\s*a\.?|a/s|holding|beteiligungs|verwaltungs|gesellschaft|co)\b\.?",
+    r"s\.?\s*a\.?|a/s|co)\b\.?",
     re.IGNORECASE,
 )
 _TITLES = re.compile(
@@ -189,8 +205,11 @@ def reg_domain(raw: Optional[str]) -> str:
 
 
 def domain_label(dom: str) -> str:
-    """The registrable domain without its top-level domain ('sebagmbh' of sebagmbh.de)."""
+    """The registrable domain without its suffix ('sebagmbh' of sebagmbh.de)."""
     d = reg_domain(dom)
+    labels = d.split(".")
+    if len(labels) >= 3 and ".".join(labels[-2:]) in _TWO_LEVEL_SUFFIXES:
+        return labels[0]
     return d.rsplit(".", 1)[0] if "." in d else d
 
 
@@ -204,11 +223,18 @@ def name_key(name: Optional[str]) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+def ident_tokens(key: str) -> list:
+    """The words of a name key that identify a firm (3+ characters, not generic)."""
+    return [
+        t for t in (key or "").split() if len(t) >= 3 and t not in _GENERIC_NAME_TOKENS
+    ]
+
+
 def name_is_distinctive(key: str) -> bool:
-    """A name key that can identify a firm on its own: one non-generic token of 4+ characters."""
+    """A name key that can identify a firm: one non-generic word of 4+ characters."""
     if len(key) < 5:
         return False
-    return any(len(t) >= 4 and t not in _GENERIC_NAME_TOKENS for t in key.split())
+    return any(len(t) >= 4 for t in ident_tokens(key))
 
 
 def person_key(name: Optional[str]) -> str:
@@ -222,9 +248,16 @@ def person_key(name: Optional[str]) -> str:
     return f"{toks[0]} {toks[-1]}"
 
 
+def plz_region(plz: Optional[str]) -> str:
+    """2-digit postcode region of the first 5-digit postcode in the text, or ''."""
+    m = re.search(r"\b(\d{5})\b", str(plz or ""))
+    return m.group(1)[:2] if m else ""
+
+
 def hrb_key(raw: Optional[str], plz: Optional[str] = "") -> str:
-    """'HRB12345|10' (register number and 2-digit postcode region) or ''. The court is rarely
-    stored, so the region stands in for it: the same number at two courts never collides."""
+    """'HRB12345|101' (register number and 3-digit postcode area) or ''. The court is rarely
+    stored, so the postcode area stands in for it; two courts can still share an area, so a
+    register match is one key among several, never the only check."""
     if not raw:
         return ""
     s = str(raw).upper().replace(" ", "")
@@ -232,10 +265,10 @@ def hrb_key(raw: Optional[str], plz: Optional[str] = "") -> str:
     if not m:
         return ""
     kind = m.group(1) or "HRB"
-    region = re.sub(r"\D", "", str(plz or ""))[:2]
-    if len(region) != 2:
+    p = re.search(r"\b(\d{5})\b", str(plz or ""))
+    if not p:
         return ""
-    return f"{kind}{int(m.group(2))}|{region}"
+    return f"{kind}{int(m.group(2))}|{p.group(1)[:3]}"
 
 
 def addr_key(street: Optional[str], plz: Optional[str]) -> str:
@@ -278,7 +311,7 @@ def norm_date(v) -> str:
 
 @dataclass(frozen=True)
 class Evidence:
-    date: str  # ISO date or '' (month 'YYYY-MM' allowed)
+    date: str  # ISO date, 'YYYY-MM' or ''
     kind: str  # letter, mail, crm, status, stage, deal, contact, link, tag
     detail: str
     source: str
@@ -287,6 +320,16 @@ class Evidence:
     def text(self) -> str:
         d = (self.date + " ") if self.date else ""
         return f"{d}{self.kind}: {self.detail} [{self.source}]"
+
+    def safe(self) -> str:
+        """No detail: a Phase 2 login sees that a contact happened and when, never stages, deal
+        names, LOI, NDA or comments (sharing rule 08.12, review 15.12)."""
+        d = (self.date + " ") if self.date else ""
+        if self.kind in ("letter", "mail"):
+            return f"{d}{self.kind}"
+        if self.kind == "tag":
+            return "batch tag, no proof"
+        return f"{d}contact recorded"
 
     @property
     def phase(self) -> str:
@@ -316,6 +359,7 @@ class Firm:
     names: set = field(default_factory=set)
     hrbs: set = field(default_factory=set)
     addrs: set = field(default_factory=set)
+    regions: set = field(default_factory=set)
     persons: set = field(default_factory=set)
     entities: set = field(default_factory=set)
     evidence: list = field(default_factory=list)
@@ -331,6 +375,13 @@ class Firm:
 
     def label(self) -> str:
         return self.name or self.domain or "?"
+
+    def all_regions(self) -> set:
+        return (
+            set(self.regions)
+            | {a.split("|")[0][:2] for a in self.addrs}
+            | {h.split("|")[1][:2] for h in self.hrbs if "|" in h}
+        )
 
 
 MASTER_COLUMNS = (
@@ -348,6 +399,7 @@ MASTER_COLUMNS = (
     "names",
     "register",
     "address",
+    "regions",
     "owner_persons",
     "owner_companies",
 )
@@ -380,6 +432,7 @@ def firm_to_row(f: Firm) -> dict:
         "names": "; ".join(sorted(f.names)),
         "register": "; ".join(sorted(f.hrbs)),
         "address": "; ".join(sorted(f.addrs)),
+        "regions": "; ".join(sorted(f.regions)),
         "owner_persons": "; ".join(sorted(f.persons)),
         "owner_companies": "; ".join(sorted(f.entities)),
     }
@@ -407,6 +460,7 @@ def row_to_firm(row: dict) -> Firm:
         names=_split(row.get("names")),
         hrbs=_split(row.get("register")),
         addrs=_split(row.get("address")),
+        regions=_split(row.get("regions")),
         persons=_split(row.get("owner_persons")),
         entities=_split(row.get("owner_companies")),
         evidence=ev,
@@ -437,7 +491,6 @@ class Registry:
         self.by_name: dict = {}
         self.by_hrb: dict = {}
         self.by_addr: dict = {}
-        self.by_entity: dict = {}
         self.by_person: dict = {}
         for f in self.firms:
             for d in f.domains:
@@ -448,8 +501,6 @@ class Registry:
             for n in f.names:
                 if name_is_distinctive(n):
                     self.by_name.setdefault(n, []).append(f)
-                    # the firm's own name also identifies it when it owns another firm
-                    self.by_entity.setdefault(n, []).append(f)
             for h in f.hrbs:
                 self.by_hrb.setdefault(h, []).append(f)
             for a in f.addrs:
@@ -463,6 +514,8 @@ class Registry:
     def matches(self, rec: dict) -> list:
         """Every master firm this ALLEX record (or query dict) matches, strongest link first."""
         keys = record_keys(rec)
+        regions = keys["regions"]
+        labels = {domain_label(d) for d in keys["domains"]}
         out: dict = {}
 
         def add(firms, how, strength):
@@ -473,23 +526,38 @@ class Registry:
                 ):
                     out[k] = Match(f, how, strength)
 
+        def confirmed(f: Firm, key: str) -> bool:
+            """A one-word name needs a second key: the same postcode region, or the word in both
+            firms' domains (zimeda.de / zimeda.eu)."""
+            if len(ident_tokens(key)) >= 2:
+                return True
+            if regions & f.all_regions():
+                return True
+            word = (ident_tokens(key) or [""])[0]
+            return (
+                bool(word)
+                and any(word in lab for lab in labels)
+                and any(word in domain_label(d) for d in f.domains)
+            )
+
         for d in keys["domains"]:
             add(self.by_domain.get(d), "domain", "direct")
         for n in keys["names"]:
             if name_is_distinctive(n):
-                add(self.by_name.get(n), "name", "direct")
+                for f in self.by_name.get(n) or ():
+                    add([f], "name", "direct" if confirmed(f, n) else "check")
         for h in keys["hrbs"]:
             add(self.by_hrb.get(h), "register", "direct")
         for a in keys["addrs"]:
             add(self.by_addr.get(a), "address", "related")
         for e in keys["entities"]:
             if name_is_distinctive(e):
-                add(self.by_entity.get(e), "owner company", "related")
+                for f in self.by_name.get(e) or ():
+                    add([f], "owner company", "related" if confirmed(f, e) else "check")
         for p in keys["persons"]:
             add(self.by_person.get(p), "owner person", "check")
         own = set(keys["domains"])
-        for d in keys["domains"]:
-            lab = domain_label(d)
+        for lab in labels:
             if len(lab) >= 5:
                 add(
                     [f for f in self.by_label.get(lab, []) if not (f.domains & own)],
@@ -539,10 +607,15 @@ def record_keys(rec: dict) -> dict:
     street = rec.get("street") or ""
     hrbs = {hrb_key(rec.get("hrb_number") or rec.get("hrb"), plz)}
     addrs = {addr_key(street, plz)}
+    regions = {plz_region(plz)}
     if rec.get("openregister_address"):
-        m = re.search(r"^(.*?),?\s*(\d{5})\b", str(rec["openregister_address"]))
+        oa = str(rec["openregister_address"])
+        m = re.search(r"^(.*?),?\s*(\d{5})\b", oa)
         if m:
             addrs.add(addr_key(m.group(1), m.group(2)))
+        regions.add(plz_region(oa))
+        if not plz:
+            hrbs.add(hrb_key(rec.get("hrb_number") or rec.get("hrb"), oa))
     persons: set = set()
     entities: set = set()
     owners = list(_json_names(rec.get("all_gesellschafter"))) + list(
@@ -567,6 +640,7 @@ def record_keys(rec: dict) -> dict:
         "names": {n for n in names if n},
         "hrbs": {h for h in hrbs if h},
         "addrs": {a for a in addrs if a},
+        "regions": {r for r in regions if r},
         "persons": persons,
         "entities": entities,
     }
@@ -635,31 +709,22 @@ def internal_evidence(rec: dict, contact_rows: Iterable[dict] = ()) -> list:
     return ev
 
 
-_SAFE_DROP = re.compile(
-    r"\b(LOI|loi_signed|indicative_offer|valuation_rfi|NDA|on_hold|dead|deal)\b[^;|\[]*",
-    re.I,
-)
-
-
 @dataclass
 class Assessment:
     state: str
     proof: list  # evidence texts on this firm (direct), latest first
-    links: list  # "related to <firm> (how): <evidence>" / "check ..." / tag lines
+    links: list  # "related to <firm>, <how>: <evidence>" / "check ..." / tag lines
     recontact: str
     sources: list
     phase: str = "1"  # "2" when a proof is dated on or after the Phase 2 start
+    safe_items: list = field(default_factory=list)  # the same items without any detail
 
     def short(self, safe: bool = False, n: int = 3) -> str:
-        """One line for the screen: latest proof first. safe=True drops deal wording (a Phase 2
-        login must not see LOI or deal history before the NDA, sharing rule 08.12)."""
-        items = list(self.proof) + list(self.links)
-        if safe:
-            items = [
-                _SAFE_DROP.sub("contact", t) if ("deal:" in t or "dealroom" in t) else t
-                for t in items
-            ]
-            items = [t.replace("[dealroom]", "[records]") for t in items]
+        """One line for the screen: latest proof first. safe=True: no stage, deal, LOI, NDA or
+        comment wording, only that a contact happened and when (a Phase 2 login, sharing rule)."""
+        items = list(self.safe_items) if safe else list(self.proof) + list(self.links)
+        seen: set = set()
+        items = [t for t in items if not (t in seen or seen.add(t))]
         head = items[:n]
         more = f" (+{len(items) - n})" if len(items) > n else ""
         return "; ".join(head) + more
@@ -673,6 +738,7 @@ def assess(
     proof = [e for e in own if e.proof]
     tags = [e for e in own if not e.proof]
     links: list = []
+    safe_links: list = []
     state = "approached" if proof else ""
     recontact = ""
     via: dict = {}  # evidence -> "as <firm>, <how> match" when the master firm is not this domain
@@ -694,33 +760,39 @@ def assess(
         elif fp:
             # the outcome says most about a linked firm (meeting, declined, deal), else the latest
             outcome = [e for e in fp if e.kind in ("deal", "status", "stage")]
-            best = (outcome or fp)[0].text()
-            where = f"{f.label()}" + (f" ({f.domain})" if f.domain and f.domain != f.label() else "")
+            best = (outcome or fp)[0]
+            where = f.label() + (
+                f" ({f.domain})" if f.domain and f.domain != f.label() else ""
+            )
             if m.strength == "related":
-                links.append(f"related to {where}, {m.how}: {best}")
+                links.append(f"related to {where}, {m.how}: {best.text()}")
+                safe_links.append(f"linked firm contacted ({m.how})")
                 if state != "approached":
                     state = "related"
             else:
-                links.append(f"check {where}, {m.how}: {best}")
+                links.append(f"check {where}, {m.how}: {best.text()}")
+                safe_links.append(f"check: similar firm contacted ({m.how})")
                 if not state:
                     state = "check"
     if not state and tags:
         state = "check"
+    ordered = sorted(proof, key=lambda e: e.date or "0", reverse=True)
     seen: set = set()
     proof_txt = [
         t
-        for t in (
-            e.text() + via.get(e, "")
-            for e in sorted(proof, key=lambda e: e.date or "0", reverse=True)
-        )
+        for t in (e.text() + via.get(e, "") for e in ordered)
         if not (t in seen or seen.add(t))
     ]
+    safe_items = [e.safe() for e in ordered] + safe_links
     if state == "check" and not links:
-        tag_txt = {e.detail: e for e in tags}  # one line per tag, whichever source carried it
+        tag_txt = {
+            e.detail: e for e in tags
+        }  # one line per tag, whichever source carried it
         links = [f"tag: {d} (no proof)" for d in tag_txt]
+        safe_items += ["batch tag, no proof"] if tags else []
     srcs = sorted({e.source.split(":")[0] for e in proof})
-    phase = "2" if any(e.proof and e.date and e.date >= PHASE2_START for e in proof) else "1"
-    return Assessment(state, proof_txt, links, recontact, srcs, phase)
+    phase = "2" if any(e.date and e.date >= PHASE2_START for e in proof) else "1"
+    return Assessment(state, proof_txt, links, recontact, srcs, phase, safe_items)
 
 
 def blocks(a: Assessment) -> bool:
@@ -748,7 +820,8 @@ def master_path() -> Path:
 
 
 def load_master(path: Optional[Path] = None) -> Optional[Registry]:
-    """The master as a Registry (cached by file time); None when the file is missing."""
+    """The master as a Registry (cached by file time). None when the file is missing; when it
+    cannot be read (half-copied upload, locked, wrong encoding) the last good copy, else None."""
     p = Path(path) if path else master_path()
     try:
         mt = p.stat().st_mtime
@@ -757,8 +830,15 @@ def load_master(path: Optional[Path] = None) -> Optional[Registry]:
     hit = _CACHE.get(str(p))
     if hit and hit[0] == mt:
         return hit[1]
-    with open(p, encoding="utf-8-sig", newline="") as fh:
-        rows = list(csv.DictReader(fh))
+    try:
+        with open(p, encoding="utf-8-sig", newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        if rows and "evidence" not in rows[0]:
+            raise ValueError("no evidence column")
+        firms = [row_to_firm(r) for r in rows]
+    except (OSError, UnicodeDecodeError, csv.Error, ValueError, KeyError) as exc:
+        logger.error("approach master unreadable (%s): %s", p, exc)
+        return hit[1] if hit else None
     meta: dict = {}
     meta_p = p.with_name(p.stem + ".meta.json")
     if meta_p.exists():
@@ -768,6 +848,6 @@ def load_master(path: Optional[Path] = None) -> Optional[Registry]:
             meta = {}
     meta.setdefault("rows", len(rows))
     meta["path"] = str(p)
-    reg = Registry([row_to_firm(r) for r in rows], meta)
+    reg = Registry(firms, meta)
     _CACHE[str(p)] = (mt, reg)
     return reg

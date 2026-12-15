@@ -2064,7 +2064,7 @@ function applyAutoSalutation(rec) {
 
 var APPROACHED_BAS = ['BA1','BA2','BA3','BA4','BA5','BA6','BA7'];
 function isApproached(r) {
-  return !!r.outreach_sent_at || APPROACHED_BAS.indexOf(r.briefaktion) >= 0 || r.appr === 'approached';
+  return !!r.outreach_sent_at || APPROACHED_BAS.indexOf(r.briefaktion) >= 0;
 }
 
 function getFilteredRows() {

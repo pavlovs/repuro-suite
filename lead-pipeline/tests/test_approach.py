@@ -66,7 +66,7 @@ def test_name_key_drops_legal_form_and_umlauts():
 
 
 def test_register_and_address_keys_need_region_and_number():
-    assert A.hrb_key("HRB 16322", "48351 Nordwalde") == "HRB16322|48"
+    assert A.hrb_key("HRB 16322", "48351 Nordwalde") == "HRB16322|483"
     assert (
         A.hrb_key("HRB 16322", "") == ""
     )  # without a region the number could be any court's
@@ -134,7 +134,7 @@ def test_new_domain_of_a_letter_firm_matches_by_name(tmp_path):
 
 
 def test_register_number_match_is_direct(tmp_path):
-    f = _firm("schupp-gmbh.de", "Schupp", [LETTER], hrbs={"HRB16322|48"})
+    f = _firm("schupp-gmbh.de", "Schupp", [LETTER], hrbs={"HRB16322|483"})
     reg = _master(tmp_path, [f])
     a = A.assess(
         {
@@ -172,10 +172,11 @@ def test_sister_at_same_address_is_related_and_blocks(tmp_path):
 
 def test_owning_company_approached_is_related(tmp_path):
     lost = Evidence("", "status", "CRM status Lost", "tracker v6:Serienbriefe")
-    reg = _master(tmp_path, [_firm("comservice.de", "ComService", [lost])])
+    reg = _master(tmp_path, [_firm("comservice.de", "ComService", [lost], regions={"20"})])
     rec = {
         "domain": "nordprax.de",
         "full_name": "Nordprax GmbH",
+        "plz_ort": "20095 Hamburg",
         "all_gesellschafter": '[{"name": "ComService GmbH", "type": "legal_person"}]',
     }
     assert A.assess(rec, reg).state == "related"
@@ -334,3 +335,143 @@ def test_annotation_and_phase2_payload_are_safe(guard_db, monkeypatch):
     z = next(r for r in out["records"] if r["domain"] == "zimeda.de")
     assert z["appr_proof"] == "SAFE TEXT" and "appr_safe" not in z
     assert out["approach_master"]["loaded"] is True
+
+
+# --- review 15.12: safe text, over-matching, robustness ----------------------------------------
+
+
+def test_safe_text_hides_stage_status_and_comments(tmp_path):
+    """A Phase 2 login sees that and when a contact happened, never LOI, NDA or a comment."""
+    loi = Evidence("", "stage", "vMaster Approached = Phase 1, stage LOI", "vMaster:Targets")
+    nda = Evidence("", "status", "CRM status Financials Received, NDA sent, Asset Deal", "tracker v6:Serienbriefe")
+    reg = _master(tmp_path, [_firm("dealer-x.de", "Dealer X", [loi, nda, LETTER])])
+    a = A.assess({"domain": "dealer-x.de", "master_stage": "LOI"}, reg)
+    safe = a.short(safe=True, n=9)
+    for word in ("LOI", "NDA", "Asset", "Financials", "vMaster", "tracker"):
+        assert word not in safe, word
+    assert "2025-06-17 letter" in safe and "contact recorded" in safe
+
+
+def test_holding_of_the_same_surname_is_not_the_firm(tmp_path):
+    """'Müller Beteiligungs GmbH' owning a firm is not 'Müller GmbH' (review 15.12)."""
+    reg = _master(tmp_path, [_firm("mueller-gmbh.de", "Müller GmbH", [LETTER])])
+    rec = {"domain": "other-firm.de", "full_name": "Other Firm GmbH", "all_gesellschafter": '[{"name": "Müller Beteiligungs GmbH", "type": "legal_person"}]'}
+    assert A.assess(rec, reg).state != "related"
+    assert A.name_key("Müller Holding GmbH") == "mueller holding"
+
+
+def test_one_word_name_needs_a_second_key(tmp_path):
+    f = _firm("kroener-a.de", "Kroener", [LETTER], regions={"10"})
+    reg = _master(tmp_path, [f])
+    far = A.assess({"domain": "unrelated.de", "full_name": "Kroener GmbH", "plz_ort": "80331 München"}, reg)
+    near = A.assess({"domain": "unrelated.de", "full_name": "Kroener GmbH", "plz_ort": "10115 Berlin"}, reg)
+    assert far.state == "check" and not A.blocks(far)
+    assert near.state == "approached"
+
+
+def test_hosting_suffixes_keep_the_firm_label():
+    assert A.reg_domain("mcd.de.com") == "mcd.de.com"
+    assert A.reg_domain("shop.firma.myshopify.com") == "firma.myshopify.com"
+    assert A.domain_label("mcd.de.com") == "mcd"
+
+
+def test_corrupt_master_returns_none_or_last_good(tmp_path):
+    p = tmp_path / "approach_master.csv"
+    p.write_bytes(b"\xff\xfe\x00garbage\x80\x81")
+    A._CACHE.clear()
+    assert A.load_master(p) is None
+    good = _master(tmp_path, [_firm("a-firm.de", "A Firm", [LETTER])])
+    assert good is not None
+    import os, time
+
+    p.write_bytes(b"\xff\xfe\x00garbage\x80\x81")
+    os.utime(p, (time.time() + 5, time.time() + 5))
+    assert A.load_master(p) is good  # the last good copy, not a crash and not an empty master
+
+
+def test_guard_refuses_dig_deeper(guard_db):
+    from src.pipeline.dashboard import _approach_block
+
+    assert _approach_block(guard_db, "zimeda.de", {"act_decision": "deeper"})
+
+
+# --- HTTP: the server refuses, writes nothing, and never leaks deal wording to Phase 2 --------
+
+import json as _json  # noqa: E402
+import urllib.error  # noqa: E402
+import urllib.request  # noqa: E402
+
+from tests.test_m42_taxo_v2 import _patch, _row, csv_file, db, server  # noqa: E402,F401
+from src.pipeline import db as pipeline_db  # noqa: E402
+
+_LOI = Evidence("", "stage", "vMaster Approached = Phase 1, stage LOI", "vMaster:Targets")
+
+
+def _req(base, path, body=None, method="PATCH", user=None):
+    h = {"Content-Type": "application/json"}
+    if user:
+        h["X-Remote-User"] = user
+    data = _json.dumps(body).encode() if body is not None else None
+    r = urllib.request.Request(base + path, data=data, method=method if data else "GET", headers=h)
+    try:
+        with urllib.request.urlopen(r) as x:
+            return x.status, _json.loads(x.read())
+    except urllib.error.HTTPError as e:
+        return e.code, _json.loads(e.read() or b"{}")
+
+
+@pytest.fixture
+def dealer_master(tmp_path, monkeypatch, db):
+    p = tmp_path / "approach_master.csv"
+    with open(p, "w", encoding="utf-8-sig", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=A.MASTER_COLUMNS)
+        w.writeheader()
+        w.writerow(A.firm_to_row(_firm("dealer.de", "Dealer", [_LOI, LETTER])))
+    A._CACHE.clear()
+    monkeypatch.setenv("APPROACH_MASTER_PATH", str(p))
+    with pipeline_db.get_connection(db) as c:
+        c.execute("UPDATE company_records SET review_set='vMaster', review_decision='long list' WHERE domain='dealer.de'")
+    yield p
+    A._CACHE.clear()
+
+
+def test_http_single_patch_409_writes_nothing(server, db, dealer_master):
+    st, body = _patch(server, "dealer.de", {"review_decision": "enrich"})
+    assert st == 409 and "already approached" in _json.dumps(body)
+    assert _row(db, "dealer.de")["review_decision"] == "long list"
+
+
+def test_http_phase2_409_has_no_deal_wording(server, db, dealer_master):
+    st, body = _req(server, "/api/company/dealer.de", {"review_decision": "enrich"}, user="chris")
+    assert st == 409 and "LOI" not in _json.dumps(body) and "vMaster" not in _json.dumps(body)
+
+
+def test_http_batch_409_writes_nothing(server, db, dealer_master):
+    st, _ = _req(server, "/api/batch", {"domains": ["other.de", "dealer.de"], "updates": {"review_decision": "enrich"}})
+    assert st == 409
+    assert _row(db, "other.de")["review_decision"] != "enrich"
+    assert _row(db, "dealer.de")["review_decision"] == "long list"
+
+
+def test_http_phase2_payload_has_no_deal_wording(server, db, dealer_master):
+    st, d = _req(server, "/api/data", user="chris")
+    rec = next(x for x in d["records"] if x["domain"] == "dealer.de")
+    assert rec["appr"] == "approached" and "LOI" not in rec.get("appr_proof", "")
+    st, d1 = _req(server, "/api/data")
+    rec1 = next(x for x in d1["records"] if x["domain"] == "dealer.de")
+    assert "LOI" in rec1["appr_proof"]  # Roman's own login sees the stage
+
+
+def test_http_missing_or_corrupt_master_keeps_allex_up(server, db, tmp_path, monkeypatch):
+    monkeypatch.setenv("APPROACH_MASTER_PATH", str(tmp_path / "none.csv"))
+    A._CACHE.clear()
+    st, d = _req(server, "/api/data")
+    assert st == 200 and d["approach_master"]["loaded"] is False
+    bad = tmp_path / "bad.csv"
+    bad.write_bytes(b"\xff\xfe\x00garbage\x80\x81")
+    monkeypatch.setenv("APPROACH_MASTER_PATH", str(bad))
+    A._CACHE.clear()
+    st, d = _req(server, "/api/data")
+    assert st == 200 and d["approach_master"]["loaded"] is False
+    st, _ = _patch(server, "dealer.de", {"review_decision": "enrich"})
+    assert st == 200  # live fields only: dealer.de has none, so the move goes through

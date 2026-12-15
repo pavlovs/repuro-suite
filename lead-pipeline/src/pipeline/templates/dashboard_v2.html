@@ -1563,6 +1563,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf.no-site .p-info .sec > dl.facts.appr { grid-template-columns: 116px 1fr; }
 .pf .facts.appr .apsrc { color: var(--ink-3); }
 .pf .facts.appr dd.lead { font-weight: 600; }
+.pf .facts.appr .apprall { font-size: 12px; font-weight: 400; color: var(--ci-brand); }
 .pf .resp button { flex: none; white-space: nowrap; height: 22px; line-height: 1; padding: 0 9px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); font-size: 12px; font-weight: 500; color: var(--ink-2); }
 .pf .resp button.on { font-weight: 700; }
 .pf .resp button.on { background: var(--ci-brand); border-color: var(--ci-brand); color: var(--ci-white); }
@@ -2436,7 +2437,9 @@ function p2ApprChip(r) {
   var a = P2_APPR[r.appr || ''];
   if (!a) return '';
   var blocks = (r.appr === 'related' || (r.appr === 'approached' && r.appr_phase !== '2')) && !r.appr_recontact;
-  return '<span class="fl ' + (blocks ? 'bad' : '') + '" title="' + p2Esc(r.appr_proof || '') + '">' + a[0] + (r.appr_recontact ? ', recontact allowed' : '') + '</span>';
+  var kv = r.appr === 'check' ? ['Approach', 'To check'] : r.appr === 'related' ? ['Approached', 'Linked firm' + (blocks ? ', blocked' : ', recontact allowed')]
+    : r.appr_phase === '2' && !r.appr_recontact ? ['Approached', 'Phase 2'] : ['Approached', 'Phase 1' + (blocks ? ', blocked' : ', recontact allowed')];
+  return '<span class="fl ' + (blocks ? 'bad' : '') + '" title="' + p2Esc(r.appr_proof || '') + '"><span>' + kv[0] + '</span>' + kv[1] + '</span>';
 }
 // the Approach section on every record (Roman 15.12: show the proof; review 15.12: one row shape on every
 // stage). One row per event: date, what, sources. A linked firm gets a lead row, its proof below. Undated
@@ -2444,7 +2447,8 @@ function p2ApprChip(r) {
 var P2_OUTREACH_LABEL = { mailsent: 'Mail sent', noanswer: 'No answer', callback: 'Call back', declined: 'Declined', meeting: 'Meeting', offer: 'Offer', deal: 'Deal', bounced: 'Bounced', contacted: 'Contacted', replied: 'Replied' };
 var P2_APPR_WORDS = [[/^outreach sent date$/, 'sent date recorded'], [/^outreach status (\w+)$/, function(m, st) { return 'status ' + (P2_OUTREACH_LABEL[st] || st); }],
   [/^already approached flag$/, 'approached flag'], [/^pipeline stage approached$/, 'stage approached'], [/^followup(\d)$/, 'follow-up $1 sent'],
-  [/\b(\w+) \1\b/i, '$1'], [/(\d{4})-(\d{2})-(\d{2})/g, '$3.$2.$1']];
+  [/\b(\w+) \1\b/i, '$1'], [/(\d{4})-(\d{2})-(\d{2})/g, '$3.$2.$1'], [/\b1 email\(s\)/, '1 email'], [/email\(s\)/, 'emails'],
+  [/\b(\d+ emails?) \d\d\.\d\d\.\d{4} to (\d\d\.\d\d\.\d{4})/, '$1, last $2']];
 function p2ApprLine(t) {  // "2025-06-10 letter: detail [source]" -> {iso, kind, what, src, title, proof}
   var src = '', title = '', m = / \[([^\]]*)\]$/.exec(t);
   if (m) { src = m[1].split(':')[0].replace(/ live copy$| live$/, ''); t = t.slice(0, m.index); }
@@ -2479,7 +2483,8 @@ function p2ApprSec(r) {
     list.forEach(function(e) {
       if (!e.iso) {
         var g = e.proof ? (status = status || { dt: 'Status', what: [], src: [] }) : (tags = tags || { dt: 'No proof', what: [], src: [] });
-        var w = e.what.replace(/ \(no proof\)$/, '');
+        var w = e.what.replace(/ \(no proof\)$/, '').replace(/^(CRM )?status /i, '');
+        w = w.charAt(0).toUpperCase() + w.slice(1);
         if (g.what.indexOf(w) < 0) g.what.push(w);
         if (e.src && g.src.indexOf(e.src) < 0) g.src.push(e.src);
         return;
@@ -2494,16 +2499,16 @@ function p2ApprSec(r) {
     [status, tags].forEach(function(g) { if (g) out.push({ dt: g.dt, what: g.what.join('; '), src: g.src }); });
     return out;
   }
-  var rows = rowsOf(own), first = rows.filter(function(x) { return x.iso; }).map(function(x) { return x.iso; }).sort()[0];
+  var rows = rowsOf(own);
   order.forEach(function(h) { rows.push({ dt: linked[h].check ? 'To check' : 'Linked firm', what: h, src: [], lead: true }); rows = rows.concat(rowsOf(linked[h].rows)); });
   var all = p2Ui.apprAll === r.domain, shown = all || rows.length <= 5 ? rows : rows.slice(0, 4);
   var html = shown.map(function(e) {
     var w = e.what.length > 140 ? e.what.slice(0, 139) + '\u2026' : e.what, tip = (e.what.length > 140 ? e.what : '') + (e.title ? ' ' + e.title : '');
     return '<dt>' + p2Esc(e.dt) + '</dt><dd' + (e.lead ? ' class="lead"' : '') + (tip ? ' title="' + p2Esc(tip.trim()) + '"' : '') + '>' + p2Esc(w) +
-      (e.src && e.src.length ? ' <span class="apsrc">' + p2Esc(e.src.join(', ')) + '</span>' : '') + '</dd>';
+      (e.src && e.src.length ? ' <span class="apsrc">\u00b7 ' + p2Esc(e.src.join(', ')) + '</span>' : '') + '</dd>';
   }).join('');
-  if (shown.length < rows.length) html += '<dt></dt><dd><button type="button" class="more" id="pf-apprall">Show all ' + rows.length + '</button></dd>';
-  return p2Sec('Approach', first ? 'First contact ' + p2ApprDate(first) : '', false, '<dl class="facts appr">' + html + '</dl>');
+  if (shown.length < rows.length) html += '<dt></dt><dd><button type="button" class="more apprall" id="pf-apprall">Show all ' + rows.length + '</button></dd>';
+  return p2Sec('Approach', '', false, '<dl class="facts appr">' + html + '</dl>');
 }
 // CRM holds only firms contacted in Phase 2: a logged call or mail, or a status only a Phase 2 result sets
 var P2_P2_STATUS = { noanswer: 1, callback: 1, mailsent: 1, bounced: 1 };

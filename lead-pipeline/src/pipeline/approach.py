@@ -71,6 +71,9 @@ CONTACT_STAGES = frozenset(
         "loi",
         "lost",
         "indicative offer sent",
+        "nda signed",
+        "dd",
+        "signed",
         "converted to deal",
     }
 )
@@ -492,6 +495,7 @@ class Registry:
         self.by_hrb: dict = {}
         self.by_addr: dict = {}
         self.by_person: dict = {}
+        self.by_owner: dict = {}  # owning company of a master firm -> the firms it owns
         for f in self.firms:
             for d in f.domains:
                 self.by_domain.setdefault(d, []).append(f)
@@ -507,6 +511,9 @@ class Registry:
                 self.by_addr.setdefault(a, []).append(f)
             for p in f.persons:
                 self.by_person.setdefault(p, []).append(f)
+            for e in f.entities:
+                if name_is_distinctive(e):
+                    self.by_owner.setdefault(e, []).append(f)
 
     def __len__(self) -> int:
         return len(self.firms)
@@ -552,8 +559,17 @@ class Registry:
             add(self.by_addr.get(a), "address", "related")
         for e in keys["entities"]:
             if name_is_distinctive(e):
+                # the owning company itself was approached
                 for f in self.by_name.get(e) or ():
                     add([f], "owner company", "related" if confirmed(f, e) else "check")
+                # a sister firm under the same owning company was approached (review 15.12)
+                for f in self.by_owner.get(e) or ():
+                    add([f], "same owning company", "related" if confirmed(f, e) else "check")
+        for n in keys["names"]:
+            if name_is_distinctive(n):
+                # this firm owns an approached firm
+                for f in self.by_owner.get(n) or ():
+                    add([f], "owns the firm", "related" if confirmed(f, n) else "check")
         for p in keys["persons"]:
             add(self.by_person.get(p), "owner person", "check")
         own = set(keys["domains"])

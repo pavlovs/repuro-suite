@@ -475,3 +475,26 @@ def test_http_missing_or_corrupt_master_keeps_allex_up(server, db, tmp_path, mon
     assert st == 200 and d["approach_master"]["loaded"] is False
     st, _ = _patch(server, "dealer.de", {"review_decision": "enrich"})
     assert st == 200  # live fields only: dealer.de has none, so the move goes through
+
+
+def test_sister_under_the_same_owning_company_is_related(tmp_path):
+    """Review 15.12: a.de and b.de both owned by Zeta Partner Holding GmbH; a.de was approached.
+    One identifying word (zeta) needs a second key: same postcode region = related, else check."""
+    a_firm = _firm("a-firm.de", "A Firm", [LETTER], entities={A.name_key("Zeta Partner Holding GmbH")}, regions={"20"})
+    reg = _master(tmp_path, [a_firm])
+    owner = '[{"name": "Zeta Partner Holding GmbH", "type": "legal_person"}]'
+    near = A.assess({"domain": "b-firm.de", "full_name": "B Firm GmbH", "plz_ort": "20095 Hamburg", "all_gesellschafter": owner}, reg)
+    assert near.state == "related" and A.blocks(near) and "same owning company" in near.links[0]
+    far = A.assess({"domain": "b-firm.de", "full_name": "B Firm GmbH", "plz_ort": "80331 München", "all_gesellschafter": owner}, reg)
+    assert far.state == "check" and not A.blocks(far)
+    two_words = _firm("c-firm.de", "C Firm", [LETTER], entities={A.name_key("Zeta Brenner Holding GmbH")})
+    reg2 = _master(tmp_path, [two_words])
+    rec = {"domain": "d-firm.de", "full_name": "D Firm GmbH", "all_gesellschafter": '[{"name": "Zeta Brenner Holding GmbH", "type": "legal_person"}]'}
+    assert A.assess(rec, reg2).state == "related"  # two identifying words need no second key
+    holding = A.assess({"domain": "zeta-holding.de", "full_name": "Zeta Partner Holding GmbH", "plz_ort": "20095 Hamburg"}, reg)
+    assert holding.state == "related"  # the holding itself owns an approached firm
+
+
+def test_signed_and_dd_stages_are_proof():
+    for st in ("NDA signed", "DD", "Signed"):
+        assert A.assess({"domain": "x-firm.de", "master_stage": st}, None).state == "approached", st

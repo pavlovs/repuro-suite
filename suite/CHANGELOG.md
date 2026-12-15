@@ -4,7 +4,7 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
-## v2.1.46 — 2026-12-15 (built, not deployed)
+## v2.1.48 — 2026-12-15 (built, not deployed)
 
 ALLEX dashboard v2.1.61 (no screen change). Roman 15.12: "personal mail: do 1 to 3".
 

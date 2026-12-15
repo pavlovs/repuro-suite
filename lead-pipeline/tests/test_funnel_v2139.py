@@ -42,7 +42,7 @@ def test_funnel_screen_has_one_type_scale() -> None:
 def test_every_panel_has_a_way_back_and_the_key() -> None:
     tpl = _tpl()
     panels = tpl[tpl.index("function p2PanelLonglist") : tpl.index("var P2_PANELS")]
-    for s in ("[['Back to Long list', '\\u232b', 'back'], ['Undo', 'u', 'undo']]", "[['Back to Enriched', '\\u232b', 'back'], ['Dig deeper', 'd', 'deeper'], ['Undo', 'u', 'undo']]",
+    for s in ("[['Back to Long list', '\\u232b', 'back'], ['Undo', 'u', 'undo']]", "[['Back to Enriched', '\\u232b', 'back'], ['Dig deeper', 'd', 'deeper'], ['Out', 'o', 'out'], ['Undo', 'u', 'undo']]",  # Out on Actionable (Roman 15.12)
               "[['Back to Actionable', '\\u232b', 'back'], ['Undo', 'u', 'undo']]"):
         assert s in panels, s
     assert "if (pf.site === false) list = list.concat([['Show site', 'w', 'site']]);" in tpl and 'id="pf-hide">Hide site' in tpl  # Hide site sits in the website bar

@@ -6,7 +6,7 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ## v2.1.50 — 2026-12-15
 
-ALLEX dashboard v2.1.65: v2.1.49 plus Roman's fixes of 15.12 evening.
+ALLEX dashboard v2.1.65, deployed 15.12.2026 as Fly v156: v2.1.49 plus Roman's fixes of 15.12 evening. Shipped files hash-checked on the box; data gate on a live copy identical before and after.
 
 ### ALLEX — Who to reach and editing on Actionable and CRM
 - **No block-wide link on hover**: the fold wrapper of Approach, Segment and role and Who to reach used the class of the small Fold button, so the whole block turned small, grey and underlined on hover and the edit underline of a field disappeared. The wrapper is now its own class; the button rule is scoped to buttons.

@@ -18,6 +18,7 @@ ALLEX dashboard v2.1.64: v2.1.48 (contact job on Fly) plus the screen fixes belo
 
 ### ALLEX — record and list (Roman 15.12, before the deploy)
 - **Segment and role on every stage**: Enriched, Actionable and CRM carry the Long list editor (category, segment, role, role 2, customer), folded to one line ("MIT · SER + DST · Hospital, Practice") with Change / Fold; a change saves through the same rules as on the Long list.
+- **Fold Approach, Segment and role, Who to reach** (Roman 15.12): each folds to one line ("6 lines, 10.06.2025 to 15.12.2026", "Linked firm: mts (mts-ffm.de), same address", "Malte Schneider, Managing director · +49 ..."); the choice holds for every firm and after a reload. CRM's contact block now has the Who to reach heading.
 - **Owner age** on Actionable and CRM (editable, as on Enriched).
 - **EBITDA assumed**: "About 0.14 M€, assumed"; the basis (staff × 225 k€ × 8% margin) is the hover.
 - **Filters**: Staff in brackets (up to 5, 6 to 19, 20 to 50, 51 to 100, 101 to 200, over 200, unknown) replaces the size filter (Platform 20 to 150 was too wide); Call or mail on Enriched, Actionable and CRM. The Size chip on the record is unchanged.

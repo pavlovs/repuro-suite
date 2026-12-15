@@ -1563,8 +1563,8 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf.no-site .p-info .sec > dl.facts.appr { grid-template-columns: 116px 1fr; }
 .pf .facts.appr .apsrc { color: var(--ink-3); }
 .pf .facts.appr dd.lead { font-weight: 600; }
-.pf .taxo-sum { font-size: 13px; color: var(--ink); }
-.pf .addlink.taxo-link { color: var(--ci-brand); font-weight: 400; }
+.pf .addlink.fold-link { color: var(--ci-brand); font-weight: 400; }
+.pf .fold-sum { font-size: 13px; color: var(--ink); }
 .pf .hov { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 .pf .sec.taxo .picks { margin-top: 2px; }
 .pf .facts.appr .apprall { font-size: 12px; font-weight: 400; color: var(--ci-brand); }
@@ -2405,8 +2405,9 @@ var p2Ui = { tree: {}, more: false, evidence: false, funnel: false, logOpen: fal
 var p2Search = '';
 // the list filters of the Taxonomy review list (Roman 11.12): multi-select arrays per id, plus the sort
 pf.f = pf.f && typeof pf.f === 'object' ? pf.f : {};
+pf.fold = pf.fold && typeof pf.fold === 'object' ? pf.fold : {};
 var P2_ALL = '*';  // the batch dropdown's "All batches" (Roman 11.12: every review set together)
-function p2Persist() { try { localStorage.setItem('allex_p2f', JSON.stringify({ batch: pf.batch, stage: pf.stage, sel: pf.sel, site: pf.site, f: pf.f, sort: pf.sort, who: pf.who })); } catch(e) {} }
+function p2Persist() { try { localStorage.setItem('allex_p2f', JSON.stringify({ batch: pf.batch, stage: pf.stage, sel: pf.sel, site: pf.site, f: pf.f, sort: pf.sort, who: pf.who, fold: pf.fold })); } catch(e) {} }
 function phase2On() { return mode === 'funnel' || mode === 'rules'; }
 function p2Sets() { var s = {}; (DATA.records || []).forEach(function(r) { if (r.review_set) s[r.review_set] = 1; }); return Object.keys(s).sort(); }
 function p2Set() {  // the picked batches (an array; Roman 11.12: one or more), P2_ALL for all, else the newest vMaster set
@@ -2504,7 +2505,7 @@ function p2ApprSec(r) {
     return out;
   }
   var rows = rowsOf(own);
-  order.forEach(function(h) { rows.push({ dt: linked[h].check ? 'To check' : 'Linked firm', what: h, src: [], lead: true }); rows = rows.concat(rowsOf(linked[h].rows)); });
+  order.forEach(function(h) { rows.push({ dt: linked[h].check ? 'To check' : 'Linked firm', what: h, src: [], lead: true }); rows = rows.concat(rowsOf(linked[h].rows).map(function(x) { x.linked = true; return x; })); });
   var all = p2Ui.apprAll === r.domain, shown = all || rows.length <= 5 ? rows : rows.slice(0, 4);
   var html = shown.map(function(e) {
     var w = e.what.length > 140 ? e.what.slice(0, 139) + '\u2026' : e.what, tip = (e.what.length > 140 ? e.what : '') + (e.title ? ' ' + e.title : '');
@@ -2512,7 +2513,13 @@ function p2ApprSec(r) {
       (e.src && e.src.length ? ' <span class="apsrc">\u00b7 ' + p2Esc(e.src.join(', ')) + '</span>' : '') + '</dd>';
   }).join('');
   if (shown.length < rows.length) html += '<dt></dt><dd><button type="button" class="more apprall" id="pf-apprall">Show all ' + rows.length + '</button></dd>';
-  return p2Sec('Approach', '', false, '<dl class="facts appr">' + html + '</dl>');
+  // folded: this firm's own proof (count and dates, or its one undated line), then a linked firm
+  var own = rows.filter(function(x) { return !x.lead && !x.linked; }), isos = own.filter(function(x) { return x.iso; }).map(function(x) { return x.iso; }).sort();
+  var lead = rows.filter(function(x) { return x.lead; })[0];
+  var mine = !own.length ? '' : !isos.length ? own[0].dt + ': ' + own[0].what
+    : own.length + (own.length === 1 ? ' line, ' : ' lines, ') + p2ApprDate(isos[0]) + (isos[isos.length - 1] !== isos[0] ? ' to ' + p2ApprDate(isos[isos.length - 1]) : '');
+  var sum = [mine, lead ? lead.dt + ': ' + lead.what : ''].filter(Boolean).join('; ');
+  return p2FoldSec('appr', 'Approach', p2Esc(sum), '<dl class="facts appr">' + html + '</dl>');
 }
 // CRM holds only firms contacted in Phase 2: a logged call or mail, or a status only a Phase 2 result sets
 var P2_P2_STATUS = { noanswer: 1, callback: 1, mailsent: 1, bounced: 1 };
@@ -3463,6 +3470,14 @@ function p2MarkInSite() {  // mark the firm's name on the page that just arrived
   var sel = d.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
   best.n.parentElement.scrollIntoView({ block: 'center' });
 }
+// Roman 15.12: Approach, Segment and role and Who to reach fold to one line; the choice holds for every firm
+var P2_FOLD_DEFAULT = { appr: false, taxo: true, who: false };
+function p2Folded(k) { var f = pf.fold || {}; return Object.prototype.hasOwnProperty.call(f, k) ? !!f[k] : !!P2_FOLD_DEFAULT[k]; }
+function p2FoldSec(k, title, summary, body, openWord) {
+  var f = p2Folded(k);
+  return '<div class="sec fold"><div class="label">' + title + '<button type="button" class="addlink fold-link" data-fold="' + k + '">' + (f ? (openWord || 'Show') : 'Fold') + '</button></div>' +
+    (f ? '<div class="fold-sum">' + summary + '</div>' : body) + '</div>';
+}
 function p2Sec(title, note, bad, body) { return '<div class="sec"><div class="label">' + title + (note ? '<span class="secnote' + (bad ? ' bad' : '') + '">' + note + '</span>' : '') + '</div>' + body + '</div>'; }
 function p2PanelEnriched(r) {
   var v = p2View(r);
@@ -3560,10 +3575,10 @@ function p2PanelActionable(r) {
   var buttons = call ? p2DecRow(P2_RESULTS.Call, '') : p2DecRow(P2_RESULTS.Mail, '', '', 'c2');
   // the channel is a switch here too (Roman 11.12): Call or Mail, then who decided it and when
   return p2Head(r, v, '<span class="who"><button type="button" class="' + (call ? 'on' : '') + '" data-ch="call">Call</button> <button type="button" class="' + (call ? '' : 'on') + '" data-ch="mail">Mail</button></span> set by ' + p2Esc(actorLabel(r.act_set_by)) + (r.act_set_at ? ', ' + p2Date(r.act_set_at) : '') + (p2ApprChip(r) ? '<div class="flagrow">' + p2ApprChip(r) + '</div>' : '')) +
-    p2Info(p2ApprSec(r) + p2TaxoSec(r) + '<div><div class="label">Who to reach</div>' +
+    p2Info(p2ApprSec(r) + p2TaxoSec(r) + p2FoldSec('who', 'Who to reach', p2Esc([person ? sal + person + (roleTxt ? ', ' + roleTxt : '') : 'No person known', call ? (v.phone ? p2FmtPhone(v.phone) : '') : (v.email || '')].filter(Boolean).join(' \u00b7 ')),
         (person ? '<div class="reach-name">' + p2Esc(sal + person) + '</div><div class="reach-role">' + roleTxt + '</div>' : '<div class="reach-name none">No person known</div><div class="reach-role"></div>') +
         ((p2General(v.email) || !v.email || !v.phone) && !(r.owner_email || r.owner_phone) ? '<div class="reach-find">' + p2ResearchBlock(r, v) + '</div>' : '') +
-        facts + '</div>' + p2NotesField(v) +
+        facts) + p2NotesField(v) +
       (v.fit_reason ? '<div><div class="label">Research verdict</div><div class="summary">' + p2Esc(v.fit_reason) + '</div></div>' : '') +
       (v.red_flags.length ? '<div><div class="label">Ask about</div>' + p2FlagList(v) + '</div>' : '')) +
     p2Decide('<textarea class="note" id="pf-callnote" placeholder="' + (call ? 'Note on this call' : 'Note on this mail') + '">' + p2Esc(p2Ui.drafts[r.domain] || '') + '</textarea>', 'withnote', buttons,
@@ -3612,7 +3627,7 @@ function p2PanelCrm(r) {
     '<dt>Thesis fit</dt><dd>' + (v.thesis_fit ? '<b>' + v.thesis_fit + ' of 4</b> <span class="none">' + p2Esc([v.klass_segment, p2Role(v)].filter(Boolean).join(' × ')) + '</span>' : '<span class="none">Unknown</span>') + '</dd>' +
     '</dl>';
   return p2Head(r, v, p2Esc(v.city || v.region) + p2FlagRow(v, true, p2ApprChip(r))) +
-    p2Info(p2ApprSec(r) + p2TaxoSec(r) + crmFacts + '<div><div class="label">Log<button class="addlink" id="pf-addlog">Log a call or mail' + p2K('l') + '</button></div><ul class="log">' + log.join('') + '</ul>' +
+    p2Info(p2ApprSec(r) + p2TaxoSec(r) + p2FoldSec('who', 'Who to reach', p2Esc([personNow || 'No contact person', v.phone ? p2FmtPhone(v.phone) : v.email || ''].filter(Boolean).join(' \u00b7 ')), crmFacts) + '<div><div class="label">Log<button class="addlink" id="pf-addlog">Log a call or mail' + p2K('l') + '</button></div><ul class="log">' + log.join('') + '</ul>' +
       form + '</div>' + p2NotesField(v)) +
     p2Decide('<div class="nextstep"><input id="pf-next" placeholder="Next step" value="' + p2Esc(r.next_step || '') + '"><input id="pf-nextat" placeholder="Date" value="' + p2Esc(p2Date(r.next_step_at)) + '"></div>', '',
       p2DecRow([[nx[0], nx[1]], ['Hold', 'h'], ['Lost', 'x']], d, '', 'c3'), [['Back to Actionable', '\u232b', 'back'], ['Undo', 'u', 'undo']]);
@@ -3645,10 +3660,9 @@ function p2Picks(r, withResp) {
   '</div>';
 }
 function p2TaxoSec(r) {
-  var open = !!p2Ui.taxoOpen, cust = t2Customers(r);
+  var cust = t2Customers(r);
   var sum = [r.klass_segment || 'Segment not set', [r.klass_role, r.klass_role2].filter(Boolean).join(' + ') || 'role not set', cust.join(', ')].filter(Boolean).join(' \u00b7 ');
-  return '<div class="sec taxo"><div class="label">Segment and role<button type="button" class="addlink taxo-link" id="pf-taxo">' + (open ? 'Fold' : 'Change') + '</button></div>' +
-    (open ? p2Picks(r, false) : '<div class="taxo-sum">' + p2Esc(sum) + '</div>') + '</div>';
+  return p2FoldSec('taxo', 'Segment and role', p2Esc(sum), p2Picks(r, false), 'Change');
 }
 var P2_PANELS = { longlist: p2PanelLonglist, enriched: p2PanelEnriched, actionable: p2PanelActionable, crm: p2PanelCrm };
 function renderP2Record() {
@@ -3698,7 +3712,7 @@ function renderP2Record() {
   var cn = document.getElementById('pf-callnote'); if (cn) cn.oninput = function() { p2Ui.drafts[r.domain] = cn.value; };
   var m = document.getElementById('pf-more'); if (m) m.onclick = function() { p2Ui.more = true; renderP2Record(); };
   var aa = document.getElementById('pf-apprall'); if (aa) aa.onclick = function() { p2Ui.apprAll = r.domain; renderP2Record(); };
-  var tx = document.getElementById('pf-taxo'); if (tx) tx.onclick = function() { p2Ui.taxoOpen = !p2Ui.taxoOpen; renderP2Record(); };
+  el.querySelectorAll('[data-fold]').forEach(function(b) { b.onclick = function() { var k = b.dataset.fold; pf.fold = pf.fold || {}; pf.fold[k] = !p2Folded(k); p2Persist(); renderP2Record(); }; });
   var orr = document.getElementById('pf-outreason'); if (orr) orr.onchange = function() { p2SetFields(r, { out_reason: orr.value }); orr.blur(); };
   var fo = document.getElementById('pf-findout'); if (fo) fo.onchange = function() { p2SetFields(r, { act_note: fo.value }, true); };
   var nx = document.getElementById('pf-next'); if (nx) nx.onchange = function() { p2SetFields(r, { next_step: nx.value }, true); };

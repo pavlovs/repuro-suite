@@ -4,9 +4,9 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
-## v2.1.48 — 2026-12-15 (built, not deployed)
+## v2.1.48 — 2026-12-15
 
-ALLEX dashboard v2.1.61 (no screen change). Roman 15.12: "personal mail: do 1 to 3".
+ALLEX dashboard v2.1.63 (no screen change; built on v2.1.46). Roman 15.12: "personal mail: do 1 to 3".
 
 ### ALLEX — the contact job runs on Fly
 - **Runner on Fly**: supervisord program `contact-job` (`contact_job.py --serve`): every 10 minutes, panel requests ("Find a direct contact") become jobs and at most 10 queued firms are researched; one runner at a time (lock file next to the DB); mail server checks stay under 30 an hour so the Fly IP stays off block lists.

@@ -6,7 +6,7 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ## v2.1.46 — 2026-12-15
 
-ALLEX dashboard v2.1.62. Roman 15.12: "ONE MASTER FILE for duplication / already approached check ... I will not accept one single more mistake of already approached."
+ALLEX dashboard v2.1.62, deployed 15.12.2026 as Fly v154 with `/data/approach_master.csv` (build of 14:03, 1,510 firms). Roman 15.12: "ONE MASTER FILE for duplication / already approached check ... I will not accept one single more mistake of already approached."
 
 ### ALLEX — approach master
 - **One master file** `data/approach_master.csv` (Fly: `/data/approach_master.csv`), built by `tools/approach_master_build.py` from every proof source of Phase 1 and Phase 2: the letter sheets Sent_BA1-7 and Sent_BA8, Flo's tracker (Serienbriefe: dates, CRM status, the March and September 2026 mail waves, register number, owner), the BA9/BA10 mail list, the mailbox scan, HubSpot engagements, the vMaster Targets, the ALLEX outreach fields and contact log, the dealroom deals, deals.md and the 3_Targets deal folders, every mail in Roman's two mailboxes since 01.01.2025 (Microsoft Graph, read live at each build: 9,305 messages on 15.12) and Roman's recontact marks (`data/approach_manual.csv`). Build of 15.12: 1,505 firms, 894 with proof, 611 tag only.

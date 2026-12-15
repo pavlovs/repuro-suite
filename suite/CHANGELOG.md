@@ -4,6 +4,21 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.49 — 2026-12-15
+
+ALLEX dashboard v2.1.64: v2.1.48 (contact job on Fly) plus the screen fixes below. Roman 15.12: "look at the priority button ... SHOW THE APPROACH PROOF".
+
+### ALLEX — Priority buttons
+- **No wrap, no clip**: the buttons never break inside; with the site hidden the Priority row spans the record width (it was about 190 px for 220 px of buttons, and the fixed 22 px height clipped "1 Platform").
+
+### ALLEX — the approach proof on every record
+- **Approach section** at the top of Long list, Enriched, Actionable and CRM: one row per event (date, what, sources after a middot); the same letter from ALLEX, longlist v3 and tracker v6 is one row; a linked firm gets a lead row ("mts (mts-ffm.de), same address") with its proof below; undated flags fold into one Status row, tags into one No proof row; oldest first, as the Log; 4 rows, then Show all.
+- **Header chip** in the label + value form of its neighbours: "Approached Phase 1, blocked", "Approached Linked firm, blocked", "Approached Phase 1, recontact allowed", "Approached Phase 2", "Approach To check"; red only when it blocks.
+- **Phase 2 logins** get the safe lines only (that and when a contact happened), also when there is none.
+
+### ALLEX — town names
+- German towns of more than one word are no longer cut: "09356 St. Egidien" (was "St"), "Bad Homburg", "Frankfurt am Main", "Mülheim an der Ruhr", "Halle (Saale)". On the live copy 25 of 3,145 impressum texts parse differently, 24 now right.
+
 ## v2.1.48 — 2026-12-15
 
 ALLEX dashboard v2.1.63 (no screen change; built on v2.1.46). Roman 15.12: "personal mail: do 1 to 3".

@@ -491,7 +491,7 @@ ACCEPTED_TAXONOMY_FEATURES = {
     "rows: name left, codes right, decision word": "'<span class=\"c\">' + p2Esc(codes) + tail + '</span></div>'",
     "longlist order Category, Segment, Role, Role 2, Customer": "line('Category', cat) + line('Segment', codeRow(T2.segments, 'klass_segment')) + line('Role', codeRow(T2.roles, 'klass_role')) +",
     "one Notes field above the fit section": "p2NotesField(v) +\n      '<div class=\"fitblock\">' + top + '</div>'",
-    "not yet reviewed box (Roman 11.12: the list's old toggle)": "'Not yet reviewed' : 'Not yet decided'",
+    "not yet reviewed box (Roman 11.12: the list's old toggle)": "'Not yet reviewed' : 'Not decided or Dig deeper'",
     "every site through the proxy (clickable like a browser)": "ifr.src = SERVE_MODE ? p2ProxyUrl(dom) : direct;",
     "copy sandboxed: no scripts, no top navigation": "ifr.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');",
     "back arrow and path in the site bar": "function p2SiteBack()",

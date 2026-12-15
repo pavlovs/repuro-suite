@@ -1558,8 +1558,11 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .tools button.on { color: var(--ci-brand); border-color: var(--ci-brand); font-weight: 700; }
 .pf .tools .right { margin-left: auto; display: flex; gap: 6px; color: var(--ink-3); white-space: nowrap; }
 .pf .who { display: inline-flex; gap: 6px; }
-.pf .resp { display: inline-flex; gap: 4px; }
-.pf .resp button { height: 22px; line-height: 1; padding: 0 9px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.pf .resp { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.pf .facts dt.wide { grid-column: 1; } .pf .facts dd.wide { grid-column: 2 / -1; }  /* Priority: one row across both columns when the site is hidden (Roman 15.12) */
+.pf.no-site .p-info .sec > dl.facts.appr { grid-template-columns: 116px 1fr; }
+.pf .facts.appr .apsrc { color: var(--ink-3); }
+.pf .resp button { flex: none; white-space: nowrap; height: 22px; line-height: 1; padding: 0 9px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); font-size: 12px; font-weight: 500; color: var(--ink-2); }
 .pf .resp button.on { font-weight: 700; }
 .pf .resp button.on { background: var(--ci-brand); border-color: var(--ci-brand); color: var(--ci-white); }
 .pf .who button { padding: 0; font-size: 12px; color: var(--ink-3); }
@@ -2431,9 +2434,42 @@ var P2_APPR = { approached: ['Already approached', 'bad'], related: ['Linked fir
 function p2ApprChip(r) {
   var a = P2_APPR[r.appr || ''];
   if (!a) return '';
-  var first = String(r.appr_proof || '').split('; ')[0].replace(/ \[[^\]]*\]/, '');
-  if (first.length > 80) first = first.slice(0, 79) + '\u2026';
-  return '<span class="fl ' + a[1] + '" title="' + p2Esc(r.appr_proof || '') + '"><span>' + a[0] + (r.appr_recontact ? ', recontact allowed' : '') + '</span>' + p2Esc(first) + '</span>';
+  return '<span class="fl ' + a[1] + '" title="' + p2Esc(r.appr_proof || '') + '">' + a[0] + (r.appr_recontact ? ', recontact allowed' : '') + '</span>';
+}
+// the Approach section on every record: one line per proof (date, what, where recorded), same proof
+// from two places once, newest first (Roman 15.12: show the proof)
+var P2_APPR_WORDS = [[/^outreach sent date$/, 'sent date in ALLEX'], [/^outreach status (\w+)$/, function(m, st) { return 'ALLEX status ' + (P2_OUTREACH_LABEL[st] || st); }],
+  [/^already approached flag$/, 'ALLEX approached flag'], [/^pipeline stage approached$/, 'ALLEX stage approached'], [/^followup(\d)$/, 'Follow-up $1'], [/\b(\w+) \1\b/i, '$1']];
+var P2_OUTREACH_LABEL = { mailsent: 'Mail sent', noanswer: 'No answer', callback: 'Call back', declined: 'Declined', meeting: 'Meeting', offer: 'Offer', deal: 'Deal', bounced: 'Bounced', contacted: 'Contacted', replied: 'Replied' };
+function p2ApprLine(t) {  // "2025-06-10 letter: detail [source]" -> {date, what, src}
+  var src = '', m = / \[([^\]]*)\]$/.exec(t);
+  if (m) { src = m[1].split(':')[0].replace(/ live copy$| live$/, ''); t = t.slice(0, m.index); }
+  var d = /^(\d{4}-\d{2}(?:-\d{2})?) /.exec(t), iso = d ? d[1] : '';
+  if (d) t = t.slice(d[0].length);
+  var k = /^([a-z]+): /.exec(t), kind = k ? k[1] : '', what = k ? t.slice(k[0].length) : t;
+  P2_APPR_WORDS.forEach(function(w) { what = what.replace(w[0], w[1]); });
+  if (kind === 'letter' || kind === 'mail') { what = what.replace(new RegExp('^' + kind + '\\b[,:]?\\s*', 'i'), ''); what = (kind === 'letter' ? 'Letter' : 'Mail') + (what ? ': ' + what : ''); }
+  return { iso: iso, date: iso.length === 10 ? p2Date(iso) : iso ? iso.slice(5) + '.' + iso.slice(0, 4) : '', what: what.charAt(0).toUpperCase() + what.slice(1), src: src };
+}
+function p2ApprSec(r) {
+  var a = P2_APPR[r.appr || ''];
+  if (!a) return '';
+  var lines = Array.isArray(r.appr_lines) && r.appr_lines.length ? r.appr_lines : String(r.appr_proof || '').split('; ').filter(Boolean);
+  var seen = {}, rows = [];
+  lines.forEach(function(t) {
+    var head = '', lk = /^(related to|check) (.+?), (domain|name|register|address|owner company|same owning company|owns the firm|owner person|other TLD|[a-z ]+?) ?(?:match)?: (.*)$/.exec(t);
+    if (lk) { head = lk[2] + ', ' + (lk[3] === 'address' ? 'same address' : lk[3] + ' match') + ': '; t = lk[4]; }
+    else if (/^check /.test(t)) t = t.slice(6);
+    var e = p2ApprLine(t), key = (lk ? lk[1] : '') + '|' + e.date + '|' + head + e.what;
+    if (seen[key]) { if (e.src && seen[key].src.indexOf(e.src) < 0) seen[key].src += ', ' + e.src; return; }
+    e.dt = lk ? (lk[1] === 'check' ? 'To check' : 'Linked firm') : e.date;
+    e.what = head + (head ? e.date + (e.date ? ' ' : '') : '') + e.what;
+    seen[key] = e; rows.push(e);
+  });
+  rows.sort(function(x, y) { return (y.iso ? 1 : 0) - (x.iso ? 1 : 0) || (y.iso < x.iso ? -1 : y.iso > x.iso ? 1 : 0); });
+  var note = a[0] + (r.appr_recontact ? ', recontact allowed' : r.appr === 'approached' && r.appr_phase === '2' ? ', in Phase 2' : '');
+  return p2Sec('Approach', note, a[1] === 'bad' && !r.appr_recontact, '<dl class="facts appr">' + rows.map(function(e) {
+    return '<dt>' + p2Esc(e.dt) + '</dt><dd>' + p2Esc(e.what) + (e.src ? ' <span class="apsrc">' + p2Esc(e.src) + '</span>' : '') + '</dd>'; }).join('') + '</dl>');
 }
 // CRM holds only firms contacted in Phase 2: a logged call or mail, or a status only a Phase 2 result sets
 var P2_P2_STATUS = { noanswer: 1, callback: 1, mailsent: 1, bounced: 1 };
@@ -2729,7 +2765,7 @@ var P2_PRIOS = ['1 Platform', '2 Add-on', '3 Review'];
 function p2ByPrio(id) { return (id === 'enriched' || id === 'actionable') && !pf.only && pf.sort !== 'fit' && pf.sort !== 'name'; }
 function p2PrioOf(r) { var h = p2Ui.prioHold; return (h && h.domain === r.domain ? h.prio : r.prio_v2) || ''; }
 function p2PrioRow(r) {
-  return '<dt>Priority</dt><dd>' + (r.prio_v2 === '4 Out' || r.review_decision === 'out' ? '<span class="none">4 Out</span>' : '<span class="resp">' + P2_PRIOS.map(function(p) {
+  return '<dt class="wide">Priority</dt><dd class="wide">' + (r.prio_v2 === '4 Out' || r.review_decision === 'out' ? '<span class="none">4 Out</span>' : '<span class="resp">' + P2_PRIOS.map(function(p) {
     return '<button type="button" class="' + (r.prio_v2 === p ? 'on' : '') + '" data-prio-set="' + p + '">' + p + '</button>'; }).join('') + '</span>') + '</dd>';
 }
 function p2SetPrio(r, p) {
@@ -3316,7 +3352,7 @@ function p2PanelLonglist(r) {
   }).join('');
   var d = p2Word('longlist', r);
   return p2Head(r, v, meta + p2FlagRow(v, false, sentFlag), 'fixed') +
-    p2Info('<div class="picks">' +
+    p2Info(p2ApprSec(r) + '<div class="picks">' +
         line('Category', cat) + line('Segment', codeRow(T2.segments, 'klass_segment')) + line('Role', codeRow(T2.roles, 'klass_role')) +
         line('Role 2', codeRow(T2.roles, 'klass_role2', true), true) + line('Customer', '<div class="opts chips">' + chips + '</div>') +
         line('Responsible', '<dl class="facts resp-line">' + p2RespRow(r) + '</dl>') +
@@ -3463,7 +3499,7 @@ function p2PanelEnriched(r) {
   var regFlag = !noMatch ? '' : '<span class="fl bad"><span>Register</span>' + (p2RegInfo(r).foreign ? 'Not German' : p2RegInfo(r).due ? 'Search open' : 'No match') + '</span>';
   var meta = p2Esc(v.city || v.region) + p2FlagRow(v, true, regFlag + p2ApprChip(r));
   return p2Head(r, v, meta) +
-    p2Info(facts + p2NotesField(v) + p2History(r) + '<div class="fitblock"><div class="label">Fit</div>' + p2FitLines(v) + res + '</div>') +
+    p2Info(p2ApprSec(r) + facts + p2NotesField(v) + p2History(r) + '<div class="fitblock"><div class="label">Fit</div>' + p2FitLines(v) + res + '</div>') +
     p2Decide(slot, '', thin ? p2DecRow([['Call', 'c'], ['Mail', 'm'], ['Dig deeper', 'd'], ['Out', 'o']], d, s.act) : p2DecRow([['Call', 'c'], ['Mail', 'm'], ['Out', 'o']], d, s.act, 'c3'),
       [['Back to Long list', '\u232b', 'back'], ['Undo', 'u', 'undo']]);
 }
@@ -3491,7 +3527,7 @@ function p2PanelActionable(r) {
   var buttons = call ? p2DecRow(P2_RESULTS.Call, '') : p2DecRow(P2_RESULTS.Mail, '', '', 'c2');
   // the channel is a switch here too (Roman 11.12): Call or Mail, then who decided it and when
   return p2Head(r, v, '<span class="who"><button type="button" class="' + (call ? 'on' : '') + '" data-ch="call">Call</button> <button type="button" class="' + (call ? '' : 'on') + '" data-ch="mail">Mail</button></span> set by ' + p2Esc(actorLabel(r.act_set_by)) + (r.act_set_at ? ', ' + p2Date(r.act_set_at) : '') + (p2ApprChip(r) ? '<div class="flagrow">' + p2ApprChip(r) + '</div>' : '')) +
-    p2Info('<div><div class="label">Who to reach</div>' +
+    p2Info(p2ApprSec(r) + '<div><div class="label">Who to reach</div>' +
         (person ? '<div class="reach-name">' + p2Esc(sal + person) + '</div><div class="reach-role">' + roleTxt + '</div>' : '<div class="reach-name none">No person known</div><div class="reach-role"></div>') +
         ((p2General(v.email) || !v.email || !v.phone) && !(r.owner_email || r.owner_phone) ? '<div class="reach-find">' + p2ResearchBlock(r, v) + '</div>' : '') +
         facts + '</div>' + p2NotesField(v) +
@@ -3542,7 +3578,7 @@ function p2PanelCrm(r) {
     '<dt>Thesis fit</dt><dd>' + (v.thesis_fit ? '<b>' + v.thesis_fit + ' of 4</b> <span class="none">' + p2Esc([v.klass_segment, p2Role(v)].filter(Boolean).join(' × ')) + '</span>' : '<span class="none">Unknown</span>') + '</dd>' +
     '</dl>';
   return p2Head(r, v, p2Esc(v.city || v.region) + p2FlagRow(v, true, p2ApprChip(r))) +
-    p2Info(crmFacts + '<div><div class="label">Log<button class="addlink" id="pf-addlog">Log a call or mail' + p2K('l') + '</button></div><ul class="log">' + log.join('') + '</ul>' +
+    p2Info(p2ApprSec(r) + crmFacts + '<div><div class="label">Log<button class="addlink" id="pf-addlog">Log a call or mail' + p2K('l') + '</button></div><ul class="log">' + log.join('') + '</ul>' +
       form + '</div>' + p2NotesField(v)) +
     p2Decide('<div class="nextstep"><input id="pf-next" placeholder="Next step" value="' + p2Esc(r.next_step || '') + '"><input id="pf-nextat" placeholder="Date" value="' + p2Esc(p2Date(r.next_step_at)) + '"></div>', '',
       p2DecRow([[nx[0], nx[1]], ['Hold', 'h'], ['Lost', 'x']], d, '', 'c3'), [['Back to Actionable', '\u232b', 'back'], ['Undo', 'u', 'undo']]);

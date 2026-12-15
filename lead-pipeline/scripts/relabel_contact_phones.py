@@ -29,6 +29,18 @@ from src.pipeline import contact_job as cj  # noqa: E402
 from src.pipeline import db as pipeline_db  # noqa: E402
 
 JOB_ACTORS = ("contact-research", "register-rematch", "imprint")
+# values the register rematch wrote on 14.12 (3,931 writes on 310 firms) are never overwritten here
+PROTECTED_ACTORS = ("register-rematch",)
+
+
+def _last_actor(conn: sqlite3.Connection, domain: str) -> Optional[str]:
+    """Who last wrote owner_phone or owner_phone_kind of this firm."""
+    r = conn.execute(
+        "SELECT actor FROM activity_log WHERE domain = ? AND field IN ('owner_phone', 'owner_phone_kind')"
+        " ORDER BY id DESC LIMIT 1",
+        (domain,),
+    ).fetchone()
+    return r[0] if r else None
 
 
 def _typed_by_a_person(conn: sqlite3.Connection, domain: str) -> bool:
@@ -42,15 +54,19 @@ def _typed_by_a_person(conn: sqlite3.Connection, domain: str) -> bool:
 
 def diff(conn: sqlite3.Connection, results: dict[str, dict]) -> list[dict]:
     rows = conn.execute(
-        "SELECT domain, contact_name, owner_phone, owner_phone_kind, contact_url FROM company_records"
+        "SELECT domain, contact_name, owner_phone, owner_phone_kind, contact_url, red_flags FROM company_records"
         " WHERE owner_phone_kind = 'direct' ORDER BY domain"
     ).fetchall()
     out = []
     for r in rows:
         res = results.get(r["domain"]) or {}
         new_phone, new_kind = res.get("phone"), res.get("phone_kind")
-        if _typed_by_a_person(conn, r["domain"]):
+        if cj.wrong_website(r):
+            change = "keep (wrong website, not researched)"
+        elif _typed_by_a_person(conn, r["domain"]):
             change = "keep (typed by a person)"
+        elif _last_actor(conn, r["domain"]) in PROTECTED_ACTORS:
+            change = "keep (written by register-rematch, check by hand)"
         elif (
             res.get("status") in (None, "failed", "not in the DB")
             or res.get("pages", 1) == 0
@@ -90,7 +106,11 @@ def apply(conn: sqlite3.Connection, rows: list[dict]) -> int:
     person has typed a number since (a stale diff or a newer value is left alone)."""
     n = 0
     for d in rows:
-        if d["change"].startswith("keep") or _typed_by_a_person(conn, d["domain"]):
+        if (
+            d["change"].startswith("keep")
+            or _typed_by_a_person(conn, d["domain"])
+            or _last_actor(conn, d["domain"]) in PROTECTED_ACTORS
+        ):
             continue
         cur = conn.execute(
             "SELECT owner_phone, owner_phone_kind FROM company_records WHERE domain = ?", (d["domain"],)

@@ -761,3 +761,40 @@ def test_panel_tags_every_phone_and_mail():
     assert "entered by Roman" in got["typed"] and "unconfirmed: imported" in got["imp"]
     assert "function inbox" in got["info"] and "function inbox" in got["firm"] and "do not use" in got["broken"]
     assert "personal, unconfirmed: imported" in got["pimp"] and "found on the firm" in got["pjob"]
+
+
+def test_relabel_never_overwrites_a_register_rematch_value(tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("relabel", Path(__file__).parents[1] / "scripts" / "relabel_contact_phones.py")
+    rl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rl)
+    p = _relabel_db(tmp_path)
+    with sqlite3.connect(p) as c:
+        c.execute("INSERT INTO activity_log (domain, actor, field, old_value, new_value) VALUES ('a.de', 'register-rematch',"
+                  " 'owner_phone_kind', NULL, 'direct')")
+    c = sqlite3.connect(p)
+    c.row_factory = sqlite3.Row
+    rows = rl.diff(c, {r["domain"]: r for r in json.loads(_relabel_json(tmp_path).read_text(encoding="utf-8"))})
+    assert {d["domain"]: d["change"] for d in rows}["a.de"] == "keep (written by register-rematch, check by hand)"
+    stale = [dict(d, change="replace with switchboard") for d in rows if d["domain"] == "a.de"]  # a diff made before
+    assert rl.apply(c, stale) == 0
+    assert c.execute("SELECT owner_phone FROM company_records WHERE domain='a.de'").fetchone()[0] == "+491052023"
+
+
+def test_wrong_website_is_never_researched_queued_or_written(tmp_path):
+    row = {"domain": "maerz.de", "full_name": "März Internetwork Services AG", "gesellschafter_name": None,
+           "is_subsidiary": 0, "is_pe_backed": 0, "gf_name": "Eva Roth", "city": "München", "plz_ort": None,
+           "red_flags": "Wrong website: maerz.de belongs to MAERZ Muenchen KG, not to this firm"}
+    res = cj.research(row, smtp=False, fetch=lambda u: (_ for _ in ()).throw(AssertionError("fetched")))
+    assert res["status"] == "wrong website" and "phone" not in res and "email" not in res
+    p = tmp_path / "w.db"
+    pipeline_db.ensure_schema(p)
+    with sqlite3.connect(p) as c:
+        c.execute("INSERT INTO company_records (id, domain, full_name, profile_id, source, ingested_at, gf_name, red_flags)"
+                  " VALUES ('m', 'maerz.de', 'März AG', 'x', 't', '2026', 'Eva Roth', 'Wrong website: belongs to MAERZ')")
+    c = sqlite3.connect(p)
+    c.row_factory = sqlite3.Row
+    assert cj.queue(c, "maerz.de", "roman") is None
+    assert cj.write_contact(c, "maerz.de", {"status": "done", "phone": "+4989123", "phone_kind": "direct",
+                                            "phone_source": "site", "name": "Eva Roth"}) == []

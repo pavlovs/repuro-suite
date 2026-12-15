@@ -1394,13 +1394,23 @@ def deeper_brief(
 # -- queue and run --------------------------------------------------------------------------------
 
 
+def wrong_website(row: sqlite3.Row | dict) -> bool:
+    """The firm's domain belongs to someone else (red flag "Wrong website", e.g. maerz.de is the fashion
+    firm MAERZ Muenchen KG, not März Internetwork Services AG): nothing on that site is the firm's contact."""
+    try:
+        flags = row["red_flags"] or ""
+    except (KeyError, IndexError):
+        return False
+    return "wrong website" in str(flags).lower()
+
+
 def queue(conn: sqlite3.Connection, domain: str, requested_by: str) -> Optional[int]:
     """Queue one firm; returns the job id, the open job's id if one exists, or None (no target)."""
     ensure_job_schema(conn)
     row = conn.execute(
         "SELECT * FROM company_records WHERE domain = ?", (domain,)
     ).fetchone()
-    if row is None:
+    if row is None or wrong_website(row):
         return None
     t = target(row)
     if t is None:
@@ -1463,6 +1473,10 @@ def research(
     domain = _site(row["domain"])
     region = _region(domain)
     res: dict = {"tried": [], "status": "needs_deeper"}
+    if wrong_website(row):  # never read someone else's site as the firm's contact
+        res.update(status="wrong website", route="No route found")
+        res["tried"].append("not researched: the domain belongs to another firm (red flag Wrong website)")
+        return res
     pages = scan_site(domain, fetch, pause=pause)
     pdfs = sum(1 for u in pages if urlparse(u).path.lower().endswith(".pdf"))
     res["tried"].append(f"site: {len(pages)} pages ({pdfs} PDF)")
@@ -1580,7 +1594,7 @@ def write_contact(conn: sqlite3.Connection, domain: str, res: dict) -> list[str]
     cur = conn.execute(
         "SELECT * FROM company_records WHERE domain = ?", (domain,)
     ).fetchone()
-    if cur is None or res.get("status") == "no target":
+    if cur is None or res.get("status") in ("no target", "wrong website") or wrong_website(cur):
         return []
     srcs = []
     if res.get("email"):
@@ -1607,10 +1621,16 @@ def write_contact(conn: sqlite3.Connection, domain: str, res: dict) -> list[str]
         )
     changed = []
     # a direct line replaces the firm's main line (register, imprint), never a number a person entered
+    last = conn.execute(
+        "SELECT actor FROM activity_log WHERE domain = ? AND field IN ('owner_phone', 'owner_phone_kind')"
+        " ORDER BY id DESC LIMIT 1",
+        (domain,),
+    ).fetchone()
     better = (
         res.get("phone")
         and res.get("phone_kind") == "direct"
         and cur["owner_phone_kind"] == "switchboard"
+        and not (last and last[0] == "register-rematch")  # the 14.12 rematch values stay (check by hand)
     )
     if better:
         new["owner_phone_kind"] = "direct"

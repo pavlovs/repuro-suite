@@ -4,6 +4,17 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.52 — 2026-12-16 (built, not deployed)
+
+ALLEX dashboard v2.1.67 (v2.1.66 stays free for v2.1.51, broker matching and Phase 1 status), on top of v2.1.50. No schema change, no writes: the page data gains the funnel decisions of the last 70 days from activity_log (`funnel_events`, read only).
+
+### ALLEX — Today
+- **Today** on the rail under Funnel: one click from Actionable and CRM. Period: Today, Yesterday, This week, Last week or a date; person: All, Roman, Chris. Days and times in Berlin time (both logs store UTC).
+- **One board** (Roman 16.12: "an assortment of random things", the Sankey "worse"): six columns in the tabs' order, Reviewed, Sent to Enrich, Set to Call or Mail, Reached out, Reached, Meeting. Large: the period's firms. Under it: the firms in the stage in total (today's, and it says "today" for a past period), and under it the share in words, from the two totals ("94% of Enriched"); none on Reached out, because 7 of its 8 are broker listings that reached CRM without Call or Mail. Under the totals one funnel of stacked steps (Roman: "the blue being the interesting one" and why the rest fell out on hover): blue moved on, light blue still open, grey fell out (out, already approached, not interested, declined); heights grow with the square root so 1 firm shows next to 1,856; every part names itself on hover. Under the shape what waits, never overlapping: out and still on the long list, still at Enriched, to contact (Call, Mail), not reached yet, call-backs (and how many due), bounced, not interested, in talks. Every number opens exactly its firms.
+- Reviewed counts the whole review set, firms already approached in Phase 1 included: they fall out there (this week 57 of 146 reviewed; 176 in total) and a click on them points to the Phase 1 tab. Every later number counts firms in the funnel, as the tabs do. A stage counts every firm that entered it (p2Entered); Reached and Meeting also count a firm whose log holds the result, so a later decline does not take it out. Decisions are dated by activity_log, people only (an import is no review); contacts by the contact log, never by stage moves; a firm counts once per stage. Roman or Chris filters what they did (the large numbers and the log); totals, shape and what waits stay the team's.
+- The period's **log** below, newest first, one line per contact (full firm name and note on hover); a row opens the firm.
+- The CRM Reached button logs no channel: such a row counts as a call.
+
 ## v2.1.50 — 2026-12-15
 
 ALLEX dashboard v2.1.65, deployed 15.12.2026 as Fly v156: v2.1.49 plus Roman's fixes of 15.12 evening. Shipped files hash-checked on the box; data gate on a live copy identical before and after.

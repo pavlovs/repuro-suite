@@ -1673,8 +1673,8 @@ input, select, textarea { font: inherit; color: inherit; }
 .fa table.who tr.on td, .fa table.who tr.on th { background: var(--spar-soft); }
 .fa .ctl { margin-left: auto; display: flex; gap: 0; align-items: center; font-size: 12px; color: var(--ink-3); }
 .fa .ctl button { height: 28px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line-2); margin-left: -1px; cursor: pointer; }
-.fa .ctl button:first-child { border-radius: var(--r) 0 0 var(--r); }
-.fa .ctl button:last-child { border-radius: 0 var(--r) var(--r) 0; }
+.fa .ctl button:first-of-type { border-radius: var(--r) 0 0 var(--r); }
+.fa .ctl button:last-of-type { border-radius: 0 var(--r) var(--r) 0; }
 .fa .ctl button.on { background: var(--ci-brand); border-color: var(--ci-brand); color: var(--ci-white); position: relative; }
 .fa .strip { display: grid; grid-template-columns: repeat(4, 136px) 12px 1fr 94px 84px 56px 56px 12px 56px 72px; gap: 0; border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 16px; }
 .fa .st { text-align: left; padding: 12px 12px; border-right: 1px solid var(--line); position: relative; cursor: pointer; }
@@ -1706,6 +1706,48 @@ input, select, textarea { font: inherit; color: inherit; }
 .fa td[data-r]:hover { outline: 2px solid var(--ci-brand); outline-offset: -2px; }
 .fa .legend { display: flex; gap: 16px; font-size: 12px; color: var(--ink-3); margin-top: 16px; align-items: center; }
 .fa .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; margin-right: 6px; }
+/* Today (Roman 16.12.2026): the Funnel analysis page's parts; the period's funnel, then its log */
+.fa .ctl.td-per { margin-left: 12px; }
+.fa .ctl input[type="date"] { height: 28px; padding: 0 8px; margin-left: 8px; font: inherit; font-size: 13px; color: var(--ink-2); border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); }
+.fa .td-fun { margin: 12px 0 40px; }
+#td-root .wrap { width: auto; max-width: 1440px; }  /* Today: the board takes the width */
+.fa .td-b { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); text-align: center; }
+.fa .td-b button { display: block; margin: 0 auto; padding: 0; font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+.fa .td-b button:hover { color: var(--ci-brand); }
+.fa .td-b .h { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.fa .td-b .n { margin-top: 10px; font-size: 44px; font-weight: 700; line-height: 1; color: var(--ink); font-feature-settings: "tnum"; }
+.fa .td-b .n.z { color: var(--ink-3); }
+.fa .td-b .tt { margin-top: 10px; font-size: 13px; line-height: 20px; color: var(--ink-3); }
+.fa .td-b .tt .sh { display: block; color: var(--ink-2); }
+.fa svg.td-shape { display: block; width: 100%; height: auto; margin: 24px 0 14px; }
+.fa .td-shape .on { fill: var(--ci-brand); }
+.fa .td-shape .open { fill: var(--ci-brand); fill-opacity: .22; }
+.fa .td-shape .fell { fill: var(--ink-3); fill-opacity: .32; }
+.fa .td-shape rect.open, .fa .td-shape rect.fell { stroke: var(--surface); stroke-width: 2px; }  /* a gap between two parts */
+.fa .td-shape rect:hover { fill-opacity: .6; }
+.fa .sw { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 2px; vertical-align: 0; background: var(--ci-brand); }
+.fa .sw.open { opacity: .3; }
+.fa .sw.fell { background: var(--ink-3); opacity: .45; }
+.fa .td-key { display: flex; justify-content: flex-end; gap: 18px; margin-top: 14px; font-size: 12px; color: var(--ink-3); }
+.fa .td-nt { text-align: left; }
+.fa .td-nt .c { padding-left: 20%; }  /* the notes start where their step starts */
+.fa .td-nt button { margin: 0; font-size: 13px; line-height: 1.8; color: var(--ink-2); }
+.fa .td-log h2 { font-size: 15px; font-weight: 700; margin: 0 0 10px; }
+.fa .td-log table { table-layout: fixed; }
+.fa .td-log th { text-align: left; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.fa .td-log td { text-align: left; height: auto; padding: 8px; font-size: 13px; font-weight: 400; color: var(--ink); border: none; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.fa .td-log td.tm { color: var(--ink-3); font-feature-settings: "tnum"; }
+.fa .td-log td.f { font-weight: 600; }
+.fa .td-log td.f span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fa .td-log th:first-child, .fa .td-log td:first-child { padding-left: 0; }
+.fa .td-log td.n { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fa .td-log tr[data-d] { cursor: pointer; }
+.fa .td-log tr[data-d]:hover td { background: var(--surface-2); }
+.fa .td-none { font-size: 13px; color: var(--ink-3); padding: 8px 0; }
+.fa col.td-dt { width: 100px; }
+.fa col.td-f { width: 300px; }
+.fa col.td-s { width: 80px; }
+.fa col.td-r { width: 130px; }
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -1718,6 +1760,10 @@ input, select, textarea { font: inherit; color: inherit; }
       <div class="side-mode active" data-mode="funnel" title="Funnel">
         <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
         <span class="side-mode-label">Funnel</span>
+      </div>
+      <div class="side-mode" data-mode="today" title="Today">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>
+        <span class="side-mode-label">Today</span>
       </div>
       <div class="side-mode" data-mode="rules" title="Fit rules">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg>
@@ -1752,6 +1798,7 @@ input, select, textarea { font: inherit; color: inherit; }
     <div class="view" id="view-analyze"></div>
     <div class="view" id="view-map"></div>
     <div class="view" id="view-analysis"></div>
+    <div class="view" id="view-today"></div>
   </main>
 </div>
 
@@ -2126,6 +2173,7 @@ var TITLES = {
   funnel:   ['Funnel',          'Phase 2: Longlist, Enriched, Actionable, CRM'],
   rules:    ['Fit rules',       'How the thesis fit and the research fit are decided'],
   analysis: ['Funnel analysis', 'Stages by role and segment'],
+  today:    ['Today',           'How the funnel moved in a day or a week'],
   review:   ['Phase 1',         'The 2025 letter campaign'],
   analyze:  ['Phase 1',         'The 2025 letter campaign'],
   map:      ['Phase 1',         'The 2025 letter campaign'],
@@ -2160,7 +2208,7 @@ var P1_ITEMS = [
   { id: 'bottlenecks',   group: 'analyze', label: 'Bottlenecks',    hint: 'Current blockers' },
   { id: 'batchmap',      group: 'map',     label: 'Map',            hint: 'Firms on the map' },
 ];
-var SUBNAV = { review: P1_ITEMS, analyze: P1_ITEMS, map: P1_ITEMS, funnel: [], rules: [], analysis: [] };
+var SUBNAV = { review: P1_ITEMS, analyze: P1_ITEMS, map: P1_ITEMS, funnel: [], rules: [], analysis: [], today: [] };
 function p1Mode(m) { return m === 'review' || m === 'analyze' || m === 'map'; }
 if (PHASE2_ONLY) {  // Phase 2 logins: the funnel, the fit rules and the funnel analysis; no Phase 1 pages
   SUBNAV.review = []; SUBNAV.analyze = []; SUBNAV.map = [];
@@ -2203,7 +2251,11 @@ function toggleMode(m) {
   if (m === 'phase1') m = sub.p1mode || 'review';  // the rail item opens the Phase 1 page last used
   if (PHASE2_ONLY && p1Mode(m)) m = 'funnel';
   // no sub pages: the funnel, the fit rules and the funnel analysis open directly
-  if (m === 'funnel' || m === 'rules' || m === 'analysis' || PHASE2_ONLY) { appEl.classList.remove('panel-open'); showMode(m); return; }
+  if (m === 'funnel' || m === 'rules' || m === 'analysis' || m === 'today' || PHASE2_ONLY) {
+    appEl.classList.remove('panel-open'); showMode(m);
+    if (m === 'today') p2RefreshData();  // the other person's calls since the page was loaded (at most once a minute)
+    return;
+  }
   if (p1Mode(mode) && p1Mode(m) && appEl.classList.contains('panel-open')) {
     appEl.classList.remove('panel-open');
   } else {
@@ -2217,7 +2269,7 @@ function renderSubnav() {
   var items = SUBNAV[mode];
   var cur = sub[mode];
   if (!panelItemsEl) return;
-  var modeLabels = { review: 'Phase 1', analyze: 'Phase 1', map: 'Phase 1', funnel: 'Funnel', rules: 'Fit rules', analysis: 'Funnel analysis' };
+  var modeLabels = { review: 'Phase 1', analyze: 'Phase 1', map: 'Phase 1', funnel: 'Funnel', rules: 'Fit rules', analysis: 'Funnel analysis', today: 'Today' };
   if (panelHeaderEl) panelHeaderEl.textContent = modeLabels[mode] || mode;
   panelItemsEl.innerHTML = items.map(function(it) {
     return '<button class="panel-item ' + (it.id === cur ? 'active' : '') + '" data-sub="' + it.id + '" data-group="' + (it.group || mode) + '">' +
@@ -2241,6 +2293,7 @@ function renderSubnav() {
 
 function renderCurrent() {
   if (mode === 'analysis') { renderFunnelAnalysis(); return; }  // a rail item of its own (Roman 12.12), no stored sub page involved
+  if (mode === 'today') { renderToday(); return; }
   if (PHASE2_ONLY && !phase2On()) mode = 'funnel';
   if (phase2On()) { renderP2List(); return; }
   if (mode === 'review') {
@@ -3045,7 +3098,7 @@ function renderP2Queue() {
   var id = p2Stage(), rows = p2Rows(id), cur = p2Current(), html = '';
   renderP2Funnel();
   if (pf.only) {
-    html = '<div class="list-note">Funnel analysis: ' + p2Esc(pf.only.label) + ', ' + pf.only.doms.length + ' firm' + (pf.only.doms.length === 1 ? '' : 's') +
+    html = '<div class="list-note">' + p2Esc(pf.only.from || 'Funnel analysis') + ': ' + p2Esc(pf.only.label) + ', ' + pf.only.doms.length + ' firm' + (pf.only.doms.length === 1 ? '' : 's') +
       ' <button class="filter-link" id="pf-only-clear">Show the batch</button></div>';
   } else if (p2HasOpenBox(id)) {
     html = '<label class="list-note open-only"><input type="checkbox" id="pf-openonly"' + (p2OpenOnlyOn(id) ? ' checked' : '') + '> ' +
@@ -3878,9 +3931,9 @@ window.addEventListener('blur', function() {
     }
   }, 0);
 });
-var _p2LastRefresh = Date.now();
+var _p2LastRefresh = Date.now(), _p2DataAt = Date.now();
 function p2RefreshData() {  // back on the tab after a while: pull what other sessions changed
-  if (!SERVE_MODE || !phase2On()) return;
+  if (!SERVE_MODE || !(phase2On() || mode === 'today')) return;
   if (Date.now() - _p2LastRefresh < 60000) return;  // at most once a minute
   _p2LastRefresh = Date.now();
   var at = Date.now();
@@ -3888,8 +3941,8 @@ function p2RefreshData() {  // back on the tab after a while: pull what other se
     if (!d || !d.records) return;
     var t = document.activeElement && document.activeElement.tagName;
     if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;  // never under the user's typing
-    DATA = d; p2MergeLocal(at); assignRefIds(DATA.records);
-    renderP2List();
+    DATA = d; p2MergeLocal(at); assignRefIds(DATA.records); _p2DataAt = at;
+    if (mode === 'today') renderToday(); else if (phase2On()) renderP2List();  // the page may have moved on while the load ran
   }).catch(function() {});
 }
 document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') p2RefreshData(); });
@@ -3913,7 +3966,23 @@ function p2Apply(r, rec) { if (r && rec) Object.keys(rec).forEach(function(f) { 
 function p2Rec(domain) { return (DATA.records || []).filter(function(x) { return x.domain === domain; })[0] || null; }
 // saves of this page, so a data load that started before them (page load, refresh) does not show the old state
 var p2LocalSaves = [];
-function p2Remember(domain, fields, logEntry) { p2LocalSaves.push({ at: Date.now(), domain: domain, fields: fields, log: logEntry || null }); if (p2LocalSaves.length > 200) p2LocalSaves.shift(); }
+function p2Remember(domain, fields, logEntry, events) { p2LocalSaves.push({ at: Date.now(), domain: domain, fields: fields, log: logEntry || null, ev: events || null }); if (p2LocalSaves.length > 200) p2LocalSaves.shift(); }
+// the Today funnel dates decisions by activity_log; a save or undo here adds the same event at once, for every
+// decision that changed (the server's rules included), so Today counts it before the next data load
+var P2_EVENT_FIELDS = ['review_decision', 'act_decision'];
+function p2DecisionsOf(r) { var o = {}; P2_EVENT_FIELDS.forEach(function(f) { o[f] = r[f] == null || r[f] === '' ? null : String(r[f]); }); return o; }
+function p2AddEvents(domain, ev) {
+  if (!ev || !ev.length) return;
+  DATA.funnel_events = DATA.funnel_events || {};
+  var l = DATA.funnel_events[domain] = DATA.funnel_events[domain] || [];
+  ev.forEach(function(e) { if (l.indexOf(e) < 0) l.push(e); });
+}
+function p2FunnelEvents(domain, before, rec) {
+  var now = p2DecisionsOf(rec), at = new Date().toISOString().slice(0, 19);
+  var ev = P2_EVENT_FIELDS.filter(function(f) { return before[f] !== now[f]; }).map(function(f) { return { at: at, by: getActor(), field: f, value: now[f] }; });
+  p2AddEvents(domain, ev);
+  return ev;
+}
 function p2MergeLocal(since) {
   p2LocalSaves.forEach(function(x) {
     if (x.at < since) return;
@@ -3923,6 +3992,7 @@ function p2MergeLocal(since) {
       var l = DATA.contact_log[x.domain] = DATA.contact_log[x.domain] || [];
       if (!l.some(function(e) { return e.id === x.log.id; })) l.push(x.log);
     }
+    p2AddEvents(x.domain, x.ev);
   });
 }
 // Save several fields of firm r at once; the server applies the review rules and stamps who and when.
@@ -3935,6 +4005,7 @@ function p2SetFields(r, upd, quiet) {
     if (ov !== nv) { changed[f] = (nv === '' && P2_UNDO_FUNNEL.indexOf(f) >= 0 && P2_TEXT_EXACT.indexOf(f) < 0) ? null : nv; old[f] = r[f]; }
   });
   if (!Object.keys(changed).length) return Promise.resolve();
+  var before = p2DecisionsOf(r);
   var prev = { field_edits: r.field_edits, taxo_set_by: r.taxo_set_by, taxo2_set_by: r.taxo2_set_by, prio_v2_hand: r.prio_v2_hand, taxo_flags: r.taxo_flags };
   P2_UNDO_FIELDS.concat(P2_UNDO_FUNNEL).forEach(function(f) { prev[f] = r[f]; });
   // a priority change is undone alone: the other fields may have been decided by someone else since
@@ -3946,7 +4017,7 @@ function p2SetFields(r, upd, quiet) {
   return patchCompany(r.domain, changed).then(function(resp) {
     var live = p2Rec(r.domain) || r;  // the page data may have been reloaded meanwhile
     p2Apply(live, changed); p2Apply(live, resp && resp.record);  // stored state wins (rules applied server-side)
-    p2Remember(r.domain, Object.assign({}, changed, (resp && resp.record) || {}));
+    p2Remember(r.domain, Object.assign({}, changed, (resp && resp.record) || {}), null, p2FunnelEvents(r.domain, before, live));
     p2Rerender();
   }).catch(function(e) {
     Object.keys(old).forEach(function(f) { r[f] = old[f]; });
@@ -3975,7 +4046,7 @@ function p2Undo() {
       }).catch(function(e) { showToast('Undo failed: ' + (e.message || e), 'err'); });
     return;
   }
-  var upd = {};
+  var upd = {}, before = p2DecisionsOf(r);
   if (u.prioOnly) {
     upd = { prio_v2: u.prev.prio_v2 || '', restore_prio_v2_hand: u.prev.prio_v2_hand ? 1 : 0 };
     r.prio_v2 = u.prev.prio_v2;
@@ -4001,7 +4072,7 @@ function p2Undo() {
   if (!SERVE_MODE) return;
   patchCompany(r.domain, upd).then(function(resp) {
     var kept = {}; Object.keys(upd).forEach(function(f) { if (!/^restore_/.test(f)) kept[f] = upd[f]; });
-    p2Apply(r, resp && resp.record); p2Remember(r.domain, Object.assign(kept, (resp && resp.record) || {})); p2Rerender();
+    p2Apply(r, resp && resp.record); p2Remember(r.domain, Object.assign(kept, (resp && resp.record) || {}), null, p2FunnelEvents(r.domain, before, r)); p2Rerender();
     showToast('Undone: ' + (p2Nice(r.full_name) || r.domain), 'ok', 1500);
   }).catch(function(e) { showToast('Undo failed: ' + (e.message || e), 'err'); });
 }
@@ -7079,6 +7150,278 @@ function renderFunnelAnalysis() {
   mats.querySelectorAll('td[data-r]').forEach(function(td) { td.onclick = function() { faOpenCell(td.dataset.r, td.dataset.g); }; });
 }
 // ===== END FUNNEL ANALYSIS
+
+// ===== TODAY (Roman 16.12.2026): how the funnel moved on a day or in a week, per person =====
+// Stages of the period: Reviewed (a Long list outcome), Enriched (sent to Enrich), Actionable (Call or Mail
+// decided), Reached out (a logged call or mail), Reached, Meeting. Decisions are dated by activity_log
+// (DATA.funnel_events, people only: an import is no review), contacts by contact_log; never by stage moves,
+// because any logged result (No answer too) moves a firm out of Actionable. Both stamp UTC without a zone;
+// days and times are Berlin's. A firm counts once per stage, with its last value of the period.
+var TD_WHO = [['', 'All'], ['roman', 'Roman'], ['chris', 'Chris']];
+var TD_PERIODS = [['t', 'Today'], ['y', 'Yesterday'], ['w', 'This week'], ['lw', 'Last week']];
+var TD_RESULTS = ['Reached', 'Call back', 'No answer', 'Not interested', 'Mail sent', 'Bounced'];
+var TD_MEETING = { 'Meeting agreed': 1, 'Meeting held': 1 };
+// a reach-out: a Call or Mail row, or a first-contact result logged on CRM (its Reached button stores no channel)
+function tdChannel(e) { return e.channel === 'Call' || e.channel === 'Mail' ? e.channel : e.channel || TD_RESULTS.indexOf(e.result) < 0 ? '' : /^(Mail sent|Bounced)$/.test(e.result) ? 'Mail' : 'Call'; }
+var tdSt = { per: 't', day: '', who: '' };  // per: t, y, w, lw, or d with day
+var _tdFmt = null;
+function tdParts(d) {  // a Date -> { day: 'YYYY-MM-DD', time: 'HH:MM' } in Berlin
+  _tdFmt = _tdFmt || new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  var p = {};
+  _tdFmt.formatToParts(d).forEach(function(x) { p[x.type] = x.value; });
+  return { day: p.year + '-' + p.month + '-' + p.day, time: p.hour + ':' + p.minute };
+}
+function tdBerlin(at) {  // '2026-12-16T15:42:20' (UTC) -> { day: '2026-12-16', time: '16:42' }; an explicit zone is kept
+  var s = String(at || ''), m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2})?(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/.exec(s);
+  if (!m) return { day: s.slice(0, 10), time: '' };
+  var z = !m[4] ? 'Z' : m[4] === 'Z' ? 'Z' : m[4].replace(/^([+-]\d{2}):?(\d{2})$/, '$1:$2');
+  var d = new Date(m[1] + 'T' + m[2] + (m[3] || ':00') + z);
+  return isNaN(d.getTime()) ? { day: m[1], time: m[2] } : tdParts(d);
+}
+function tdToday() { return tdParts(new Date()).day; }
+function tdShift(day, n) { var d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function tdMonday(day) { var d = new Date(day + 'T12:00:00Z'); return tdShift(day, -((d.getUTCDay() + 6) % 7)); }
+function tdPerson(x) { var b = String(x || '').trim().toLowerCase(); return b === 'roman' || b === 'chris' ? b : ''; }
+// the period as { from, to } (Berlin days, both included)
+function tdRange(st, today) {
+  if (st.per === 'y') { var y = tdShift(today, -1); return { from: y, to: y }; }
+  if (st.per === 'w') return { from: tdMonday(today), to: today };
+  if (st.per === 'lw') { var m = tdShift(tdMonday(today), -7); return { from: m, to: tdShift(m, 6) }; }
+  if (st.per === 'd' && st.day && st.day <= today) return { from: st.day, to: st.day };
+  return { from: today, to: today };
+}
+// The period's funnel. Pure on its arguments except the stage rules (p2InFunnel, p2StageOf), which read
+// DATA.contact_log: `log` is that object. who '' = everyone; with a person, their own last decision of the period counts. Stages hold domains; rows = the period's log.
+function tdFunnel(records, log, events, from, to, who, today) {
+  function inP(t) { return t.day >= from && t.day <= to; }
+  var S = { reviewed: [], enriched: [], actionable: [], out: [], reached: [], meeting: [] }, called = [], mailed = [];
+  var sub = { long: 0, enrich: 0, outd: 0, call: 0, mail: 0, calls: 0, mails: 0 }, res = {}, resDoms = {}, rows = [];
+  Object.keys(events || {}).forEach(function(dom) {  // the last review and action decision of the period, by a person
+    var last = {};
+    (Array.isArray(events[dom]) ? events[dom] : []).forEach(function(e) {
+      if (!e || typeof e !== 'object') return;
+      var p = tdPerson(e.by);
+      if (!p || (who && p !== who) || !inP(tdBerlin(e.at))) return;
+      last[e.field] = e.value || '';
+    });
+    var rv = last.review_decision, ac = last.act_decision;
+    if (rv) { S.reviewed.push(dom); if (rv === 'enrich') { S.enriched.push(dom); sub.enrich++; } else if (rv === 'out') sub.outd++; else sub.long++; }
+    if (ac === 'call' || ac === 'mail') { S.actionable.push(dom); sub[ac]++; }
+  });
+  Object.keys(log || {}).forEach(function(dom) {
+    var l = (Array.isArray(log[dom]) ? log[dom] : []).filter(function(e) { return e && typeof e === 'object'; }).slice();
+    l.sort(function(a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : (a.id || 0) - (b.id || 0); });
+    var lastRes = '', outd = false, reached = false, meeting = false, call = false, mail = false;
+    l.forEach(function(e) {
+      var t = tdBerlin(e.at), p = tdPerson(e.by);
+      if (!inP(t) || (who && p !== who)) return;
+      rows.push({ id: e.id, domain: dom, at: String(e.at || ''), day: t.day, time: t.time, by: e.by || '', channel: e.channel || '', result: e.result || '', note: e.note || '' });
+      var ch = tdChannel(e);
+      if (e.channel === 'Call') { sub.calls++; call = true; }
+      if (e.channel === 'Mail') { sub.mails++; mail = true; }
+      if (ch) { outd = true; if (e.result) lastRes = e.result; }  // a row without a result still is a reach-out
+      if (e.result === 'Reached') reached = true;
+      if (TD_MEETING[e.result]) { meeting = true; reached = true; }  // a meeting is reached too, as in the totals
+    });
+    if (outd) S.out.push(dom);
+    if (lastRes) { res[lastRes] = (res[lastRes] || 0) + 1; (resDoms[lastRes] = resDoms[lastRes] || []).push(dom); }
+    if (call) called.push(dom);
+    if (mail) mailed.push(dom);
+    if (reached) S.reached.push(dom);
+    if (meeting) S.meeting.push(dom);
+  });
+  // now, not of the period: Actionable firms nobody tried yet, and the call-backs (by Responsible / who logged it)
+  var todo = { call: [], mail: [] }, cb = { due: [], overdue: [], nodate: [] }, lastCb = {};
+  Object.keys(log || {}).forEach(function(dom) { (log[dom] || []).forEach(function(e) { if (e && e.result === 'Call back') lastCb[dom] = tdPerson(e.by); }); });
+  (records || []).forEach(function(r) {
+    if (!r.review_set || !p2InFunnel(r)) return;
+    var own = tdPerson(r.target_owner);
+    if (p2StageOf(r) === 'actionable' && (!who || own === who)) todo[r.act_decision === 'mail' ? 'mail' : 'call'].push(r.domain);
+    if (r.outreach_status === 'callback' && (!who || (lastCb[r.domain] || own) === who)) {
+      var at = String(r.next_step_at || '').slice(0, 10);
+      (!at ? cb.nodate : at === today ? cb.due : at < today ? cb.overdue : []).push(r.domain);
+    }
+  });
+  rows.sort(function(a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : (b.id || 0) - (a.id || 0); });
+  return { stages: S, sub: sub, called: called, mailed: mailed, res: res, resDoms: resDoms, rows: rows, todo: todo, cb: cb };
+}
+// the firms of a stage, a result or the log in the Funnel, the clicked one open (the Funnel analysis cell mechanism)
+function tdOpen(doms, label, firstDom) {
+  var all = doms.filter(function(d, i) { return doms.indexOf(d) === i; });
+  doms = all.filter(function(d) { var r = p2Rec(d); return r && p2InFunnel(r); });
+  if (!doms.length) { showToast('Not in the funnel', 'err'); return; }
+  if (doms.length < all.length) showToast(faN(all.length - doms.length) + ' already approached: on the Phase 1 tab');
+  var r = p2Rec(firstDom && doms.indexOf(firstDom) >= 0 ? firstDom : doms[0]);
+  pf.only = { from: 'Today', label: label, doms: doms };
+  pf.stage = p2StageOf(r);
+  pf.sel[pf.stage] = r.domain; pf.selPos = pf.selPos || {}; pf.selPos[pf.stage] = 0;
+  p2Keep = {};
+  document.querySelector('.side-mode[data-mode="funnel"]').click();  // as a click on the rail
+}
+// the period's stages cut to the firms in the funnel (review set, not approached in Phase 1), as the tabs and the
+// totals count them: a firm reviewed this week but approached in Phase 1 sits on the Phase 1 tab, not in the funnel
+// (Reviewed keeps them: being already approached is one way a reviewed firm falls out, shown on the board)
+function tdInFunnel(S, records) {
+  var inF = {}, inSet = {}, o = {};
+  (records || []).forEach(function(r) { if (r.review_set) { inSet[r.domain] = 1; if (p2InFunnel(r)) inF[r.domain] = 1; } });
+  Object.keys(S).forEach(function(st) { o[st] = S[st].filter(function(d) { return st === 'reviewed' ? inSet[d] : inF[d]; }); });
+  return o;
+}
+function tdDay(day) { return new Date(day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) + ' ' + p2Date(day); }
+// The pipeline now, by the tabs' own rules (p2Entered, p2Reached; all batches; by Responsible): every review-set
+// firm in the funnel, each stage as the firms that ever entered it, and where the rest stand. A firm contacted without
+// Call or Mail decided (a broker listing logged straight on CRM) is `direct`: off the long list, not Actionable.
+// Reached and Meeting count firms whose status got there or whose log holds the result, so a firm that declines later
+// stays counted, as a firm stays in Enriched once it got there. The notes under each stage do not overlap.
+function tdPipe(records, who) {
+  var P = { all: [], approached: [], out: [], undecided: [], enriched: [], atEnriched: [], actionable: [], todo: [], direct: [], fromAct: [], reachedOut: [],
+    waiting: [], callback: [], bounced: [], lost: [], reached: [], talking: [], meeting: [] };
+  var log = DATA.contact_log || {};
+  (records || []).forEach(function(r) {
+    if (!r.review_set || (who && tdPerson(r.target_owner) !== who)) return;
+    if (!p2InFunnel(r)) { P.approached.push(r.domain); return; }  // approached in Phase 1: the Phase 1 tab
+    var d = r.domain, enr = p2Entered('enriched', r), act = p2Entered('actionable', r), crm = p2Reached(r);
+    P.all.push(d);
+    if (crm && !act) P.direct.push(d);
+    if (enr) { P.enriched.push(d); if (!act && !crm) P.atEnriched.push(d); }
+    else if (!crm) P[r.review_decision === 'out' ? 'out' : 'undecided'].push(d);
+    if (act) { P.actionable.push(d); P[crm ? 'fromAct' : 'todo'].push(d); }
+    if (!crm) return;
+    P.reachedOut.push(d);
+    var st = r.outreach_status || '', rank = P2_STATUS_STAGE[st] || 0, lg = Array.isArray(log[d]) ? log[d] : [];
+    var met = rank >= 9 || lg.some(function(e) { return e && TD_MEETING[e.result]; });
+    if (met || rank >= 8 || lg.some(function(e) { return e && e.result === 'Reached'; })) {
+      P.reached.push(d);
+      if (met) P.meeting.push(d); else if (st !== 'declined') P.talking.push(d);
+    }
+    else P[st === 'declined' ? 'lost' : st === 'callback' ? 'callback' : st === 'bounced' ? 'bounced' : 'waiting'].push(d);
+  });
+  return P;
+}
+// The board (Roman 16.12.2026: one look, no assortment of things; "the blue being the interesting one, and why the
+// rest fell out on hover"): the six stages in the tabs' order. Per stage the period's firms (large) and the firms in
+// the stage in total; under them one funnel of stacked steps, top-aligned: blue = moved on to the next stage, light =
+// still open here, grey = fell out here (out, already approached, not interested). A step's height and its blue part
+// grow with the square root of their firms, so the blue part of one step is as high as the next step and 1 firm still
+// shows next to 1,856; the open and fell-out parts share the rest by their firms. Every part says on hover what it is;
+// under the steps the same parts as words. The first stage holds the whole review set, the firms already approached
+// in Phase 1 included (they leave the funnel there, to the Phase 1 tab). A share stands in words on the total line,
+// from the two totals, only where the stage is part of the one before: none on Reached out, because 7 of its 8 are
+// broker listings that reached CRM without Call or Mail.
+function tdBoard(P, S, k, perTxt, whoLbl, past) {  // past: the totals are today's, so they say so
+  var el = document.getElementById('td-fun');
+  function n(a) { return a.length; }
+  function minus(a, b) { return a.filter(function(d) { return b.indexOf(d) < 0; }); }
+  var todo = k.todo.call.concat(k.todo.mail), cb = k.cb.due.concat(k.cb.overdue);
+  var direct = minus(P.direct, P.enriched), declinedAfter = minus(P.reached, P.meeting.concat(P.talking));
+  var C = [  // tot: the stage's firms; on: moved on; parts: [firms, words, kind (open / fell), hover, extra words]
+    { h: 'Reviewed', s: 'reviewed', tot: P.all.concat(P.approached), tt: 'on the long list', on: P.enriched.concat(direct),
+      onTip: direct.length ? ': ' + faN(n(P.enriched)) + ' sent to Enrich, ' + faN(n(direct)) + ' straight to CRM (broker listings)' : '', parts: [
+      [P.undecided, 'still on the long list', 'open', 'not decided yet, or kept on the long list'],
+      [P.out, 'out', 'fell', 'set to Out at review'],
+      [P.approached, 'already approached', 'fell', 'in Phase 1; they sit on the Phase 1 tab, outside the funnel']] },
+    { h: 'Sent to Enrich', s: 'enriched', tot: P.enriched, of: 'the long list', on: P.actionable.concat(minus(P.enriched, P.actionable.concat(P.atEnriched))), parts: [
+      [P.atEnriched, 'still at Enriched', 'open', 'no Call or Mail decision yet']] },
+    { h: 'Set to Call or Mail', s: 'actionable', tot: P.actionable, of: 'Enriched', on: P.fromAct, parts: [
+      [todo, 'to contact', 'open', 'no call or mail logged yet', todo.length ? ': ' + faN(k.todo.call.length) + ' Call, ' + faN(k.todo.mail.length) + ' Mail' : '']] },
+    { h: 'Reached out', s: 'out', tot: P.reachedOut, on: P.reached, parts: [
+      [P.waiting, 'not reached yet', 'open', 'no one reached so far'],
+      [P.callback, P.callback.length === 1 ? 'call-back' : 'call-backs', 'open', 'a call-back is agreed', cb.length ? ': ' + faN(cb.length) + ' due' : ''],
+      [P.bounced, 'bounced', 'open', 'the mail bounced'],
+      [P.lost, 'not interested', 'fell', 'said no before a talk']] },
+    { h: 'Reached', s: 'reached', tot: P.reached, of: 'reached out', on: P.meeting, parts: [
+      [P.talking, 'in talks', 'open', 'reached, no meeting yet'],
+      [declinedAfter, 'declined', 'fell', 'said no after a talk']] },
+    { h: 'Meeting', s: 'meeting', tot: P.meeting, of: 'reached', on: P.meeting, parts: [] }];
+  var open = {}, top = '', bot = '';
+  C.forEach(function(c, i) {
+    var a = S[c.s], tot = c.tot, prev = i ? n(C[i - 1].tot) : 0;
+    var pct = c.of && prev ? Math.round(n(tot) / prev * 100) + '% of ' + c.of : '';
+    open['s' + i] = [a, c.h + ' ' + perTxt + whoLbl];
+    open['t' + i] = [tot, c.h + ', in total'];
+    top += '<div class="c"><div class="h">' + c.h + '</div>' +
+      '<button type="button" class="n' + (n(a) ? '' : ' z') + '" data-o="s' + i + '">' + faN(n(a)) + '</button>' +
+      '<button type="button" class="tt" data-o="t' + i + '" title="' + p2Esc(pct ? faN(n(tot)) + ' of ' + faN(prev) + ' ' + C[i - 1].h + ' in total went on to ' + c.h : '') + '">' + faN(n(tot)) + ' ' + (c.tt || 'in total') + (past ? ' today' : '') + '<span class="sh">' + (pct || '&nbsp;') + '</span></button></div>';
+    bot += '<div class="c">' + c.parts.filter(function(x) { return x[0].length; }).map(function(x, j) {
+      open['n' + i + j] = [x[0], c.h + ': ' + x[1], x === c.parts[2] && i === 0];
+      return '<button type="button" data-o="n' + i + j + '" title="' + p2Esc(x[3]) + '"><i class="sw ' + x[2] + '"></i>' + faN(x[0].length) + ' ' + x[1] + (x[4] || '') + '</button>';
+    }).join('') + '</div>';
+  });
+  // the steps, top-aligned; a blue curve carries the moved-on part of a step to the next step
+  var W = Math.max(720, el.clientWidth || 1200), H = 150, y0 = 2, cw = W / C.length, pad = cw * 0.2;
+  var v = C.map(function(c) { return n(c.tot); }), max = Math.max.apply(null, v.concat([1]));
+  function hs(x) { return x ? Math.max(3, (H - 4) * Math.sqrt(x / max)) : 0; }
+  function f(x) { return x.toFixed(1); }
+  var last = 0; v.forEach(function(x, j) { if (x) last = j; });
+  var svg = '', i, hh = v.map(hs);
+  for (i = 0; i <= last; i++) {
+    var c = C[i], x0 = i * cw + pad, x1 = (i + 1) * cw - pad, hOn = Math.min(hh[i], hs(n(c.on)));
+    var rest = c.parts.filter(function(x) { return x[0].length; }), restN = rest.reduce(function(s, x) { return s + x[0].length; }, 0), y = y0 + hOn;
+    if (hOn) svg += '<rect class="on" x="' + f(x0) + '" y="' + f(y0) + '" width="' + f(x1 - x0) + '" height="' + f(hOn) + '"><title>' + p2Esc(faN(n(c.on)) + ' ' + (i === C.length - 1 ? c.h : c.onTip ? 'moved on' + c.onTip : 'moved on to ' + C[i + 1].h)) + '</title></rect>';
+    rest.forEach(function(x) {
+      var h = (hh[i] - hOn) * x[0].length / (restN || 1);
+      svg += '<rect class="' + x[2] + '" x="' + f(x0) + '" y="' + f(y) + '" width="' + f(x1 - x0) + '" height="' + f(Math.max(1.5, h)) + '"><title>' + p2Esc(faN(x[0].length) + ' ' + x[1] + ': ' + x[3]) + '</title></rect>';
+      y += h;
+    });
+    if (i < last && hOn) {
+      var nx = (i + 1) * cw + pad, m = (x1 + nx) / 2;
+      svg += '<path class="on" d="M' + f(x1) + ',' + f(y0) + ' L' + f(nx) + ',' + f(y0) + ' L' + f(nx) + ',' + f(y0 + hh[i + 1]) + ' C' + f(m) + ',' + f(y0 + hh[i + 1]) + ' ' + f(m) + ',' + f(y0 + hOn) + ' ' + f(x1) + ',' + f(y0 + hOn) + ' Z"></path>';
+    }
+  }
+  el.innerHTML = '<div class="td-b">' + top + '</div>' +
+    '<svg class="td-shape" viewBox="0 0 ' + Math.round(W) + ' ' + H + '" role="img" aria-label="Funnel: per stage the firms that moved on, are still open, or fell out">' + svg + '</svg>' +
+    '<div class="td-b td-nt">' + bot + '</div>' +
+    '<div class="td-key"><span><i class="sw on"></i>Moved on</span><span><i class="sw open"></i>Still open</span><span><i class="sw fell"></i>Fell out</span></div>';
+  el.querySelectorAll('[data-o]').forEach(function(b) {
+    b.onclick = function() {
+      var o = open[b.dataset.o];
+      if (o[2]) { document.querySelector('.side-mode[data-mode="phase1"]').click(); return; }  // already approached: their tab
+      tdOpen(o[0], o[1]);
+    };
+  });
+}
+function renderToday() {
+  var root = document.getElementById('view-today');
+  if (!root) return;
+  var today = tdToday(), rg = tdRange(tdSt, today), one = rg.from === rg.to;
+  if (!document.getElementById('td-root')) {
+    root.innerHTML = '<div class="fa" id="td-root"><div class="wrap"><div class="top"><h1 id="td-h"></h1>' +
+      '<div class="ctl" id="td-who">' + TD_WHO.map(function(w) { return '<button data-w="' + w[0] + '">' + w[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="ctl td-per" id="td-per">' + TD_PERIODS.map(function(p) { return '<button data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('') +
+      '<input type="date" id="td-date" aria-label="Day"></div></div>' +
+      '<div class="sub" id="td-sub"></div><div class="td-fun" id="td-fun"></div><div class="td-log" id="td-log"></div></div></div>';
+    document.querySelectorAll('#td-who button').forEach(function(b) { b.onclick = function() { tdSt.who = b.dataset.w; renderToday(); }; });
+    document.querySelectorAll('#td-per button').forEach(function(b) { b.onclick = function() { tdSt.per = b.dataset.p; tdSt.day = ''; renderToday(); }; });
+    document.getElementById('td-date').onchange = function(e) { var v = e.target.value; tdSt.per = !v || v === tdToday() ? 't' : 'd'; tdSt.day = v; renderToday(); };
+  }
+  document.querySelectorAll('#td-who button').forEach(function(b) { b.classList.toggle('on', b.dataset.w === tdSt.who); });
+  document.querySelectorAll('#td-per button').forEach(function(b) { b.classList.toggle('on', b.dataset.p === (tdSt.per === 'd' && rg.from === today ? 't' : tdSt.per)); });
+  var inp = document.getElementById('td-date'); inp.max = today; inp.min = tdShift(today, -62); inp.value = one ? rg.from : '';
+  var perLbl = (TD_PERIODS.filter(function(p) { return p[0] === tdSt.per; })[0] || [])[1];
+  document.getElementById('td-h').textContent = tdSt.per === 'd' ? (rg.from === today ? 'Today' : p2Date(rg.from)) : perLbl;
+  document.getElementById('td-sub').textContent = (one ? tdDay(rg.from) : tdDay(rg.from) + ' to ' + tdDay(rg.to)) + ', all batches, data from ' + tdParts(new Date(_p2DataAt)).time;
+  var k = tdFunnel(DATA.records || [], DATA.contact_log || {}, DATA.funnel_events || {}, rg.from, rg.to, tdSt.who, today), S = tdInFunnel(k.stages, DATA.records);
+  var whoLbl = tdSt.who ? ', ' + (TD_WHO.filter(function(w) { return w[0] === tdSt.who; })[0] || [])[1] : '';
+  var perTxt = one ? 'on ' + p2Date(rg.from) : p2Date(rg.from) + ' to ' + p2Date(rg.to);
+  // a person's filter is on what they did in the period (the large numbers and the log); the totals, the shape and
+  // what waits stay the team's, so a person's 116 set to Call or Mail never stands over 88 'in total'
+  var team = tdSt.who ? tdFunnel(DATA.records || [], DATA.contact_log || {}, DATA.funnel_events || {}, rg.from, rg.to, '', today) : k;
+  tdBoard(tdPipe(DATA.records || [], ''), S, team, perTxt, whoLbl, rg.to < today);
+  // the period's log, newest first
+  var rows = k.rows, logEl = document.getElementById('td-log');
+  logEl.innerHTML = '<h2>Log' + whoLbl + '</h2>' + (!rows.length ? '<div class="td-none">No call or mail logged ' + perTxt + '.</div>' :
+    '<table><colgroup><col class="td-dt"><col class="td-f"><col class="td-s"><col class="td-s"><col class="td-r"><col></colgroup>' +
+    '<tr><th>' + (one ? 'Time' : 'When') + '</th><th>Firm</th><th>Who</th><th>Channel</th><th>Result</th><th>Note</th></tr>' +
+    rows.map(function(r) {
+      var rec = p2Rec(r.domain);
+      return '<tr data-d="' + p2Esc(r.domain) + '"><td class="tm">' + p2Esc((one ? '' : r.day.slice(8, 10) + '.' + r.day.slice(5, 7) + '. ') + r.time) + '</td><td class="f" title="' + p2Esc((rec && p2Nice(rec.full_name)) || r.domain) + '"><span>' + p2Esc((rec && p2Nice(rec.full_name)) || r.domain) + '</span></td>' +
+        '<td>' + p2Esc(actorLabel(String(r.by || '').toLowerCase())) + '</td><td>' + (p2Esc(r.channel) || '&ndash;') + '</td><td>' + p2Esc(r.result) + '</td><td class="n" title="' + p2Esc(r.note) + '">' + p2Esc(r.note) + '</td></tr>';
+    }).join('') + '</table>');
+  logEl.querySelectorAll('tr[data-d]').forEach(function(tr) {
+    tr.onclick = function() { tdOpen(rows.map(function(r) { return r.domain; }), 'logged ' + perTxt + whoLbl, tr.dataset.d); };
+  });
+}
+// ===== END TODAY
 
 function renderAnalyzeFunnel() {
   var root = document.getElementById('view-analyze');

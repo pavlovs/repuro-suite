@@ -288,8 +288,8 @@ def test_analysis_is_a_rail_item_and_phase1_holds_the_old_pages() -> None:
     # Roman 12.12 (C6): Funnel, Fit rules, Funnel analysis, Phase 1; no German rail or sub nav; no stored sub page decides the analysis
     tpl = TPL.read_text(encoding="utf-8")
     rail = tpl[tpl.index('<div class="side-modes">') : tpl.index('<div class="side-foot"')]
-    assert len(re.findall(r'class="side-mode(?: active)?" data-mode', rail)) == 4
-    for s in ('data-mode="funnel" title="Funnel"', 'data-mode="rules" title="Fit rules"', 'data-mode="analysis" title="Funnel analysis"', 'data-mode="phase1" title="Phase 1"'):
+    assert len(re.findall(r'class="side-mode(?: active)?" data-mode', rail)) == 5  # Today since v2.1.52
+    for s in ('data-mode="funnel" title="Funnel"', 'data-mode="today" title="Today"', 'data-mode="rules" title="Fit rules"', 'data-mode="analysis" title="Funnel analysis"', 'data-mode="phase1" title="Phase 1"'):
         assert s in rail, s
     assert "fanalysis" not in tpl and 'data-mode="review"' not in tpl
     assert "if (mode === 'analysis') { renderFunnelAnalysis(); return; }" in tpl

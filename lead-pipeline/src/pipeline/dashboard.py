@@ -37,7 +37,7 @@ _USE_V1: bool = False
 _LOOKUP_LOCK = threading.Lock()
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.65"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.67"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -655,6 +655,13 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
     except sqlite3.Error as exc:
         logger.warning("contact_log / register_events read failed: %s", exc)
         contact_log, register_events = {}, {}
+    # Roman 16.12.2026: the Today / week funnel dates Reviewed, Enrich and Call / Mail from activity_log
+    try:
+        with get_connection(db_path) as conn4:
+            funnel_events = pipeline_db.funnel_events_by_domain(conn4)
+    except sqlite3.Error as exc:
+        logger.warning("funnel_events read failed: %s", exc)
+        funnel_events = {}
 
     # Roman 15.12.2026: already approached = the approach master plus the firm's own live fields,
     # matched on domain, name, register number, address and owners (src/pipeline/approach.py)
@@ -664,6 +671,7 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
         "records": records,
         "approach_master": approach_meta,
         "contact_log": contact_log,
+        "funnel_events": funnel_events,
         "register_events": register_events,
         "funnel": funnel,
         "klass_counts": klass_counts,
@@ -1105,6 +1113,9 @@ def _phase2_payload(data: dict) -> dict:
         },
         "contact_log": {
             d: v for d, v in (data.get("contact_log") or {}).items() if d in doms
+        },
+        "funnel_events": {
+            d: v for d, v in (data.get("funnel_events") or {}).items() if d in doms
         },
         "register_events": {
             d: v for d, v in (data.get("register_events") or {}).items() if d in doms

@@ -514,6 +514,26 @@ def contact_log_by_domain(conn: sqlite3.Connection) -> dict[str, list[dict]]:
     return out
 
 
+FUNNEL_EVENT_FIELDS: tuple[str, ...] = ("review_decision", "act_decision")
+
+
+def funnel_events_by_domain(conn: sqlite3.Connection, days: int = 70) -> dict[str, list[dict]]:
+    """The funnel decisions of the last `days` days from activity_log (Longlist outcome, Call / Mail), by
+    domain, oldest first: {at (UTC as stored), by, field, value}. Read only; the Today view dates the
+    stages with them (Roman 16.12.2026)."""
+    out: dict[str, list[dict]] = {}
+    marks = ", ".join("?" * len(FUNNEL_EVENT_FIELDS))
+    for r in conn.execute(
+        f"SELECT domain, changed_at, actor, field, new_value FROM activity_log WHERE field IN ({marks})"
+        " AND changed_at >= strftime('%Y-%m-%dT%H:%M:%S', 'now', ?) ORDER BY changed_at, id",
+        (*FUNNEL_EVENT_FIELDS, f"-{int(days)} days"),
+    ).fetchall():
+        out.setdefault(r["domain"], []).append(
+            {"at": r["changed_at"], "by": r["actor"], "field": r["field"], "value": r["new_value"]}
+        )
+    return out
+
+
 # M39: MTI classes (rework 23.11.2026: A light fit, B heavy fit, C unclear, D out, E plain trader)
 # and sectors. MTI_EXCLUSION_SQL = "never contacted" (reporting split and BA12 tag guard);
 # BA11 counts as never contacted (a tag, never sent).

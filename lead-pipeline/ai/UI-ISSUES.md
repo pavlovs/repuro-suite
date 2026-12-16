@@ -68,6 +68,9 @@ Features
 
 ## Resolved (commit refs for traceability)
 
+### 2026-12-16
+- [x] **Today view: how the funnel moves, per day and week** (RD, funnel review change 1, Roman 16.12: "summary cards on top ... it should look like a funnel not like another table", "think about the weekly summary that I want to present to STRADA"): new rail item Today (v2.1.52, dashboard v2.1.67). After "an assortment of random things" and "the Sankey is worse": one board, six stages in the tabs' order with the period's firms large, the totals with the share of the stage before, one funnel shape, what waits under it; the log below; Today, Yesterday, This week, Last week, a date; All, Roman, Chris. Decisions dated by activity_log (people only), contacts by contact_log, Berlin days. Test: `tests/test_today_view.py` (incl. the live copy against SQL for 14 days when ALLEX_LIVE_DB is set). Not in it: a firm staying in Actionable until reached, tries and next-try dates (separate build).
+
 ### 2026-09-23
 - [x] **Filter-Grund / Ownership editable in the Lead-Liste** (RD, Roman 2026-09-23 "why not editable?!"): both were `readonly` since the 2026-05-04 column set AND missing from the server's `_WRITEBACK_FIELDS`, so no UI could have saved them. Now text areas with blur-save; `filter_reason` + `ownership_reason` added to the whitelist. Caveat: `filter`/`enrich` re-runs overwrite them. Verified 2026-09-23 headless (values match records, blur sends the PATCH with the field, request intercepted so no real record was written); whitelist test added.
 

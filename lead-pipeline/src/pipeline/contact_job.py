@@ -1747,6 +1747,10 @@ def run(
             if not dry_run:
                 if res["status"] != "failed":
                     write_contact(conn, job["domain"], res)
+                conn.execute(  # a failed or empty search ends the request too: not queued again every round
+                    "UPDATE company_records SET contact_checked_at = ? WHERE domain = ?",
+                    (_now(), job["domain"]),
+                )
                 conn.execute(
                     "UPDATE enrich_jobs SET status = ?, finished_at = ?, result = ? WHERE id = ?",
                     (

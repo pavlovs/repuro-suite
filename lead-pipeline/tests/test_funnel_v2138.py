@@ -457,7 +457,7 @@ def test_actionable_flow_markup_and_crm_next_steps() -> None:
     assert "'data-ch=\"' + c.toLowerCase() + '\"'" in tpl and "' data-t=\"deeper\"'" in tpl
     assert "else if (t === 'deeper' && r)" in tpl
     assert "contact: 'Meeting arranged', meetingset: 'Meeting held'" in tpl  # the CRM list starts on the next step
-    assert "(p2Target(v) && !(r.owner_email || r.owner_phone) ? '<dt>Direct line</dt><dd>' + p2ResearchBlock(r, v)" in tpl
+    assert "(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v)" in tpl  # until the job ran (Roman 16.12)
     assert "Why it fits" not in tpl
     assert "id=\"pf-filter-more\"" in tpl and "ms('reg', 'Register'" in tpl
     assert "Approached in Phase 1 (' + (p2Ui.p1Open" in tpl

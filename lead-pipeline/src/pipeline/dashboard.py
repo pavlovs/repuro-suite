@@ -850,6 +850,7 @@ PHASE2_FIELDS: frozenset[str] = frozenset(
         # Roman 15.12: best route per firm and its detail (contact_job.route_label / route_detail)
         "contact_route",
         "contact_route_detail",
+        "contact_checked_at",  # the search ended: the panel offers the button again (Roman 16.12)
         "contact_prov",
         "contact_confidence",
         # Enriched panel (Roman 11.12): target owner, EBITDA band, address, region; record id (log rows)

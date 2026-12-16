@@ -2581,6 +2581,7 @@ var p2Ui = { tree: {}, more: false, evidence: false, funnel: false, logOpen: fal
 var p2Search = '';
 // the list filters of the Taxonomy review list (Roman 11.12): multi-select arrays per id, plus the sort
 pf.f = pf.f && typeof pf.f === 'object' ? pf.f : {};
+if (Array.isArray(pf.f.contact)) pf.f.contact = pf.f.contact.map(function(x) { return x === 'General inbox only' ? 'None' : x; }).filter(function(x, i, a) { return a.indexOf(x) === i; });  // a filter kept from before v2.1.53
 pf.fold = pf.fold && typeof pf.fold === 'object' ? pf.fold : {};
 var P2_ALL = '*';  // the batch dropdown's "All batches" (Roman 11.12: every review set together)
 pf.blk = pf.blk && typeof pf.blk === 'object' ? pf.blk : {};  // the blocks opened or folded by hand, per stage
@@ -2868,7 +2869,7 @@ function p2View(r) {
     owner: own || null, owner_share: p2OwnerTotal(r) || (r.gesellschafter_share_pct != null && r.gesellschafter_share_pct !== '' ? +r.gesellschafter_share_pct : null),
     owner_is_person: person, owner_age: person ? p2OwnerAge(r) : null,
     revenue_m_eur: +r.revenue_tsd_eur ? Math.round(+r.revenue_tsd_eur / 100) / 10 : null, revenue_fy: r.revenue_year ? String(r.revenue_year) : (r.revenue_fy || ''),
-    managing_director: p2Nice(r.gf_name) || null, phone: p2Phone(r), email: r.gf_email || r.owner_email || null,  // the contact job's own address when none was typed (Roman 15.12)
+    managing_director: p2Nice(r.gf_name) || null, phone: p2Phone(r), email: [r.gf_email, r.owner_email].map(function(m) { return String(m || '').trim(); }).filter(function(m) { return m && !p2General(m); })[0] || null,  // personal only: info@ and other function inboxes are no mail (Roman 16.12)
     sal: P2_SAL[String(r.anrede || '').toUpperCase()] || null,
     ownership: (r.is_pe_backed || (!family && !grp && resOwn === 'pe')) ? 'PE' : (regGroup || grp || resGroup) ? 'Group' : family ? (p2NoMajority(r) ? 'Mixed' : 'Family') : own ? 'Holding' : '',
     group: regGroup ? regGroup : grp ? P2_KNOWN_GROUPS[grp] : resGroup ? 'a group (per the website)' : '',
@@ -3147,7 +3148,7 @@ function renderP2Filters() {
   var more = !pf.fmore ? '' :
     ms('ebitda', 'EBITDA', 'EBITDA bands', P2_BANDS.slice(1).concat(['Not set']).map(function(b) { var w = b === 'Not set' ? 'Unknown' : b; return [b, w, w + ' (' + cnt('ebitda', function(r) { return p2BandOf(r) === b; }) + ')']; }).filter(keep('ebitda'))) +
     ms('act', 'Call or mail', 'channels', [['call', 'Call'], ['mail', 'Mail'], ['deeper', 'Dig deeper'], ['', 'Not decided']].map(function(x) { return [x[0], x[1], x[1] + ' (' + cnt('act', function(r) { return (r.act_decision || '') === x[0]; }) + ')']; }).filter(keep('act'))) +
-    flagMs('contact', 'Contact', 'contacts', ['Phone', 'Mail', 'General inbox only', 'None']) +
+    flagMs('contact', 'Contact', 'contacts', ['Phone', 'Mail', 'None']) +
     ms('rf', 'Research fit', 'research fits', ['4', '3', '2', '1', '0'].map(function(v) { return [v, v === '0' ? 'RF none' : 'RF ' + v, (v === '0' ? 'No research' : 'Research fit ' + v) + ' (' + cnt('rf', function(r) { return String(p2FitNo(r)) === v; }) + ')']; })) +
     ms('dec', 'Outcome', 'outcomes', decs.map(function(d) { return [d[0], d[1], d[1] + ' (' + cnt('dec', function(r) { return r.review_decision === d[0]; }) + ')']; })) +
     ms('reg', 'Register', 'register states', regs.map(function(x) { return [x[0], x[1], x[2] + ' (' + cnt('reg', function(r) { return p2RegState(r) === x[0]; }) + ')']; })) +
@@ -3298,8 +3299,9 @@ function p2Patterns(t, domain) {
 function p2ResearchBlock(r, v) {
   var t = p2Target(v);
   if (!t) return '<div class="research"><span class="none">No owner or managing director known</span></div>';
-  if (r.owner_email || r.owner_phone) return '';  // the Phone and Mail rows carry what the job found
-  if (!r.contact_research_at) return '<div class="research"><button class="linkbtn" id="pf-research">Find a direct contact</button></div>';
+  if (r.contact_route) return '';  // the job ran: Best route, Phone and Mail carry what it found
+  // a search that ended without a route (failed, nothing found) offers the button again
+  if (!r.contact_research_at || String(r.contact_checked_at || '') >= String(r.contact_research_at)) return '<div class="research"><button class="linkbtn" id="pf-research">Find a direct contact</button></div>';
   var when = String(r.contact_research_at).slice(0, 10);
   return '<div class="research">Contact search running since ' + (when === p2Today() ? 'today' : p2Date(when)) + ' (' + p2Esc(actorLabel(r.contact_research_by)) + ')</div>';
 }
@@ -3384,7 +3386,7 @@ function p2Flags(v, register) {
   var own = register ? v.ownership : ({ independent: 'Independent', subsidiary: 'Group', group: 'Group', listed: 'Group', pe: 'PE' }[v.res_ownership] || (v.res_ownership && v.res_ownership !== 'unknown' ? 'Unclear' : ''));
   return { size: p2SizeFlag(v.staff || v.staff_estimate),
     own: [{ Holding: 'Holding (owner unknown)', PE: 'PE-owned', Mixed: 'No majority' }[own] || own || 'Unknown', own === 'Family' ? 'good' : (own === 'Group' || own === 'PE') ? 'bad' : ''],
-    contact: [v.phone ? 'Phone' : v.email ? (p2General(v.email) ? 'General inbox only' : 'Mail') : 'None', v.phone || (v.email && !p2General(v.email)) ? '' : 'bad'] };
+    contact: [v.phone ? 'Phone' : v.email ? 'Mail' : 'None', v.phone || v.email ? '' : 'bad'] };
 }
 // --- size: filed figure first, then the register's own estimate, then the staff proxy of the target master
 var P2_MARGIN = 0.08, P2_REV_PER_STAFF = 0.225;
@@ -3523,10 +3525,8 @@ function p2PhoneInfo(r, v) {
 function p2MailInfo(r, v) {
   var m = String(v.email || '');
   if (!m) return null;
-  if (p2Broken(m)) return { word: 'broken address', src: 'do not use', bad: true };
-  if (p2FunctionMail(m)) return { word: 'function inbox', src: 'not a personal address' };
-  var a = (r.contact_prov || {}).gf_email, src;
-  if (r.owner_email && !r.gf_email && m.toLowerCase() === String(r.owner_email).toLowerCase())
+  var a = (r.contact_prov || {}).gf_email, src;  // v.email is a personal address only (p2View, Roman 16.12: "you can ignore info@")
+  if (r.owner_email && m.toLowerCase() !== String(r.gf_email || '').trim().toLowerCase())
     src = r.contact_confidence === 'pattern confirmed by the mail server' ? 'confirmed by the mail server' : "found on the firm's site";
   else if (p2ByPerson(a)) src = 'entered by ' + actorLabel(a);
   else if (a === 'imprint') src = 'from the imprint';
@@ -3539,7 +3539,7 @@ function p2MailInfo(r, v) {
 function p2ContactWord(r, v) {
   var p = p2PhoneInfo(r, v), m = p2MailInfo(r, v);
   if (p) return p.word === 'switchboard' ? 'Switchboard' : p.word === 'direct line' ? 'Direct line' : 'Phone';
-  if (m) return m.word === 'function inbox' ? 'Function inbox only' : m.bad ? 'No usable contact' : 'Mail';
+  if (m) return 'Mail';
   return 'No contact';
 }
 // the approach check's verdict in a few words, every proof line on hover (Roman 15.12: the master's verdict on every panel)
@@ -3636,9 +3636,9 @@ function p2ContactBlk(r, v, id) {
   var phone = v.phone ? p2Hov(p2Esc(p2FmtPhone(v.phone)), p && !p.word ? p.src : '') : 'Not known';
   var body = '<dl class="kv"><dt>Person</dt><dd>' + (person ? p2Esc(sal + person) + (role ? p2Tag(role) : '') : 'Not known') + '</dd>' +
     '<dt>Phone</dt><dd>' + p2Ed(r, 'gf_phone', phone, r.gf_phone || v.phone) + (p && p.word ? p2Tag(p.word, p.src) : '') + '</dd>' +
-    '<dt>Mail</dt><dd>' + p2Ed(r, 'gf_email', v.email ? '<span class="nw">' + p2Esc(v.email) + '</span>' : 'Not known', r.gf_email) + (m ? p2Tag(m.word, m.src, m.bad) : '') +
+    '<dt>Mail</dt><dd>' + p2Ed(r, 'gf_email', v.email ? '<span class="nw">' + p2Esc(v.email) + '</span>' : 'No personal mail', v.email) + (m ? p2Tag(m.word, m.src) : '') +
       (id === 'actionable' && r.act_decision === 'mail' && v.email ? ' <button type="button" class="lnk" data-t="draft">Draft' + p2K('t') + '</button>' : '') + '</dd>' +
-    (p2Target(v) && !(r.owner_email || r.owner_phone) ? '<dt>Direct line</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r) + '</dl>';
+    (id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r) + '</dl>';  // the contact job on Enriched, Actionable and CRM until it ran (Roman 16.12)
   var sum = [p ? (p.word === 'switchboard' ? 'Switchboard' : p.word === 'direct line' ? 'Direct line' : 'Phone') : '', v.email || ''].filter(Boolean).join(', ') || 'No contact known';
   return p2Blk('contact', 'Contact', p2Esc(sum), body);
 }
@@ -3789,7 +3789,7 @@ function p2EdStart(r, span) {
   var done = false;
   function finish(save) {
     if (done) return; done = true;
-    if (!save) { renderP2Record(); return; }
+    if (!save || inp.value.trim() === String(span.dataset.raw).trim()) { renderP2Record(); return; }  // a click without typing changes nothing
     var v = inp.value.trim(), u = {};
     if (kind === 'money') { var n = parseFloat(v.replace(',', '.')); u[f] = v === '' ? '' : (isFinite(n) ? String(Math.round(n * 1000)) : v); }  // M€ -> tsd €
     else if (kind === 'date') { var iso = p2IsoDate(v); if (v && !iso) { showToast('Date format: 15.01.2027', 'err', 2000); inp.blur(); renderP2Record(); return; } u[f] = iso || ''; }
@@ -4408,7 +4408,7 @@ document.addEventListener('keydown', function(e) {
     if (dm && !e.shiftKey && T2_KEY_ROLE[dm[1]]) { e.preventDefault(); p2SetFields(r, { klass_role: T2_KEY_ROLE[dm[1]] }); return; }
     if (k === 'f') { e.preventDefault(); p2Tool('funnel'); return; }
   }
-  if (k === 'a' && (id === 'enriched' || id === 'actionable')) { var t = document.getElementById('pf-research'); if (t) { e.preventDefault(); t.click(); } return; }
+  if (k === 'a' && id !== 'longlist') { var t = document.getElementById('pf-research'); if (t) { e.preventDefault(); t.click(); } return; }
   if (id === 'enriched' && k === 'p') { e.preventDefault(); p2OpenImprint(r); return; }
   if (id === 'actionable' && k === 't') { e.preventDefault(); p2Tool('draft'); return; }
   if (id === 'actionable' || id === 'crm') {

@@ -46,7 +46,7 @@ def test_the_list_filters_by_the_flags_under_the_name() -> None:
     """v2.1.49 (Roman 15.12): staff in brackets replaces the size filter ("Platform 20-150 is too wide"),
     and the list filters by Call or Mail; ownership and contact filter by the flags under the name."""
     got = _node(
-        SETUP + "var out = {}; [['staff', 's1'], ['staff', 's2'], ['staff', 's3'], ['staff', 'none'], ['own', 'Holding (owner unknown)'], ['own', 'PE-owned'], ['contact', 'General inbox only'], ['contact', 'None']]"
+        SETUP + "var out = {}; [['staff', 's1'], ['staff', 's2'], ['staff', 's3'], ['staff', 'none'], ['own', 'Holding (owner unknown)'], ['own', 'PE-owned'], ['contact', 'None']]"
         ".forEach(function(x) { pf.f = {}; pf.f[x[0]] = [x[1]]; out[x[1]] = doms('enriched'); });"
         "pf.f = { staff: ['s1', 's2'], own: ['Family'] }; out.both = doms('enriched'); out.on = p2FilterOn();"
         "pf.f = { size: ['Too small'] }; out.oldsize = doms('enriched'); out.oldon = p2FilterOn();"
@@ -57,7 +57,7 @@ def test_the_list_filters_by_the_flags_under_the_name() -> None:
     )
     assert got["s1"] == ["c.de"] and got["s2"] == ["a.de"] and got["s3"] == ["b.de"] and got["none"] == ["d.de"]
     assert got["Holding (owner unknown)"] == ["b.de"] and got["PE-owned"] == ["d.de"]
-    assert got["General inbox only"] == ["b.de"] and got["None"] == ["d.de", "c.de"]
+    assert got["None"] == ["b.de", "d.de", "c.de"]  # b.de has only info@: no mail (Roman 16.12)
     assert got["both"] == ["a.de", "c.de"] and got["on"] is True
     assert got["mail"] == ["a.de"] and sorted(got["callmail"]) == ["a.de", "b.de"] and sorted(got["undecided"]) == ["c.de", "d.de"]
     assert len(got["oldsize"]) == 4 and got["oldon"] is False  # a size filter stored before v2.1.49 no longer filters

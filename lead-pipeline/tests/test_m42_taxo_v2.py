@@ -427,7 +427,8 @@ def test_view_unclear_and_role2_row() -> None:
     assert 'data-v="UNCLEAR" title="Not clear from the site">Unclear</button>' in tpl  # Segment / Role Unclear
     assert "else if (c === 'Unclear') cs = ['Unclear'];" in tpl  # chip exclusive both ways
     assert "x !== 'Unclear'" in tpl
-    assert "line('Role 2', codeRow(T2.roles, 'klass_role2', true), true)" in tpl and 'data-v="">None</button>' in tpl
+    assert "line('Role 2', codeRow(T2.roles, 'klass_role2', false))" in tpl and 'data-v="">None</button>' not in tpl  # a second click clears role 2 (16.12)
+    assert "u[f] = (f === 'klass_role2' && r.klass_role2 === v) ? '' : v;" in tpl
     assert 'id="p2-role2"' not in tpl  # the small dropdown is gone
 
 

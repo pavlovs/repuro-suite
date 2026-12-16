@@ -248,11 +248,11 @@ def test_view_funnel_markers() -> None:
     for marker in (
         "function renderP2List()",
         "var P2_PANELS = { longlist: p2PanelLonglist, enriched: p2PanelEnriched, actionable: p2PanelActionable, crm: p2PanelCrm };",
-        "p2DecRow([['Long list', 'l'], ['Enrich', 'e'], ['Out', 'o']], d, '', 'c3')",  # one width per row (Roman 12.12)
-        "p2DecRow([['Call', 'c'], ['Mail', 'm'], ['Dig deeper', 'd'], ['Out', 'o']], d, s.act)",
-        "Call: [['Reached', 'r'], ['No answer', 'n'], ['Call back', 'b'], ['Not interested', 'i']], Mail: [['Mail sent', 's'], ['Bounced', 'b']]",
-        "p2DecRow([[nx[0], nx[1]], ['Hold', 'h'], ['Lost', 'x']], d, '', 'c3')",
-        "'<div class=\"nextstep\"><input id=\"pf-next\"",
+        "p2DecRow([['Long list', 'l'], ['Enrich', 'e']], d === 'Out' ? '' : d, '', 'c2')",  # one width per row (Roman 12.12); Out with the moves (16.12)
+        "p2DecRow([['Call', 'c'], ['Mail', 'm']], d === 'Call' || d === 'Mail' ? d : '', d ? '' : s.act, 'c2')",
+        "Call: [['Reached', 'r'], ['No answer', 'n'], ['Call back', 'b'], ['Not interested', 'i']], Mail: [['Mail sent', 's'], ['Replied', 'y'], ['Bounced', 'x']]",
+        "var P2_CRM_RESULTS = [['Follow-up', ''], ['Reached', ''], ['Meeting arranged', ''], ['Meeting held', ''], ['NDA signed', '']",
+        "id=\"pf-nextat\" placeholder=\"' + (crm ? 'Next step' : 'Next try')",
         "fetch('api/contact-log?actor='",
         "fetch('api/contact-log/' + u.log",  # undo of a logged result
         "p2SetFields(r, { contact_research_at: 'now' })",
@@ -261,8 +261,8 @@ def test_view_funnel_markers() -> None:
         "'<dt>EBITDA band</dt>",
         "'<dt>Address</dt>",
         "'<dt>Register</dt>",
-        "<div class=\"label\">Register history</div>",
-        "Name in the owner firm",
+        "'</span><span>Register: '",  # the register's events in History (16.12)
+        "'name in the owner firm'",
         "o.out_reason = 'Group or PE-owned'",  # known group preselects the reason
         ".pf .green { font-weight: 700; }",  # 12.12: one accent, the fact reads as text
         "--ink-3: #6f6c75;",
@@ -275,7 +275,7 @@ def test_view_funnel_markers() -> None:
 def _node_block() -> str:
     html = _build_html({"records": []}, serve_mode=False)
     a = html.index("// ===== PHASE 2 FUNNEL")
-    notes = html[html.index("function p2NotesText(r)"):html.index("function p2NotesField(v)")]
+    notes = html[html.index("function p2NotesText(r)"):html.index("// owner first, managing director if the owner is no person")]
     return html[a:html.index("// the decision word in the list", a)] + notes  # constants, rules, stages, Notes
 
 
@@ -351,16 +351,17 @@ def test_stage_membership_in_node() -> None:
         {"domain": "b.de", "review_decision": "enrich", "gesellschafter_name": "X"},
         {"domain": "c.de", "review_decision": "enrich"},  # waiting for register data
         {"domain": "d.de", "review_decision": "enrich", "gesellschafter_name": "X", "act_decision": "mail"},
-        {"domain": "e.de", "review_decision": "enrich", "gesellschafter_name": "X", "act_decision": "call"},  # logged: CRM
+        {"domain": "e.de", "review_decision": "enrich", "gesellschafter_name": "X", "act_decision": "call", "outreach_status": "contact"},  # reached: CRM
+        {"domain": "h.de", "review_decision": "enrich", "gesellschafter_name": "X", "act_decision": "call", "outreach_status": "noanswer"},  # tried, nobody reached: Actionable (16.12)
         {"domain": "f.de", "review_decision": "out", "briefaktion": "BA3"},  # a batch tag alone: not approached, Longlist (Roman 11.12)
         {"domain": "g.de", "review_decision": "enrich", "gesellschafter_name": "X", "act_decision": "deeper"},
     ]
     got = _run_node(
-        "DATA.contact_log = { 'e.de': [{ id: 1, result: 'Reached' }] };"
+        "DATA.contact_log = { 'e.de': [{ id: 1, result: 'Reached' }], 'h.de': [{ id: 2, result: 'No answer' }] };"
         "var R = " + json.dumps(recs) + ";"
         "console.log(JSON.stringify(R.map(function(r) { return ['longlist', 'enriched', 'actionable', 'crm'].filter(function(s) { return p2InStage(s, r); }).concat(p2Waiting(r) ? ['waiting'] : []); })));"
     )
-    assert got == [["longlist"], ["enriched"], ["enriched", "waiting"], ["actionable"], ["crm"], ["longlist"], ["enriched"]]
+    assert got == [["longlist"], ["enriched"], ["enriched", "waiting"], ["actionable"], ["crm"], ["actionable"], ["longlist"], ["enriched"]]
 
 
 def _review_firm(db: Path, domain: str = "dealer.de") -> None:
@@ -515,6 +516,6 @@ def test_enriched_facts_editable_and_marked_by_hand(server: str, db: Path) -> No
 
 def test_longlist_head_fixed_without_phase1_line() -> None:
     tpl = TPL.read_text(encoding="utf-8")
-    assert ".pf .p-head.fixed { height: 164px; overflow: hidden; }" in tpl  # 164 since 12.12: room for a second chip row
-    assert "p2Head(r, v, meta + p2FlagRow(v, false, sentFlag), 'fixed')" in tpl
-    assert "'Phase I ' + p2Esc(r.klass)" not in tpl and "<span>Approached in Phase 1</span>" in tpl
+    # v4 (16.12): one head on every stage; Phase 1 as the approach words of the head line, no Phase I line
+    assert "return p2PanelHead(r, v, id) + p2PanelBody(r, v, id) +" in tpl[tpl.index("function p2PanelLonglist") : tpl.index("function p2PanelEnriched")]
+    assert "'Phase I ' + p2Esc(r.klass)" not in tpl and "'Approached in Phase 1'" in tpl

@@ -58,6 +58,9 @@ CONTACT_STATUSES = frozenset(
         "meeting",
         "offer",
         "deal",
+        "meetingset",
+        "nda",
+        "loi",
         # Phase 2 first contact (contact_log results): an attempt counts, nobody contacts twice
         "noanswer",
         "callback",

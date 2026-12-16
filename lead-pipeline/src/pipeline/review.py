@@ -488,8 +488,13 @@ _STATUS_STAGE: dict[str, int] = {
     "followup1": 5,
     "followup2": 6,
     "contact": 8,
+    "meetingset": 8,  # a booked meeting is no meeting done (Roman 16.12)
     "meeting": 9,
+    "nda": 9,
     "financials": 10,
+    "offer": 11,
+    "loi": 12,
+    "deal": 13,
 }
 # Roman 11.12: Actionable is a decision by hand (Actionable step: call or mail), never derived
 ACTIONABLE_DECISIONS: frozenset[str] = frozenset({"call", "mail"})

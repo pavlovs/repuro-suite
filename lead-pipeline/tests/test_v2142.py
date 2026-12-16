@@ -34,13 +34,12 @@ def test_the_list_is_ordered_by_priority_and_a_changed_firm_keeps_its_place_unti
 
 
 def test_the_priority_row_marks_the_stored_word_and_offers_none_for_an_out_firm() -> None:
-    got = _node(
-        "console.log(JSON.stringify([p2PrioRow({ prio_v2: '2 Add-on' }), p2PrioRow({ prio_v2: '4 Out' }), p2PrioRow({}), p2PrioRow({ prio_v2: '3 Review', review_decision: 'out' })]));"
-    )
-    assert got[0].count("<button") == 3 and 'class="on" data-prio-set="2 Add-on"' in got[0] and got[0].count('"on"') == 1
-    assert "<button" not in got[1] and "4 Out" in got[1]
-    assert got[2].count("<button") == 3 and '"on"' not in got[2]
-    assert "<button" not in got[3]  # a 2025 batch firm set Out keeps its priority in the database
+    """v4 (16.12): Priority and Responsible on one line in the head of every stage; an Out firm shows 4 Out, no buttons."""
+    tpl = (Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html").read_text(encoding="utf-8")
+    head = tpl[tpl.index("function p2PanelHead(") : tpl.index("// History: every logged call")]
+    assert "var o = r.target_owner || '', out = r.prio_v2 === '4 Out' || r.review_decision === 'out';" in head
+    assert "var prio = out ? '<span class=\"seg\"><span class=\"on\">4 Out</span></span>' : '<span class=\"seg\">' + P2_PRIOS.map(function(p) {" in head
+    assert "(r.prio_v2 === p ? 'on' : '') + '\" data-prio-set=\"' + p + '\">' + p2Esc(p.replace(/^\\d /, ''))" in head  # one line: Platform, Add-on, Review
 
 
 def test_the_list_filters_by_the_flags_under_the_name() -> None:
@@ -54,7 +53,6 @@ def test_the_list_filters_by_the_flags_under_the_name() -> None:
         "DATA.records[0].act_decision = 'mail'; DATA.records[1].act_decision = 'call';"
         "pf.f = { act: ['mail'] }; out.mail = doms('actionable'); pf.f = { act: ['call', 'mail'] }; out.callmail = doms('actionable'); pf.f = { act: [''] }; out.undecided = doms('enriched');"
         "pf.f = {};"
-        "out.same = DATA.records.every(function(r) { var v = p2View(r), x = p2Flags(v, true), h = p2FlagRow(v, true, ''); return ['size', 'own', 'contact'].every(function(k) { return h.indexOf('</span>' + x[k][0] + '</span>') > 0; }); });"
         "console.log(JSON.stringify(out));"
     )
     assert got["s1"] == ["c.de"] and got["s2"] == ["a.de"] and got["s3"] == ["b.de"] and got["none"] == ["d.de"]
@@ -63,7 +61,6 @@ def test_the_list_filters_by_the_flags_under_the_name() -> None:
     assert got["both"] == ["a.de", "c.de"] and got["on"] is True
     assert got["mail"] == ["a.de"] and sorted(got["callmail"]) == ["a.de", "b.de"] and sorted(got["undecided"]) == ["c.de", "d.de"]
     assert len(got["oldsize"]) == 4 and got["oldon"] is False  # a size filter stored before v2.1.49 no longer filters
-    assert got["same"] is True  # the size chip under the name still says the same word as before
 
 
 def test_a_priority_changes_nothing_else_and_never_reopens_an_out_firm(server: str, db: Path) -> None:  # noqa: F811

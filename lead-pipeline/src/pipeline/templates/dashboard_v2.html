@@ -1647,6 +1647,110 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .logform { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .pf .p2-empty { padding: 32px; color: var(--ink-3); text-align: center; }
 
+/* ===== THE ONE PANEL (Roman 16.12.2026, mockup v4 with Codes folded): one head, the blocks History, Contact,
+   Company, Financials, Codes, Research, one bottom. 13 px and the name at 17 px, weights 400 and 700, grey only for
+   field labels; a qualifier is a bordered tag, a source a dotted hover; solid teal only for the main or suggested action. */
+.pf:not(.keys-on) .k { display: none; }
+.pf .panel .pv-head, .pf .panel .p-info, .pf .panel .pv-dec { font-size: 13px; font-weight: 400; color: var(--ink); }
+.pf .panel :is(.pv-head, .p-info, .pv-dec) :is(button, select, input, textarea, dd, dt, li, span, div, label, a, td, th, b) { font-size: 13px; }
+.pf .panel :is(.pv-head, .p-info, .pv-dec) :is(button, select, input, textarea, dd, dt, li, span, div, label, a, td, th) { font-weight: 400; }
+.pf .panel :is(.pv-head, .p-info, .pv-dec) :is(b, strong, .bt, .on) { font-weight: 700; }
+.pf .panel .p-info .none, .pf .panel .p-info .muted, .pf .panel .p-info .q, .pf .panel .p-info .est, .pf .panel .p-info .apsrc { color: var(--ink); }
+.pf .panel .p-info .ed.byhand::after { content: none; }
+.pf .pv-head { flex: none; padding: 16px 20px 10px; border-bottom: 1px solid var(--line); }
+.pf .pv-head .nh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pf .pv-head .p-name { font-size: 17px; font-weight: 700; -webkit-line-clamp: 1; }
+.pf .panel .pv-head .p-name, .pf .panel .pv-head .p-name * { font-size: 17px; font-weight: 700; }
+.pf .pv-head .hbtns { display: flex; gap: 6px; flex: none; }
+.pf .pv-head .undo { flex: none; border: 1px solid var(--line); border-radius: var(--r); padding: 3px 10px; color: var(--ink); background: var(--surface); display: flex; gap: 5px; align-items: center; }
+.pf .pv-head .city { margin-top: 2px; }
+.pf .pv-head .hl { margin-top: 4px; line-height: 1.45; }
+.pf .pv-head .work { display: flex; align-items: center; gap: 8px; margin-top: 8px; white-space: nowrap; }
+.pf .lbl { color: var(--ink-3); }
+.pf .panel .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.pf .panel .seg > * { padding: 2px 8px; border-left: 1px solid var(--line); background: var(--surface); color: var(--ink); height: 24px; display: flex; align-items: center; }
+.pf .panel .seg > *:first-child { border-left: none; }
+.pf .panel .seg > .on { background: rgba(8, 145, 178, .10); color: var(--ci-brand); }
+.pf .panel .p-info.pv-info { padding: 6px 20px 24px; display: block; gap: 0; }
+.pf .blk { border-top: 1px solid var(--line); padding: 6px 0; }
+.pf .blk:first-child { border-top: none; }
+.pf .blk .bh { display: flex; align-items: baseline; gap: 10px; min-height: 22px; }
+.pf .blk .bh[data-blk] { cursor: pointer; }
+.pf .blk .bh[data-blk]:hover .bt { color: var(--ci-brand); }
+.pf .blk .bt { font-weight: 700; width: 96px; flex: none; }
+.pf .blk .bs { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf .blk .caret { color: var(--ci-brand); flex: none; width: 12px; text-align: right; }
+.pf .blk .bb { margin: 4px 0 2px; }
+.pf .kv { display: grid; grid-template-columns: 96px 1fr; gap: 4px 10px; margin: 4px 0 1px; align-items: baseline; }
+.pf .kv dt { color: var(--ink-3); }
+.pf .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.pf .kv dd.red, .pf .pv-head .red, .pf .kv .red { color: var(--ci-alert); }
+.pf .tag2 { border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; margin-left: 5px; white-space: nowrap; color: var(--ink); }
+.pf .tag2.bad { color: var(--ci-alert); border-color: var(--ci-alert); }
+.pf .panel .hov { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.pf .nw { white-space: nowrap; }
+.pf .log2 { display: grid; grid-template-columns: 96px 1fr; gap: 4px 10px; margin-top: 4px; }
+.pf .log2 .new { background: rgba(8, 145, 178, .08); }
+.pf .verdict { line-height: 1.45; margin-top: 2px; }
+.pf .flags2 { margin: 5px 0 0; padding-left: 16px; }
+.pf .flags2 li { margin: 1px 0; line-height: 1.4; }
+.pf .flags2 li::marker { color: var(--ci-alert); }
+.pf .pv-text { width: 100%; margin: 2px 0 4px; min-height: 34px; height: 34px; resize: vertical; padding: 6px 10px; line-height: 1.45; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); }
+.pf .pv-text:focus { height: 96px; }
+.pf .pv-text#pf-redflags { height: 96px; }
+.pf .lnks { display: flex; gap: 14px; margin-top: 6px; }
+.pf .lnk { padding: 0; color: var(--ci-brand); display: inline-flex; gap: 5px; align-items: baseline; background: none; border: none; cursor: pointer; text-align: left; }
+.pf .panel .linkbtn { color: var(--ci-brand); }
+.pf .codes { display: grid; grid-template-columns: 96px 1fr; gap: 5px 10px; margin-top: 4px; align-items: center; }
+.pf .codes .opts { display: grid; grid-template-columns: repeat(5, 46px) auto; gap: 4px; }
+.pf .codes .opts.free { display: flex; flex-wrap: wrap; }
+.pf .codes .opt { height: 24px; border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; background: var(--surface); color: var(--ink); }
+.pf .codes .opt.sys { border-color: var(--ci-brand); color: var(--ink); background: var(--surface); }
+.pf .codes .opt.on { border-color: var(--ci-brand); color: var(--ci-brand); background: var(--surface); }
+.pf .panel .fin-pop, .pf .panel .fin-pop * { color: var(--ink); }
+.pf .panel .bandsel { color: var(--ink); height: 24px; border-color: var(--line-2); }
+.pf .panel dd.finhov > .fin-pop { left: 0; right: auto; width: 300px; }
+.pf .pv-dec { flex: none; border-top: 1px solid var(--line); padding: 10px 20px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); }
+.pf .pv-dec .sugg { line-height: 1.4; -webkit-line-clamp: 2; color: var(--ink); }
+.pf .pv-dec .row { gap: 6px; }
+.pf .pv-dec .dec { height: 38px; flex-direction: row; gap: 6px; border: 1px solid var(--line-2); color: var(--ink); background: var(--surface); }
+/* decided: solid; suggested: outlined in teal, never looking decided (Roman 11.12) */
+.pf .pv-dec .dec.on { background: var(--ci-brand); border-color: var(--ci-brand); color: var(--ci-white); font-weight: 700; }
+.pf .pv-dec .dec.on .k { color: var(--ci-white); }
+.pf .pv-dec .dec.sugg-on { border: 2px solid var(--ci-brand); color: var(--ci-brand); font-weight: 700; }
+.pf .pv-dec .moves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.pf .pv-dec .mv { height: 30px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); display: flex; gap: 5px; align-items: center; justify-content: center; }
+.pf .pv-dec .mv:hover:not([disabled]) { border-color: var(--line-2); }
+.pf .pv-dec .mv[disabled] { opacity: .35; cursor: default; }
+.pf .pv-dec .mv.on, .pf .pv-dec .mv.sug { border-color: var(--ci-brand); color: var(--ci-brand); }
+.pf .pv-dec .mv.sug { font-weight: 700; }
+.pf .pv-dec .mv.on.out { border-color: var(--ci-alert); color: var(--ci-alert); }
+.pf .pv-dec .outreason, .pf .pv-dec input.find-out { height: 34px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); width: 100%; }
+.pf .pv-dec .lrow { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+.pf .pv-dec .sw { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.pf .pv-dec .sw button { padding: 0 14px; height: 32px; background: var(--surface); color: var(--ink); display: flex; gap: 5px; align-items: center; }
+.pf .pv-dec .sw button + button { border-left: 1px solid var(--line); }
+.pf .pv-dec .sw button.on { background: var(--ci-brand); color: var(--ci-white); }
+.pf .pv-dec .sw button.on .k { color: var(--ci-white); }
+.pf .pv-dec select.res { height: 34px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); min-width: 0; }
+.pf .pv-dec .lnote { height: 34px; resize: none; padding: 7px 10px; line-height: 1.4; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); transition: height .12s; }
+.pf .pv-dec .lnote:focus { height: 96px; }
+.pf .pv-dec .lrow2 { display: grid; grid-template-columns: 170px 1fr; gap: 8px; }
+.pf .pv-dec .ldate { height: 34px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r); color: var(--ink); min-width: 0; }
+.pf .pv-dec .ldate.need { border-color: var(--ci-brand); }
+.pf .pv-dec .logbtn { height: 34px; border-radius: var(--r); background: var(--ci-brand); border: 1px solid var(--ci-brand); color: var(--ci-white); font-weight: 700; display: flex; gap: 6px; align-items: center; justify-content: center; }
+.pf .pv-dec .logbtn .k { color: var(--ci-white); }
+.pf .pv-dec .logbtn[disabled] { opacity: .5; }
+/* left pane: four equal filter buttons, More filters, the key switch at the foot */
+.pf .filters { display: block; }
+.pf .filters .frow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pf .filters .frow .ms-btn { padding: 0 2px; text-align: center; }
+.pf .filters .frow .ms-btn::after { content: none; }
+.pf .filters .fmore { display: flex; justify-content: space-between; margin-top: 8px; }
+.pf .filters .filters2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.pf .qfoot { flex: none; border-top: 1px solid var(--line); padding: 10px 16px 12px; }
+.pf .keysw { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
+
 /* ===== FUNNEL ANALYSIS (Roman 11.12.2026): the approved mock .active/allex-phase2-design/R5/funnel-analysis.html,
    copied 1:1, scoped to .fa. Fixed table geometry: every stage renders the same width and height. */
 .fa {
@@ -2403,8 +2507,8 @@ function batchSend() {
 // stages with the firms waiting in each, the firm list. Middle: the firm's website. Right: what the stage
 // needs, information on top, the decision at the bottom. Every decision is saved: Longlist = review
 // outcome (Long list / Enrich / Out with reason), Enriched = act_decision call / mail / deeper or the
-// review Out path, Actionable = a contact_log row plus outreach_status (moves the firm to CRM), CRM =
-// status buttons (contact_log row + outreach_status), next step and date. One Notes field (manual_note).
+// review Out path, Actionable and CRM = a contact_log row plus outreach_status (a person reached moves the firm to
+// CRM, Roman 16.12), the next date. One Notes field (manual_note).
 var P2_OUT_REASONS = __OUT_REASONS_JSON__;
 // older detailed reasons (still stored on older rows) -> their current group (Roman 11.12.2026)
 var P2_OUT_GROUP = __OUT_REASON_GROUP_JSON__;
@@ -2425,7 +2529,7 @@ function t2Customers(r) { return String(r.customer || '').split(',').map(functio
 function t2ThesisFit(r) { var k = T2_PRIO_RANK[r.taxo_cell]; return k ? 5 - k : 0; }  // 4 best, 0 = no cell
 // Funnel workbook (taxonomy section 3) for the Funnel table (f); mirror of review.py funnel_stage
 var P2_STAGES = ['Long list','Reviewed','Actionable','Letter Sent','Follow-Up Sent','Follow-Up 2 Sent','Follow-Up Call done','Contact Made','Initial meeting done','Financials Received','Indicative offer sent','LOI','Converted to deal'];
-var P2_STATUS_STAGE = { followup1: 5, followup2: 6, contact: 8, meeting: 9, financials: 10, offer: 11, deal: 13 };
+var P2_STATUS_STAGE = { followup1: 5, followup2: 6, contact: 8, meetingset: 8, meeting: 9, nda: 9, financials: 10, offer: 11, loi: 12, deal: 13 };
 // BA11 is a tag, never sent (db.py)
 var P2_SENT_BATCHES = ['BA1','BA2','BA3','BA4','BA5','BA6','BA7','BA8','BA9','BA10','testbatch'];
 // known consolidators and comparables (context/project-brief.md): a firm they own is part of a group (extract2.py)
@@ -2441,14 +2545,23 @@ var P2_SECTOR = { INFRA: 'infrastructure', SERV: 'service', DEV: 'devices', POC:
 var P2_HUMAN = { roman: 1, chris: 1, flo: 1 };
 var P2_STAGE_DEFS = [{ id: 'longlist', label: 'Long list' }, { id: 'enriched', label: 'Enriched' }, { id: 'actionable', label: 'Actionable' }, { id: 'crm', label: 'CRM' }];
 // CRM: outreach_status labels and list order (2025 chain plus the Phase 2 first-contact results)
-var P2_ST = { deal: 'Deal', offer: 'Offer sent', financials: 'Financials', meeting: 'Meeting', contact: 'Reached', callback: 'Call back', noanswer: 'No answer', mailsent: 'Mail sent',
-  hold: 'Hold', followup2: 'Follow-up 2 sent', followup1: 'Follow-up 1 sent', '': 'Letter sent', bounced: 'Bounced', declined: 'Not interested' };
-var P2_ST_ORDER = ['deal', 'offer', 'financials', 'meeting', 'contact', 'callback', 'noanswer', 'mailsent', 'hold', 'followup2', 'followup1', '', 'bounced', 'declined'];
-// the next step of the chain per status: the CRM's first button (label, key)
-var P2_NEXT = { '': ['Follow-up 1 sent', 'f'], followup1: ['Follow-up 2 sent', 'f'], followup2: ['Reached', 'r'], mailsent: ['Reached', 'r'], noanswer: ['Reached', 'r'],
-  callback: ['Reached', 'r'], bounced: ['Reached', 'r'], contact: ['Meeting agreed', 'm'], meeting: ['Meeting held', 'm'], financials: ['Offer sent', 'o'], offer: ['Back in contact', 'c'],
-  deal: ['Back in contact', 'c'], hold: ['Back in contact', 'c'], declined: ['Back in contact', 'c'] };
-var P2_RESULTS = { Call: [['Reached', 'r'], ['No answer', 'n'], ['Call back', 'b'], ['Not interested', 'i']], Mail: [['Mail sent', 's'], ['Bounced', 'b']] };
+var P2_ST = { deal: 'Deal', loi: 'LOI signed', offer: 'Offer sent', financials: 'Financials', nda: 'NDA signed', meeting: 'Meeting held', meetingset: 'Meeting arranged', contact: 'Reached',
+  callback: 'Call back', noanswer: 'No answer', mailsent: 'Mail sent', hold: 'Hold', followup2: 'Follow-up 2 sent', followup1: 'Follow-up 1 sent', '': 'Letter sent', bounced: 'Bounced', declined: 'Lost' };
+var P2_ST_ORDER = ['deal', 'loi', 'offer', 'financials', 'nda', 'meeting', 'meetingset', 'contact', 'callback', 'noanswer', 'mailsent', 'hold', 'followup2', 'followup1', '', 'bounced', 'declined'];
+// the results to log (Roman 16.12, one form on Actionable and CRM: channel, result from a list, next date, note, Log).
+// [result as stored, key]. Actionable: the first contact; CRM: each result is the next step of the funnel and sets the
+// status of the same name (db.CONTACT_RESULT_STATUS), Follow-up keeps the status and asks the date, Hold asks the
+// date to revisit, Lost the reason
+var P2_RESULTS = { Call: [['Reached', 'r'], ['No answer', 'n'], ['Call back', 'b'], ['Not interested', 'i']], Mail: [['Mail sent', 's'], ['Replied', 'y'], ['Bounced', 'x']] };
+var P2_CRM_RESULTS = [['Follow-up', ''], ['Reached', ''], ['Meeting arranged', ''], ['Meeting held', ''], ['NDA signed', ''], ['Financials received', ''], ['Offer sent', ''], ['LOI signed', ''], ['Hold', ''], ['Lost', '']];
+var P2_RESULT_NEEDS = { 'Follow-up': 'date', 'Hold': 'date', 'Lost': 'note', 'Call back': 'date' };
+// the next step of the chain per CRM status: the result the list starts on
+var P2_NEXT = { contact: 'Meeting arranged', meetingset: 'Meeting held', meeting: 'NDA signed', nda: 'Financials received', financials: 'Offer sent', offer: 'LOI signed', loi: 'Follow-up',
+  deal: 'Follow-up', hold: 'Reached', declined: 'Reached' };
+// result -> status, the mirror of db.CONTACT_RESULT_STATUS for the rows the panel writes (undo, Back)
+var P2_RESULT_STATUS = { 'Reached': 'contact', 'No answer': 'noanswer', 'Call back': 'callback', 'Not interested': 'declined', 'Mail sent': 'mailsent', 'Replied': 'contact', 'Bounced': 'bounced',
+  'Follow-up 1 sent': 'followup1', 'Follow-up 2 sent': 'followup2', 'Contact made': 'contact', 'Back in contact': 'contact', 'Meeting arranged': 'meetingset', 'Meeting agreed': 'meetingset',
+  'Meeting held': 'meeting', 'NDA signed': 'nda', 'Financials received': 'financials', 'Offer sent': 'offer', 'LOI signed': 'loi', 'Hold': 'hold', 'Lost': 'declined' };
 
 // --- state: batch, stage, the firm per stage (by domain); the rest is this session only
 var pf = (function() { try { return JSON.parse(localStorage.getItem('allex_p2f') || '{}') || {}; } catch(e) { return {}; } })();
@@ -2460,13 +2573,14 @@ pf.sel = pf.sel && typeof pf.sel === 'object' ? pf.sel : {};
   if (q.get('firm')) pf.sel[pf.stage || 'enriched'] = q.get('firm');
 })();
 var p2Keep = {};      // stage -> {domain: 1}: decided here this session, stays listed with its decision word
-var p2Ui = { tree: {}, more: false, evidence: false, funnel: false, logOpen: false, filterOpen: false, drafts: {} };
+var p2Ui = { tree: {}, more: false, evidence: false, funnel: false, logOpen: false, filterOpen: false, drafts: {}, res: {}, crmCh: {} };
 var p2Search = '';
 // the list filters of the Taxonomy review list (Roman 11.12): multi-select arrays per id, plus the sort
 pf.f = pf.f && typeof pf.f === 'object' ? pf.f : {};
 pf.fold = pf.fold && typeof pf.fold === 'object' ? pf.fold : {};
 var P2_ALL = '*';  // the batch dropdown's "All batches" (Roman 11.12: every review set together)
-function p2Persist() { try { localStorage.setItem('allex_p2f', JSON.stringify({ batch: pf.batch, stage: pf.stage, sel: pf.sel, site: pf.site, f: pf.f, sort: pf.sort, who: pf.who, fold: pf.fold })); } catch(e) {} }
+pf.blk = pf.blk && typeof pf.blk === 'object' ? pf.blk : {};  // the blocks opened or folded by hand, per stage
+function p2Persist() { try { localStorage.setItem('allex_p2f', JSON.stringify({ batch: pf.batch, stage: pf.stage, sel: pf.sel, site: pf.site, f: pf.f, sort: pf.sort, who: pf.who, fold: pf.fold, blk: pf.blk, keys: !!pf.keys, fmore: !!pf.fmore })); } catch(e) {} }
 function phase2On() { return mode === 'funnel' || mode === 'rules'; }
 function p2Sets() { var s = {}; (DATA.records || []).forEach(function(r) { if (r.review_set) s[r.review_set] = 1; }); return Object.keys(s).sort(); }
 function p2Set() {  // the picked batches (an array; Roman 11.12: one or more), P2_ALL for all, else the newest vMaster set
@@ -2497,14 +2611,6 @@ function p2Phase1(r) { return !!r.outreach_sent_at || r.master_approached === 'P
 // domain, name, register number, address and owners). The server refuses Enrich, Call and Mail for approached and
 // linked firms unless Roman marked them for recontact; the chip says why, the hover lists every proof.
 var P2_APPR = { approached: ['Already approached', 'bad'], related: ['Linked firm approached', 'bad'], check: ['Approach to check', ''] };
-function p2ApprChip(r) {
-  var a = P2_APPR[r.appr || ''];
-  if (!a) return '';
-  var blocks = (r.appr === 'related' || (r.appr === 'approached' && r.appr_phase !== '2')) && !r.appr_recontact;
-  var kv = r.appr === 'check' ? ['Approach', 'To check'] : r.appr === 'related' ? ['Approached', 'Linked firm' + (blocks ? ', blocked' : ', recontact allowed')]
-    : r.appr_phase === '2' && !r.appr_recontact ? ['Approached', 'Phase 2'] : ['Approached', 'Phase 1' + (blocks ? ', blocked' : ', recontact allowed')];
-  return '<span class="fl ' + (blocks ? 'bad' : '') + '" title="' + p2Esc(r.appr_proof || '') + '"><span>' + kv[0] + '</span>' + kv[1] + '</span>';
-}
 // the Approach section on every record (Roman 15.12: show the proof; review 15.12: one row shape on every
 // stage). One row per event: date, what, sources. A linked firm gets a lead row, its proof below. Undated
 // flags fold into one Status row, tags into one No proof row. Oldest first, as the Log; 4 rows, then Show all.
@@ -2530,9 +2636,10 @@ function p2ApprLine(t) {  // "2025-06-10 letter: detail [source]" -> {iso, kind,
   return { iso: iso, kind: kind, what: what.charAt(0).toUpperCase() + what.slice(1), src: src, title: title, proof: proof };
 }
 function p2ApprDate(iso) { return iso.length === 10 ? p2Date(iso) : iso ? iso.slice(5) + '.' + iso.slice(0, 4) : '-'; }
-function p2ApprSec(r) {
-  var a = P2_APPR[r.appr || ''];
-  if (!a) return '';
+// the approach proof as rows (Roman 15.12: show the proof; one row shape): one row per event, date, what, sources;
+// a linked firm gets a lead row, its proof below; undated flags fold into one Status row, tags into one No proof row.
+// The head's approach words count and list them on hover (Roman 16.12)
+function p2ApprRows(r) {
   var lines = Array.isArray(r.appr_lines) && r.appr_lines.length ? r.appr_lines : String(r.appr_proof || '').split('; ').filter(Boolean);
   var own = [], linked = {}, order = [];
   lines.forEach(function(t) {
@@ -2565,27 +2672,19 @@ function p2ApprSec(r) {
   }
   var rows = rowsOf(own);
   order.forEach(function(h) { rows.push({ dt: linked[h].check ? 'To check' : 'Linked firm', what: h, src: [], lead: true }); rows = rows.concat(rowsOf(linked[h].rows).map(function(x) { x.linked = true; return x; })); });
-  var all = p2Ui.apprAll === r.domain, shown = all || rows.length <= 5 ? rows : rows.slice(0, 4);
-  var html = shown.map(function(e) {
-    var w = e.what.length > 140 ? e.what.slice(0, 139) + '\u2026' : e.what, tip = (e.what.length > 140 ? e.what : '') + (e.title ? ' ' + e.title : '');
-    return '<dt>' + p2Esc(e.dt) + '</dt><dd' + (e.lead ? ' class="lead"' : '') + (tip ? ' title="' + p2Esc(tip.trim()) + '"' : '') + '>' + p2Esc(w) +
-      (e.src && e.src.length ? ' <span class="apsrc">\u00b7 ' + p2Esc(e.src.join(', ')) + '</span>' : '') + '</dd>';
-  }).join('');
-  if (shown.length < rows.length) html += '<dt></dt><dd><button type="button" class="more apprall" id="pf-apprall">Show all ' + rows.length + '</button></dd>';
-  // folded: this firm's own proof (count and dates, or its one undated line), then a linked firm
-  var own = rows.filter(function(x) { return !x.lead && !x.linked; }), isos = own.filter(function(x) { return x.iso; }).map(function(x) { return x.iso; }).sort();
-  var lead = rows.filter(function(x) { return x.lead; })[0];
-  var mine = !own.length ? '' : !isos.length ? own[0].dt + ': ' + own[0].what
-    : own.length + (own.length === 1 ? ' line, ' : ' lines, ') + p2ApprDate(isos[0]) + (isos[isos.length - 1] !== isos[0] ? ' to ' + p2ApprDate(isos[isos.length - 1]) : '');
-  var sum = [mine, lead ? lead.dt + ': ' + lead.what : ''].filter(Boolean).join('; ');
-  return p2FoldSec('appr', 'Approach', p2Esc(sum), '<dl class="facts appr">' + html + '</dl>');
+  return rows;
 }
-// CRM holds only firms contacted in Phase 2: a logged call or mail, or a status only a Phase 2 result sets
+// contacted in Phase 2: a logged call or mail, or a status only a Phase 2 result sets
 var P2_P2_STATUS = { noanswer: 1, callback: 1, mailsent: 1, bounced: 1 };
-function p2Reached(r) { return p2Log(r).length > 0 || !!P2_P2_STATUS[r.outreach_status || '']; }
+function p2Contacted(r) { return p2Log(r).length > 0 || !!P2_P2_STATUS[r.outreach_status || '']; }
+// Roman 16.12, "it stays inactionable until we fucking reach it": CRM holds only firms where a person was reached
+// (a call answered, a reply, a meeting, also a no). No answer, Call back, Mail sent and Bounced stay on Actionable
+// with their next try. = db.REACHED_STATUSES
+var P2_REACHED = { contact: 1, meetingset: 1, meeting: 1, nda: 1, financials: 1, offer: 1, loi: 1, deal: 1, hold: 1, declined: 1 };
+function p2Reached(r) { return p2Contacted(r) && !!P2_REACHED[r.outreach_status || '']; }
 // Firms approached in Phase 1 do not belong in the funnel (Roman 11.12): out before Longlist, in no stage and
-// no count, unless someone contacted them again in Phase 2 (then CRM)
-function p2InFunnel(r) { return p2Reached(r) || !p2Phase1(r); }
+// no count, unless someone contacted them again in Phase 2
+function p2InFunnel(r) { return p2Contacted(r) || !p2Phase1(r); }
 function p2FunnelRows() { return p2SetRows().filter(p2InFunnel); }
 // the sidecar is written by another process: lists only, dict elements only, every value escaped on output
 function p2List(x) { return Array.isArray(x) ? x.filter(function(e) { return e && typeof e === 'object'; }) : []; }
@@ -2636,18 +2735,6 @@ function p2FmtPhone(x) {  // "+499417886215" -> "+49 941 788 6215"; a number som
 // Every number says what it is and whether anyone confirmed it (Roman 15.12: "we absolutely cannot have mistakes;
 // if unconfirmed we should add that"). Who typed gf_phone comes from the change log (contact_prov)
 function p2ByPerson(a) { return a === 'roman' || a === 'chris' || a === 'team'; }
-function p2PhoneKind(r, v) {
-  if (!v.phone) return '';
-  var d = p2Digits(v.phone), a = (r.contact_prov || {}).gf_phone, t;
-  if (r.gf_phone && d === p2Digits(r.gf_phone)) t = p2ByPerson(a) ? 'entered by ' + actorLabel(a) : 'unconfirmed: imported, may be the switchboard';
-  else if (r.owner_phone && d === p2Digits(r.owner_phone)) {
-    if (r.owner_phone_kind === 'direct') t = r.contact_route ? "personal line, beside the name on the firm's site" : 'unconfirmed: marked direct by the old check, may be wrong';
-    else if (r.owner_phone_kind === 'switchboard') t = 'switchboard';
-    else t = 'unconfirmed: kind unknown';
-  } else if (r.site_phone && d === p2Digits(r.site_phone)) t = "switchboard, from the firm's site";
-  else t = 'unconfirmed: source unknown';
-  return ' <span class="none">(' + p2Esc(t) + ')</span>';
-}
 function p2Phone(r) {
   if (r.gf_phone) return String(r.gf_phone);
   if (r.owner_phone) return String(r.owner_phone);  // the contact job's number (direct or switchboard)
@@ -2804,12 +2891,27 @@ function p2Suggest(d) {
   if (d.email) return { act: 'Mail', why: who + ', no phone' };
   return { act: 'Call', why: who + ', no contact yet' };
 }
+// The Long list suggestion (Roman 16.12: "a suggestion of the model if it should be long listed, enriched or put into
+// out"), from the codes and the website research. Against Roman's own Long list decisions (211 firms, 08. to 16.12,
+// one by one, approached firms left out) it matches 120 (57%), Enrich or not 159 (75%): Long list and Out are not
+// told apart by these facts, so it is a line of text, never a pressed button (both buttons stay white below 75%).
+var P2_LL_MAKERS = { OEM: 1, CDM: 1 };
+function p2SuggestLl(r, v) {
+  var cell = r.taxo_cell || '', f = v.research_fit, role = r.klass_role || '', tf = t2ThesisFit(r);
+  if (!role || !cell || !tf) return { act: 'Out', why: 'no role in the thesis' };
+  if (f && f >= 3) return { act: 'Enrich', why: 'research fit ' + f + ' of 4, thesis fit ' + tf + ' of 4' };
+  if (tf === 4 && f !== 1) return { act: 'Enrich', why: 'thesis fit 4 of 4' + (f ? ', research fit ' + f + ' of 4' : ', no research yet') };
+  if (f === 1 && !P2_LL_MAKERS[role] && tf !== 4) return { act: 'Out', why: 'research fit 1 of 4' };
+  return { act: 'Long list', why: 'thesis fit ' + tf + ' of 4' + (f ? ', research fit ' + f + ' of 4' : ', no research yet') };
+}
 
 // --- stages: where a firm sits (live columns). Each firm sits in exactly one stage (Roman 11.12): Longlist
 // holds every firm that did not go to Enrich (open, Long list, Out); Enriched the Enrich firms not yet decided
-// Call or Mail; Actionable the Call / Mail firms without a Phase 2 contact; CRM the firms contacted in Phase 2.
+// Call or Mail; Actionable the Call / Mail firms and every firm tried but not reached (Roman 16.12); CRM the firms
+// where a person was reached.
 function p2StageOf(r) {
   if (p2Reached(r)) return 'crm';
+  if (p2Contacted(r)) return 'actionable';  // tried, nobody reached yet: the next try (broker enquiries too)
   if (r.review_decision !== 'enrich') return 'longlist';
   if (r.act_decision === 'call' || r.act_decision === 'mail') return 'actionable';
   return 'enriched';
@@ -2821,18 +2923,19 @@ function p2Waiting(r) { return p2StageOf(r) === 'enriched' && !p2RegIn(r); }
 function p2Open(id, r) {
   if (id === 'longlist') return !r.review_decision;
   if (id === 'enriched') return p2RegIn(r) && (!r.act_decision || r.act_decision === 'deeper');
-  if (id === 'actionable') return !p2Reached(r);
-  return r.outreach_status !== 'declined' && r.outreach_status !== 'deal';
+  if (id === 'actionable') return !p2Reached(r) && r.review_decision !== 'out';
+  return r.outreach_status !== 'declined' && r.outreach_status !== 'deal' && r.review_decision !== 'out';
 }
 function p2Entered(id, r) {  // reached this stage (the firm may sit in a later stage by now): every funnel firm starts on Longlist
   if (id === 'longlist') return true;
   if (id === 'enriched') return r.review_decision === 'enrich';
-  if (id === 'actionable') return r.review_decision === 'enrich' && (r.act_decision === 'call' || r.act_decision === 'mail');
+  if (id === 'actionable') return (r.review_decision === 'enrich' && (r.act_decision === 'call' || r.act_decision === 'mail')) || p2Contacted(r);
   return p2Reached(r);
 }
 // the stage tab: "<to do> / <reached the stage>" of the batch (Roman 15.12: Enriched 7 / 129, Longlist adds up to the batch)
 function p2Tally(id) {
   var rows = p2FunnelRows();  // a cell's firms too: a Phase 1 approached firm has no stage and no count
+  if (p2FilterOn()) rows = rows.filter(function(r) { return p2Match(r, id); });  // the tabs count the filtered firms (Roman 16.12)
   var open = rows.filter(function(r) { return p2InStage(id, r) && p2Open(id, r); }).length;
   var all = rows.filter(function(r) { return p2Entered(id, r); }).length;
   return { open: open, all: all };
@@ -2851,7 +2954,7 @@ function p2FindOut(r) { var q = String(r.act_note || '').trim(); return q === 'W
 function p2Word(id, r) {
   if (id === 'longlist') return { 'long list': 'Long list', enrich: 'Enrich', out: 'Out' }[r.review_decision] || '';
   if (id === 'enriched') return r.review_decision === 'out' ? 'Out' : r.act_decision === 'deeper' ? 'Dig deeper' : r.act_decision === 'call' ? 'Call' : r.act_decision === 'mail' ? 'Mail' : p2EnrichedMark(r);
-  if (id === 'actionable') return r.review_decision === 'out' ? 'Out' : r.act_decision === 'call' ? 'Call' : r.act_decision === 'mail' ? 'Mail' : '';
+  if (id === 'actionable') return r.review_decision === 'out' ? 'Out' : p2Contacted(r) && P2_ST[p2Status(r)] && p2Status(r) ? P2_ST[p2Status(r)] : r.act_decision === 'call' ? 'Call' : r.act_decision === 'mail' ? 'Mail' : '';
   return '';
 }
 function p2Status(r) { var s = r.outreach_status || ''; return s === 'sent' ? '' : s; }
@@ -2873,10 +2976,6 @@ function p2SortCmp(a, b) {
 var P2_PRIOS = ['1 Platform', '2 Add-on', '3 Review'];
 function p2ByPrio(id) { return (id === 'enriched' || id === 'actionable') && !pf.only && pf.sort !== 'fit' && pf.sort !== 'name'; }
 function p2PrioOf(r) { var h = p2Ui.prioHold; return (h && h.domain === r.domain ? h.prio : r.prio_v2) || ''; }
-function p2PrioRow(r) {
-  return '<dt class="wide">Priority</dt><dd class="wide">' + (r.prio_v2 === '4 Out' || r.review_decision === 'out' ? '<span class="none">4 Out</span>' : '<span class="resp">' + P2_PRIOS.map(function(p) {
-    return '<button type="button" class="' + (r.prio_v2 === p ? 'on' : '') + '" data-prio-set="' + p + '">' + p + '</button>'; }).join('') + '</span>') + '</dd>';
-}
 function p2SetPrio(r, p) {
   if (!p2Ui.prioHold || p2Ui.prioHold.domain !== r.domain) p2Ui.prioHold = { domain: r.domain, prio: r.prio_v2 };
   p2SetFields(r, { prio_v2: p });
@@ -2906,27 +3005,33 @@ var P2_FILTER_IDS = ['staff', 'ebitda', 'act', 'own', 'contact', 'seg', 'role', 
 function p2Arr(id) { var v = pf.f[id]; return Array.isArray(v) ? v.map(String) : []; }
 function p2FilterOn() { return P2_FILTER_IDS.some(function(k) { return p2Arr(k).length > 0; }); }
 function p2IsWeb(r) { return r.source === r.review_set; }  // web discovery rows carry the set as their source
+// one firm against the list filters (not the search); skip = the filter whose own options are being counted, so each
+// filter's counts follow every other filter (Roman 16.12: every number counts the current selection)
+function p2Match(r, id, skip) {
+  function A(k) { return k === skip ? [] : p2Arr(k); }
+  var staff = A('staff'), ebitda = A('ebitda'), act = A('act'), seg = A('seg'), role = A('role'), tf = A('tf'), rf = A('rf'), flag = A('flag'), dec = A('dec'), src = A('src'), reg = A('reg'), who = A('who');
+  if (staff.length && staff.indexOf(p2StaffBracket(r)) < 0) return false;
+  if (ebitda.length && ebitda.indexOf(p2BandOf(r)) < 0) return false;  // EBITDA band (Roman 15.12)
+  if (act.length && act.indexOf(r.act_decision || '') < 0) return false;
+  if (seg.length && seg.indexOf(r.klass_segment || '') < 0) return false;
+  if (role.length && role.indexOf(r.klass_role || '') < 0 && role.indexOf(r.klass_role2 || '') < 0) return false;
+  if (tf.length && tf.indexOf(String(t2ThesisFit(r))) < 0) return false;
+  if (rf.length && rf.indexOf(String(p2FitNo(r))) < 0) return false;
+  if (flag.length && !t2Flags(r).some(function(x) { return flag.indexOf(x) >= 0; })) return false;
+  if (dec.length && dec.indexOf(r.review_decision || '') < 0) return false;
+  if (src.length && src.indexOf(p2IsWeb(r) ? 'web' : 'allex') < 0) return false;
+  if (reg.length && reg.indexOf(p2RegState(r)) < 0) return false;
+  if (who.length && who.indexOf(r.target_owner || '') < 0) return false;  // Responsible RD / CS (Roman 12.12)
+  var byFlag = ['own', 'contact'].filter(function(k) { return A(k).length > 0; });
+  if (byFlag.length) { var x = p2Flags(p2View(r), id !== 'longlist'); return byFlag.every(function(k) { return A(k).indexOf(x[k][0]) >= 0; }); }
+  return true;
+}
 function p2Rows(id) {
   id = id || p2Stage();
   var term = (p2Search || '').toLowerCase();
-  var staff = p2Arr('staff'), ebitda = p2Arr('ebitda'), act = p2Arr('act'), seg = p2Arr('seg'), role = p2Arr('role'), tf = p2Arr('tf'), rf = p2Arr('rf'), flag = p2Arr('flag'), dec = p2Arr('dec'), src = p2Arr('src'), reg = p2Arr('reg'), who = p2Arr('who');
-  var byFlag = ['own', 'contact'].filter(function(k) { return p2Arr(k).length > 0; });
   return p2StageAll(id).filter(function(r) {
     if (term && (p2Nice(r.full_name) || '').toLowerCase().indexOf(term) < 0 && (r.domain || '').toLowerCase().indexOf(term) < 0) return false;
-    if (staff.length && staff.indexOf(p2StaffBracket(r)) < 0) return false;
-    if (ebitda.length && ebitda.indexOf(p2BandOf(r)) < 0) return false;  // EBITDA band (Roman 15.12)
-    if (act.length && act.indexOf(r.act_decision || '') < 0) return false;
-    if (seg.length && seg.indexOf(r.klass_segment || '') < 0) return false;
-    if (role.length && role.indexOf(r.klass_role || '') < 0 && role.indexOf(r.klass_role2 || '') < 0) return false;
-    if (tf.length && tf.indexOf(String(t2ThesisFit(r))) < 0) return false;
-    if (rf.length && rf.indexOf(String(p2FitNo(r))) < 0) return false;
-    if (flag.length && !t2Flags(r).some(function(x) { return flag.indexOf(x) >= 0; })) return false;
-    if (dec.length && dec.indexOf(r.review_decision || '') < 0) return false;
-    if (src.length && src.indexOf(p2IsWeb(r) ? 'web' : 'allex') < 0) return false;
-    if (reg.length && reg.indexOf(p2RegState(r)) < 0) return false;
-    if (who.length && who.indexOf(r.target_owner || '') < 0) return false;  // Responsible RD / CS (Roman 12.12)
-    if (byFlag.length) { var x = p2Flags(p2View(r), id !== 'longlist'); return byFlag.every(function(k) { return p2Arr(k).indexOf(x[k][0]) >= 0; }); }
-    return true;
+    return p2Match(r, id);
   });
 }
 function p2Current() {
@@ -2955,10 +3060,10 @@ function renderP2List() {
       '<aside class="queue"><div class="queue-head">' +
         '<div class="batch ms" id="pf-batch"></div>' +
         '<div class="funnel" id="pf-funnel"></div>' +
-        '<div class="find"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="pf-search" placeholder="Search firms"></label>' +
-          '<button class="filter-link" id="pf-filter">Filter</button></div>' +
-        '<div class="filters" id="pf-filters" hidden></div>' +
-      '</div><div class="queue-list" id="pf-list"></div></aside>' +
+        '<div class="find"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="pf-search" placeholder="Search firms"></label></div>' +
+        '<div class="filters" id="pf-filters"></div>' +
+      '</div><div class="queue-list" id="pf-list"></div>' +
+      '<div class="qfoot"><label class="keysw"><input type="checkbox" id="pf-keys"> Show shortcut keys</label></div></aside>' +
       '<main class="site" id="pf-site"><div class="site-bar"><button class="back" id="pf-back" title="Back" disabled>←</button><span class="host" id="pf-host"></span><span class="path" id="pf-path"></span><span class="sitenote" id="pf-sitenote"></span><button type="button" class="hide" id="pf-hide">Hide site' + p2K('w') + '</button><a class="open" id="pf-open" target="_blank" rel="noopener">Open site</a></div>' +
         '<iframe id="pf-frame" title="Website of the firm"></iframe></main>' +
       '<section class="panel" id="pf-panel" tabindex="-1"></section>' +
@@ -2966,7 +3071,8 @@ function renderP2List() {
     var s = document.getElementById('pf-search');
     s.value = p2Search;
     s.addEventListener('input', function() { p2Search = s.value; renderP2Queue(); renderP2Record(); });
-    document.getElementById('pf-filter').addEventListener('click', function() { p2Ui.filterOpen = !p2Ui.filterOpen; renderP2Filters(); });
+    var ks = document.getElementById('pf-keys'); ks.checked = !!pf.keys;
+    ks.addEventListener('change', function() { pf.keys = ks.checked; p2Persist(); document.getElementById('pf-root').classList.toggle('keys-on', !!pf.keys); ks.blur(); });
     document.getElementById('pf-frame').addEventListener('load', p2SiteLoaded);
     document.getElementById('pf-hide').addEventListener('click', function() { p2Tool('site'); });
     document.getElementById('pf-back').addEventListener('click', function() { p2SiteBack(); var c = document.getElementById('pf-panel'); if (c) c.focus({ preventScroll: true }); });
@@ -2974,6 +3080,7 @@ function renderP2List() {
   var pr = document.getElementById('pf-root');
   pr.classList.toggle('show-rules', mode === 'rules');
   pr.classList.toggle('no-site', pf.site === false);
+  pr.classList.toggle('keys-on', !!pf.keys);  // the key letters, hidden by default (Roman 16.12)
   if (mode === 'rules') { renderP2Rules(); return; }
   renderP2Batch(); renderP2Filters(); renderP2Queue(); renderP2Record();
 }
@@ -2995,16 +3102,16 @@ function renderP2Batch() {
     };
   });
 }
-// the filter options of the Taxonomy review list (Roman 11.12: "the same filter options as before"): segment,
-// role, thesis fit, flags, outcome, source, research fit as multi-selects with counts, plus the sort
+// the filters (Roman 16.12): the four most used in one row of equal buttons (Responsible, Thesis fit, Staff,
+// Ownership), the other ten and the sort behind More filters. Every count counts the current selection: the firms of
+// the stage under every other filter
 function renderP2Filters() {
-  var el = document.getElementById('pf-filters'), btn = document.getElementById('pf-filter');
+  var el = document.getElementById('pf-filters');
   if (!el) return;
-  btn.classList.toggle('on', p2FilterOn());
-  el.hidden = !p2Ui.filterOpen;
-  if (!p2Ui.filterOpen) return;
-  var id = p2Stage(), all = p2StageAll(id);
-  function cnt(fn) { return all.filter(fn).length; }
+  el.hidden = false;
+  var id = p2Stage(), stageAll = p2StageAll(id), bases = {};
+  function base(k) { return bases[k] || (bases[k] = stageAll.filter(function(r) { return p2Match(r, id, k); })); }
+  function cnt(k, fn) { return base(k).filter(fn).length; }
   var msOpts = {};
   function msLabel(k) {
     var m = msOpts[k], cur = p2Arr(k);
@@ -3019,40 +3126,37 @@ function renderP2Filters() {
       '<div class="ms-pop" hidden>' + opts.map(function(o) {
         return '<label><input type="checkbox" value="' + p2Esc(o[0]) + '"' + (cur.indexOf(String(o[0])) >= 0 ? ' checked' : '') + '> ' + p2Esc(o[2]) + '</label>'; }).join('') + '</div></div>';
   }
+  function keep(k) { return function(o) { return !/\(0\)$/.test(o[2]) || p2Arr(k).indexOf(o[0]) >= 0; }; }
+  function flagMs(k, label, unit, order, text) {  // the words of the flag line, only those on the list (or ticked)
+    var fl = base(k).map(function(r) { return p2Flags(p2View(r), id !== 'longlist'); });
+    return ms(k, label, unit, order.map(function(w) { return [w, w, ((text || {})[w] || w) + ' (' + fl.filter(function(x) { return x[k][0] === w; }).length + ')']; }).filter(keep(k)));
+  }
   var flagCounts = {};
-  all.forEach(function(r) { t2Flags(r).forEach(function(x) { flagCounts[x] = (flagCounts[x] || 0) + 1; }); });
+  base('flag').forEach(function(r) { t2Flags(r).forEach(function(x) { flagCounts[x] = (flagCounts[x] || 0) + 1; }); });
   var decs = [['long list', 'Long list'], ['enrich', 'Enrich'], ['out', 'Out']];
   var regs = [['found', 'Data found', 'Register data found'], ['nomatch', 'No match', 'No register match'], ['holding', 'Holding', 'Holding, owner unknown'], ['waiting', 'Waiting', 'Waiting for register data']];
-  var fl = all.map(function(r) { return p2Flags(p2View(r), id !== 'longlist'); }), min = +(P2_FIT_RULES || {}).platform_min_staff || 20;
-  function flagMs(k, label, unit, order, text) {  // the words of the flag line, only those on the list (or ticked)
-    return ms(k, label, unit, order.map(function(w) { return [w, w, ((text || {})[w] || w) + ' (' + fl.filter(function(x) { return x[k][0] === w; }).length + ')']; })
-      .filter(function(o) { return !/\(0\)$/.test(o[2]) || p2Arr(k).indexOf(o[0]) >= 0; }));
-  }
   var first =
-    ms('staff', 'Staff', 'staff brackets', P2_STAFF.concat([['none', 'Unknown']]).map(function(b) { return [b[0], b[1], (b[0] === 'none' ? 'Unknown' : b[1]) + ' (' + cnt(function(r) { return p2StaffBracket(r) === b[0]; }) + ')']; })
-      .filter(function(o) { return !/\(0\)$/.test(o[2]) || p2Arr('staff').indexOf(o[0]) >= 0; })) +
-    ms('ebitda', 'EBITDA', 'EBITDA bands', P2_BANDS.slice(1).concat(['Not set']).map(function(b) { var w = b === 'Not set' ? 'Unknown' : b; return [b, w, w + ' (' + cnt(function(r) { return p2BandOf(r) === b; }) + ')']; })
-      .filter(function(o) { return !/\(0\)$/.test(o[2]) || p2Arr('ebitda').indexOf(o[0]) >= 0; })) +
-    (id === 'enriched' || id === 'actionable' || id === 'crm' || p2Arr('act').length ? ms('act', 'Call or mail', 'channels', [['call', 'Call'], ['mail', 'Mail'], ['deeper', 'Dig deeper'], ['', 'Not decided']].map(function(x) { return [x[0], x[1], x[1] + ' (' + cnt(function(r) { return (r.act_decision || '') === x[0]; }) + ')']; })
-      .filter(function(o) { return !/\(0\)$/.test(o[2]) || p2Arr('act').indexOf(o[0]) >= 0; })) : '') +
-    flagMs('own', 'Ownership', 'ownerships', ['Family', 'Independent', 'No majority', 'Holding (owner unknown)', 'Group', 'PE-owned', 'Unclear', 'Unknown']) +
-    (id === 'longlist' && !p2Arr('contact').length ? '' : flagMs('contact', 'Contact', 'contacts', ['Phone', 'Mail', 'General inbox only', 'None'])) +
-    ms('tf', 'Thesis fit', 'thesis fits', ['4', '3', '2', '1', '0'].map(function(v) { return [v, v === '0' ? 'TF none' : 'TF ' + v, (v === '0' ? 'No thesis fit' : 'Thesis fit ' + v) + ' (' + cnt(function(r) { return String(t2ThesisFit(r)) === v; }) + ')']; })) +
-    ms('rf', 'Research fit', 'research fits', ['4', '3', '2', '1', '0'].map(function(v) { return [v, v === '0' ? 'RF none' : 'RF ' + v, (v === '0' ? 'No research' : 'Research fit ' + v) + ' (' + cnt(function(r) { return String(p2FitNo(r)) === v; }) + ')']; })) +
-    ms('dec', 'Outcome', 'outcomes', decs.map(function(d) { return [d[0], d[1], d[1] + ' (' + cnt(function(r) { return r.review_decision === d[0]; }) + ')']; })) +
-    ms('reg', 'Register', 'register states', regs.map(function(x) { return [x[0], x[1], x[2] + ' (' + cnt(function(r) { return p2RegState(r) === x[0]; }) + ')']; })) +
-    ms('who', 'Responsible', 'responsible', [['roman', 'RD'], ['chris', 'CS'], ['', 'Not set']].map(function(x) { return [x[0], x[1], x[1] + ' (' + cnt(function(r) { return (r.target_owner || '') === x[0]; }) + ')']; }));
-  var more =
-    ms('seg', 'Segment', 'segments', T2.segments.map(function(s) { return [s.code, s.code, s.code + ' ' + s.label + ' (' + cnt(function(r) { return r.klass_segment === s.code; }) + ')']; })) +
-    ms('role', 'Role', 'roles', T2.roles.map(function(s) { return [s.code, s.code, s.code + ' ' + s.label + ' (' + cnt(function(r) { return r.klass_role === s.code || r.klass_role2 === s.code; }) + ')']; })) +
+    ms('who', 'RD / CS', 'responsible', [['roman', 'RD'], ['chris', 'CS'], ['', 'Not set']].map(function(x) { return [x[0], x[1], x[1] + ' (' + cnt('who', function(r) { return (r.target_owner || '') === x[0]; }) + ')']; })) +
+    ms('tf', 'Thesis fit', 'thesis fits', ['4', '3', '2', '1', '0'].map(function(v) { return [v, v === '0' ? 'TF none' : 'TF ' + v, (v === '0' ? 'No thesis fit' : 'Thesis fit ' + v) + ' (' + cnt('tf', function(r) { return String(t2ThesisFit(r)) === v; }) + ')']; }).filter(keep('tf'))) +
+    ms('staff', 'Staff', 'staff brackets', P2_STAFF.concat([['none', 'Unknown']]).map(function(b) { return [b[0], b[1], (b[0] === 'none' ? 'Unknown' : b[1]) + ' (' + cnt('staff', function(r) { return p2StaffBracket(r) === b[0]; }) + ')']; }).filter(keep('staff'))) +
+    flagMs('own', 'Ownership', 'ownerships', ['Family', 'Independent', 'No majority', 'Holding (owner unknown)', 'Group', 'PE-owned', 'Unclear', 'Unknown']);
+  var more = !pf.fmore ? '' :
+    ms('ebitda', 'EBITDA', 'EBITDA bands', P2_BANDS.slice(1).concat(['Not set']).map(function(b) { var w = b === 'Not set' ? 'Unknown' : b; return [b, w, w + ' (' + cnt('ebitda', function(r) { return p2BandOf(r) === b; }) + ')']; }).filter(keep('ebitda'))) +
+    ms('act', 'Call or mail', 'channels', [['call', 'Call'], ['mail', 'Mail'], ['deeper', 'Dig deeper'], ['', 'Not decided']].map(function(x) { return [x[0], x[1], x[1] + ' (' + cnt('act', function(r) { return (r.act_decision || '') === x[0]; }) + ')']; }).filter(keep('act'))) +
+    flagMs('contact', 'Contact', 'contacts', ['Phone', 'Mail', 'General inbox only', 'None']) +
+    ms('rf', 'Research fit', 'research fits', ['4', '3', '2', '1', '0'].map(function(v) { return [v, v === '0' ? 'RF none' : 'RF ' + v, (v === '0' ? 'No research' : 'Research fit ' + v) + ' (' + cnt('rf', function(r) { return String(p2FitNo(r)) === v; }) + ')']; })) +
+    ms('dec', 'Outcome', 'outcomes', decs.map(function(d) { return [d[0], d[1], d[1] + ' (' + cnt('dec', function(r) { return r.review_decision === d[0]; }) + ')']; })) +
+    ms('reg', 'Register', 'register states', regs.map(function(x) { return [x[0], x[1], x[2] + ' (' + cnt('reg', function(r) { return p2RegState(r) === x[0]; }) + ')']; })) +
+    ms('seg', 'Segment', 'segments', T2.segments.map(function(s) { return [s.code, s.code, s.code + ' ' + s.label + ' (' + cnt('seg', function(r) { return r.klass_segment === s.code; }) + ')']; })) +
+    ms('role', 'Role', 'roles', T2.roles.map(function(s) { return [s.code, s.code, s.code + ' ' + s.label + ' (' + cnt('role', function(r) { return r.klass_role === s.code || r.klass_role2 === s.code; }) + ')']; })) +
     ms('flag', 'Site flags', 'site flags', Object.keys(flagCounts).sort().map(function(x) { return [x, x, x + ' (' + flagCounts[x] + ')']; })) +
-    ms('src', 'Source', 'sources', [['allex', 'ALLEX', 'ALLEX (' + cnt(function(r) { return !p2IsWeb(r); }) + ')'], ['web', 'Web', 'Web discovery (' + cnt(p2IsWeb) + ')']]) +
+    ms('src', 'Source', 'sources', [['allex', 'ALLEX', 'ALLEX (' + cnt('src', function(r) { return !p2IsWeb(r); }) + ')'], ['web', 'Web', 'Web discovery (' + cnt('src', p2IsWeb) + ')']]) +
     '<select data-f="sort"><option value="prio">Sort: ' + ((id === 'enriched' || id === 'actionable') && !pf.only ? 'priority, then thesis fit' : 'thesis fit, then research fit') + '</option><option value="fit"' + (pf.sort === 'fit' ? ' selected' : '') + '>Sort: research fit, high first</option><option value="name"' + (pf.sort === 'name' ? ' selected' : '') + '>Sort: name</option></select>';
-  if (['seg', 'role', 'flag', 'src'].some(function(k) { return p2Arr(k).length > 0; })) p2Ui.filterMore = true;  // a set filter is never hidden
-  el.innerHTML = first + (p2Ui.filterMore ? more : '') +
-    '<button type="button" class="filter-link more-link" id="pf-filter-more">' + (p2Ui.filterMore ? 'Fewer filters' : 'More filters') + '</button>' +
-    (p2FilterOn() ? '<button type="button" class="filter-link more-link" id="pf-filter-clear">Clear filters</button>' : '');
-  var mr = document.getElementById('pf-filter-more'); if (mr) mr.onclick = function() { p2Ui.filterMore = !p2Ui.filterMore; renderP2Filters(); };
+  if (['ebitda', 'act', 'contact', 'rf', 'dec', 'reg', 'seg', 'role', 'flag', 'src'].some(function(k) { return p2Arr(k).length > 0; }) && !pf.fmore) { pf.fmore = true; return renderP2Filters(); }  // a set filter is never hidden
+  var forced = ['ebitda', 'act', 'contact', 'rf', 'dec', 'reg', 'seg', 'role', 'flag', 'src'].some(function(k) { return p2Arr(k).length > 0; });  // a set filter is never hidden
+  el.innerHTML = '<div class="frow">' + first + '</div><div class="fmore">' + (forced ? '<span></span>' : '<button type="button" class="filter-link" id="pf-filter-more">' + (pf.fmore ? 'Fewer filters' : 'More filters') + '</button>') +
+    (p2FilterOn() ? '<button type="button" class="filter-link" id="pf-filter-clear">Clear</button>' : '') + '</div>' + (more ? '<div class="filters2">' + more + '</div>' : '');
+  var mr = document.getElementById('pf-filter-more'); if (mr) mr.onclick = function() { pf.fmore = !pf.fmore; p2Persist(); renderP2Filters(); };
   el.querySelectorAll('select').forEach(function(s) { s.onchange = function() { pf[s.dataset.f] = s.value; p2Persist(); s.blur(); renderP2Filters(); renderP2Queue(); renderP2Record(); }; });
   var clr = document.getElementById('pf-filter-clear');
   if (clr) clr.onclick = function() { pf.f = {}; p2Persist(); renderP2Filters(); renderP2Queue(); renderP2Record(); };
@@ -3064,9 +3168,8 @@ function renderP2Filters() {
       cb.onchange = function() {
         pf.f[k] = Array.prototype.filter.call(pop.querySelectorAll('input'), function(x) { return x.checked; }).map(function(x) { return x.value; });
         p2Persist();
-        b.textContent = msLabel(k); b.classList.toggle('on', pf.f[k].length > 0);
-        btn.classList.toggle('on', p2FilterOn());
-        renderP2Queue(); renderP2Record();
+        renderP2Filters(); renderP2Queue(); renderP2Record();
+        var again = document.querySelector('#pf-filters .ms[data-ms="' + k + '"] .ms-pop'); if (again) again.hidden = false;  // stays open for the next tick
       };
     });
   });
@@ -3161,34 +3264,10 @@ function p2DecRow(opts, d, sugg, cls) {
 function p2OutPicker(cur) {
   return '<select class="outreason" id="pf-outreason"><option value="">Out reason</option>' + P2_OUT_REASONS.map(function(o) { return '<option' + (o === cur ? ' selected' : '') + '>' + p2Esc(o) + '</option>'; }).join('') + '</select>';
 }
-function p2Tools(list, right) {
-  if (pf.site === false) list = list.concat([['Show site', 'w', 'site']]);  // the website bar is hidden with the site: the way back sits here
-  return '<div class="tools n' + list.length + '">' + list.map(function(t) { return '<button data-t="' + t[2] + '"' + (t[3] ? ' class="on"' : '') + '>' + t[0] + p2K(t[1]) + '</button>'; }).join('') + (right ? '<span class="right">' + right + '</span>' : '') + '</div>';
-}
-function p2Head(r, v, meta, cls) { return '<div class="p-head' + (cls ? ' ' + cls : '') + '"><div class="p-name">' + p2Ed(r, 'full_name', p2Esc(v.name), r.full_name) + '</div>' + (meta ? '<div class="p-meta">' + meta + '</div>' : '') + '</div>'; }
-function p2Decide(slot, slotCls, buttons, toolList, right) { return '<div class="decide"><div class="slot ' + (slotCls || '') + '">' + slot + '</div>' + buttons + p2Tools(toolList, right) + '</div>'; }
-function p2Info(html) { return '<div class="p-info" id="pf-info">' + html + '</div>'; }
+function p2Info(html) { return '<div class="p-info pv-info" id="pf-info">' + html + '</div>'; }
 // manual_note is authoritative once set (also empty: deleted text stays deleted); review_comment only seeds it
 function p2NotesText(r) {
   return r.manual_note != null ? String(r.manual_note) : String(r.review_comment || '').trim();
-}
-function p2NotesField(v) {
-  return '<div><div class="label">Notes</div><textarea class="notes-field" id="pf-notes">' + p2Esc(v.notes) + '</textarea></div>';
-}
-// the two fits in the panel's facts grammar (label column, value): "4 of 4", the cell codes quiet (Roman 11.12)
-function p2FitLines(v, extra) {
-  var codes = p2Esc([v.klass_segment, v.klass_role].filter(Boolean).join(' × '));
-  return '<dl class="facts fitfacts"><dt>Thesis fit</dt><dd>' + (v.thesis_fit ? '<b>' + v.thesis_fit + ' of 4</b>' : '<span class="none">Unknown</span>') +
-      (codes ? ' <span class="none">' + codes + '</span>' : '') + (extra || '') + '</dd>' +
-    '<dt>Research fit</dt><dd>' + (v.research_fit != null ? '<b>' + v.research_fit + ' of 4</b>' : '<span class="none">No website research yet</span>') + '</dd></dl>';
-}
-function p2FlagList(v) { return '<ul class="flags">' + v.red_flags.map(function(f) { return '<li>' + p2Esc(f) + '</li>'; }).join('') + '</ul>'; }
-// the red flags block: the list, editable one per line (Roman 11.12: a corrected list stays, column red_flags)
-function p2FlagBlock(r, v) {
-  var n = v.red_flags.length, editing = !!(p2Ui.flagEdit && p2Ui.flagEdit[r.domain]);
-  return '<div class="subhead' + (n ? ' red' : '') + '">' + (n ? n + ' red flag' + (n > 1 ? 's' : '') : 'No red flags') +
-    '<button type="button" class="linkbtn small" id="pf-flagedit">' + (editing ? 'Done' : 'Edit') + '</button></div>' +
-    (editing ? '<textarea class="notes-field" id="pf-redflags">' + p2Esc(v.red_flags.join('\n')) + '</textarea>' : (n ? p2FlagList(v) : ''));
 }
 // owner first, managing director if the owner is no person (Roman 11.12)
 function p2Target(v) {
@@ -3204,23 +3283,6 @@ function p2FunctionMail(mail) {
   return /^(info|service|kontakt|contact|office|mail|post|vertrieb|sales|zentrale|technik|kundendienst|kundenservice|marktplatz|call|request|anfrage|einkauf|shop|impressum|datenschutz|support|team|empfang|verwaltung|buchhaltung|rechnung|bestellung|auftrag|order|hallo|hello|karriere|jobs|bewerbung|presse|marketing|webmaster|admin|praxis|labor|hotline|dispo|lager|versand|werkstatt|reparatur|termin|wartung|[a-z]*(shop|service|info|vertrieb|technik))([._-][a-z]+)*@/i.test(mail || '');
 }
 function p2Broken(mail) { return !!mail && (/nospam|spam|remove|entfernen/i.test(mail) || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(mail)); }
-// what the shown address is and where it comes from; a guess is never shown as an address (contact_route_detail)
-function p2MailTag(r, v) {
-  var m = String(v.email || '');
-  if (!m) return '';
-  if (p2Broken(m)) return '<span class="tag bad">broken address, do not use</span>';
-  if (p2FunctionMail(m)) return '<span class="tag">function inbox, not personal</span>';
-  var a = (r.contact_prov || {}).gf_email, src;
-  if (r.owner_email && !r.gf_email && m.toLowerCase() === String(r.owner_email).toLowerCase())
-    src = r.contact_confidence === 'pattern confirmed by the mail server' ? 'confirmed by the mail server' : "found on the firm's site";
-  else if (p2ByPerson(a)) src = 'entered by ' + actorLabel(a);
-  else if (a === 'imprint') src = 'from the imprint';
-  else src = 'unconfirmed: imported';
-  var who = [v.managing_director, v.owner_is_person ? v.owner : '', r.contact_name].filter(Boolean).join(' ');
-  var local = m.split('@')[0].toLowerCase();
-  var named = p2NameTokens(who).map(p2Translit).some(function(t) { return t.length >= 3 && local.indexOf(t) >= 0; });
-  return ' <span class="none">(' + (named ? 'personal, ' : 'personal or a colleague, ') + p2Esc(src) + ')</span>';
-}
 function p2Translit(x) { return x.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z-]/g, ''); }
 // the usual address patterns, tested by the agent, never claimed as found
 function p2Patterns(t, domain) {
@@ -3253,13 +3315,6 @@ function p2Route(r) {
 function p2NameTokens(n) {  // lower-case name tokens without titles and legal forms, 3 letters or more
   return String(n || '').toLowerCase().replace(/\b(gmbh|mbh|kg|ag|holding|erbengemeinschaft|besitzgesellschaft|dr|prof|dipl|ing|med|herr|frau)\b\.?/g, ' ')
     .split(/[\s,;&()\/+-]+/).map(function(t) { return t.replace(/\./g, ''); }).filter(function(t) { return t.length >= 3; });
-}
-function p2MdFlag(v) {  // the managing director is the owner, or shares a name with the owner (any order: 'Muster Anna' = 'Anna Muster')
-  if (!v.managing_director || !v.owner) return '';
-  if (v.owner_is_person && p2SamePerson(v.owner, v.managing_director)) return '<span class="ptag">Is the owner</span>';
-  var om = p2NameTokens(v.owner);
-  if (p2NameTokens(v.managing_director).some(function(t) { return om.indexOf(t) >= 0; })) return '<span class="ptag">' + (v.owner_is_person ? 'Same family as owner' : 'Name in the owner firm') + '</span>';
-  return '';
 }
 // firm -> every owner with share and age -> who is behind a company. The register's list; before it was stored with
 // ages, the owner columns. One person with everything needs no tree: the Owner row says it
@@ -3312,25 +3367,6 @@ function p2Lookup(r, btn) {
       showToast(btn.dataset.name + ': ' + j.found, 'ok', 4000);
     }).catch(function(e) { btn.disabled = false; btn.textContent = 'Look up'; showToast('Look-up failed: ' + (e.message || e), 'err', 5000); });
 }
-// the list folds to the main owner: open when it is short or the owner is still unknown, else folded until asked
-function p2OwnerCount(a) { return (a || []).reduce(function(n, o) { return n + 1 + (o.role === 'general partner' ? 0 : p2OwnerCount(o.owners)); }, 0); }
-function p2TreeOpen(r, v) { return r.domain in p2Ui.tree ? p2Ui.tree[r.domain] : v.ownership === 'Holding' || p2OwnerCount(p2Owners(r, v)) <= 3; }
-function p2OwnerBlock(r, v, headline) {
-  var tree = p2OwnerTree(r, v);
-  if (!tree) return headline;
-  var n = p2OwnerCount(p2Owners(r, v)), open = p2TreeOpen(r, v);
-  return (open && p2OwnerListed(r, v) && !p2OwnerTotal(r) ? '' : headline) + (open ? tree : '') +
-    (n > 1 ? '<div><button type="button" class="fold" id="pf-fold" aria-expanded="' + open + '">' + (open ? 'Fold' : 'Show all ' + n) + '</button></div>' : '');
-}
-// true when the owner on record is one of the shareholders themselves (then the list is the Owner row)
-function p2OwnerListed(r, v) { return !!p2OwnerTree(r, v) && p2Owners(r, v).some(function(o) { return p2NameKey(o.name) === p2NameKey(r.gesellschafter_name); }); }
-function p2History(r) {  // register_events (the register pull); empty state until it is filled
-  var ev = p2List((DATA.register_events || {})[r.domain]);
-  function pick(e, ks) { for (var i = 0; i < ks.length; i++) if (e[ks[i]] != null && e[ks[i]] !== '') return String(e[ks[i]]); return ''; }
-  if (!ev.length) return '';  // the row appears with the first event (Roman 12.12: no empty state)
-  var body = '<ul class="hist">' + ev.map(function(e) { var d = pick(e, ['date', 'event_date', 'published_at', 'at']); return '<li><span class="d">' + p2Esc(p2Date(d) || d) + '</span>' + p2Esc(pick(e, ['text', 'description', 'summary', 'event', 'kind', 'type'])) + '</li>'; }).join('') + '</ul>';
-  return '<div><div class="label">Register history</div>' + body + '</div>';
-}
 // size flag: thresholds 5 / platform_min_staff / 150 (taxonomy_v2.json)
 function p2SizeFlag(n) {
   if (!n) return ['Unknown', ''];
@@ -3345,12 +3381,6 @@ function p2Flags(v, register) {
   return { size: p2SizeFlag(v.staff || v.staff_estimate),
     own: [{ Holding: 'Holding (owner unknown)', PE: 'PE-owned', Mixed: 'No majority' }[own] || own || 'Unknown', own === 'Family' ? 'good' : (own === 'Group' || own === 'PE') ? 'bad' : ''],
     contact: [v.phone ? 'Phone' : v.email ? (p2General(v.email) ? 'General inbox only' : 'Mail') : 'None', v.phone || (v.email && !p2General(v.email)) ? '' : 'bad'] };
-}
-function p2FlagRow(v, register, extra) {
-  var x = p2Flags(v, register);
-  var f = [['Size', x.size], ['Ownership', x.own]].concat(register ? [['Contact', x.contact]] : []).map(function(o) { return '<span class="fl ' + o[1][1] + '"><span>' + o[0] + '</span>' + o[1][0] + '</span>'; });
-  if (extra) f.push(extra);
-  return '<div class="flagrow">' + f.join('') + '</div>';
 }
 // --- size: filed figure first, then the register's own estimate, then the staff proxy of the target master
 var P2_MARGIN = 0.08, P2_REV_PER_STAFF = 0.225;
@@ -3376,20 +3406,9 @@ function p2Ebitda(r, v) {
   if (v.staff) return { m: v.staff * P2_REV_PER_STAFF * P2_MARGIN, src: 'assumed', basis: v.staff + ' staff × 225 k€ × ' + Math.round(P2_MARGIN * 100) + '% margin, assumed' };
   return null;
 }
-function p2EbitdaText(r, v) {
-  var x = p2Ebitda(r, v);
-  if (!x) return '<span class="none">Unknown</span>';
-  if (x.src === 'filed') return p2Eur(x.m * 1e6) + ' <span class="none">(' + x.fy + ')</span>';
-  return x.src === 'register' ? 'About ' + p2Eur(x.m * 1e6) + p2EstLine(x.est) : '<span class="none hov">About ' + p2Eur(x.m * 1e6) + ', assumed</span>';
-}
 function p2AgeText(r, v) {  // the owner's age today, editable; 60 and over in green (Enriched, Actionable, CRM)
   var ageNow = v.owner_age || (+r.gesellschafter_age ? p2OwnerAge(r) : null);
   return p2Ed(r, 'gesellschafter_age', ageNow ? '<span class="' + (ageNow >= 60 ? 'green' : '') + '">' + ageNow + '</span>' : '<span class="none">Unknown</span>', ageNow, 'num');
-}
-function p2RevenueText(r, v) {
-  var e = p2Est(r, 'revenue');
-  if (v.revenue_m_eur) return v.revenue_m_eur.toFixed(1) + ' M€';
-  return e ? 'About ' + p2Eur(e.value) : '';
 }
 // where the staff number comes from: the filed accounts of a year, the register's estimate, or the website
 function p2StaffSource(r, v) {
@@ -3409,6 +3428,8 @@ function p2Years(r) {
 // the hover behind Revenue and EBITDA (Roman 15.12): the register's filed years, its estimate, or the calculation of an assumed EBITDA
 function p2FinPop(r, v, what) {
   var out = [], e = p2Est(r, what), x = what === 'ebitda' ? p2Ebitda(r, v) : null;
+  if (what === 'revenue' && v.revenue_m_eur && !p2Typed(r, 'revenue_tsd_eur')) out.push('<div>Revenue ' + p2Eur(v.revenue_m_eur * 1e6) + (v.revenue_fy ? ', ' + p2Esc(p2Year(v.revenue_fy)) : ', year unknown') + '</div>');
+  if (what === 'ebitda' && r.ebitda_band && !(x && (x.src === 'filed' || x.src === 'register'))) out.push('<div>EBITDA band ' + p2Esc(r.ebitda_band) + ', set by hand</div>');
   var ys = p2Years(r); if (ys) out.push(ys);
   if (e) out.push(p2EstLine(e).replace('<div class="est">', '<div>'));
   if (what === 'revenue' && v.revenue_m_eur && p2Typed(r, 'revenue_tsd_eur')) out.push('<div>Revenue typed by hand</div>');
@@ -3427,11 +3448,6 @@ function p2FinPop(r, v, what) {
 }
 function p2FinDd(r, v, what, html) { var pop = p2FinPop(r, v, what); return '<dd' + (pop ? ' class="finhov"' : '') + '>' + html + pop + '</dd>'; }
 var P2_BANDS = ['Not set', 'Under 0.5 M€', '0.5 to 1 M€', '1 to 3 M€', '3 to 5 M€', 'Over 5 M€'];  // = db.EBITDA_BANDS
-function p2Revenue(r, v) {
-  if (v.revenue_m_eur) return v.revenue_m_eur.toFixed(1) + ' M€ <span class="none">(' + (v.revenue_fy ? p2Year(v.revenue_fy) : 'year unknown') + ')</span>';
-  var e = p2Est(r, 'revenue');
-  return e ? 'About ' + p2Eur(e.value) + ' <span class="none">(register estimate ' + p2Year(e.fy) + ')</span>' : '<span class="none">Unknown</span>';
-}
 function p2Evidence(r) {  // Evidence (r): who set the codes, the classifier's site quotes, the research quotes
   var res = (DATA.review_research || {})[r.domain] || {}, f = p2Fit(r) || {}, out = [];
   var src = [r.taxo2_set_by ? 'Segment and role set by ' + actorLabel(r.taxo2_set_by) : '', r.klass_taxo ? 'old v1 code ' + r.klass_taxo : ''].filter(Boolean).join(', ');
@@ -3454,7 +3470,7 @@ function p2FunnelTable() {  // Funnel (f): the set's firms per funnel stage (cum
     var n = 1;
     if (r.review_decision) n = 2;
     if (r.review_decision === 'enrich' && (r.act_decision === 'call' || r.act_decision === 'mail')) n = 3;
-    if (p2Reached(r)) {  // later stages: Phase 2 contacts only
+    if (p2Contacted(r)) {  // later stages: Phase 2 contacts only
       n = 4;
       if (r.followup1_at) n = Math.max(n, 5);
       if (r.followup2_at) n = Math.max(n, 6);
@@ -3467,37 +3483,278 @@ function p2FunnelTable() {  // Funnel (f): the set's firms per funnel stage (cum
     '<tr><td class="st">Hold</td><td class="tot">' + hold + '</td></tr><tr><td class="st">Lost</td><td class="tot">' + lost + '</td></tr><tr><td class="st">Out (Prio 4)</td><td class="tot">' + out + '</td></tr></table></div>';
 }
 
-// --- 1 Longlist: the production Taxonomy panel, information first, codes as buttons, Long list / Enrich / Out
-function p2PanelLonglist(r) {
-  var v = p2View(r), f = p2Fit(r) || {};
-  var staff = v.staff ? v.staff + ' staff' : (v.staff_estimate ? 'About ' + v.staff_estimate + ' staff' : 'Staff unknown');
-  var letter = P2_SENT_BATCHES.indexOf(r.briefaktion || '') >= 0 ? r.briefaktion : '';
-  var ownerLl = p2Nice(r.gesellschafter_name || r.owner_name || '');
-  // Roman 11.12: no Phase I / MTI line; one meta line, fixed head height. Phase 1 as a flag: "Approached in
-  // Phase 1" only with proof (sent date, status, master), a batch tag alone is just the batch
-  var meta = '<div class="meta1">' + [staff, ownerLl ? 'owner ' + p2Esc(ownerLl) : ''].filter(Boolean).join(', ') + '</div>';
-  var sentFlag = p2ApprChip(r) || (p2Phase1(r) ? '<span class="fl"><span>Approached in Phase 1</span>' + p2Esc(r.outreach_sent_at ? p2Date(r.outreach_sent_at) : letter ? 'batch ' + letter.replace('BA', '') : 'master') + '</span>'
-    : letter ? '<span class="fl"><span>Phase 1 batch</span>' + p2Esc(letter === 'testbatch' ? 'test' : letter.replace('BA', '')) + ', no send record</span>' : '');
-  var nf = v.red_flags.length, flags = t2Flags(r);
-  var top = p2FitLines(v, flags.length ? ' <span class="flagtag">' + p2Esc(flags.join(', ')) + '</span>' : '') +
-    (v.fit_reason ? '<div class="reason">' + p2Esc(v.fit_reason) + '</div>' : '') +
-    p2FlagBlock(r, v);
-  var d = p2Word('longlist', r);
-  return p2Head(r, v, meta + p2FlagRow(v, false, sentFlag), 'fixed') +
-    p2Info(p2ApprSec(r) + p2Picks(r, true) +
-      p2NotesField(v) +
-      '<div class="fitblock">' + top + '</div>' +
-      (p2Ui.evidence ? p2Evidence(r) : '') + (p2Ui.funnel ? p2FunnelTable() : '')) +
-    p2Decide(d === 'Out' ? p2OutPicker(p2OutReason(r.out_reason)) : '', d === 'Out' ? '' : 'none',
-      p2DecRow([['Long list', 'l'], ['Enrich', 'e'], ['Out', 'o']], d, '', 'c3'),
-      [['Undo', 'u', 'undo'], ['Evidence', 'r', 'evidence', p2Ui.evidence], ['Funnel', 'f', 'funnel', p2Ui.funnel]]);
+// --- the one panel (Roman 16.12, mockup v4 with Codes folded): the same head on every stage (name and Undo, city,
+// one line with staff, ownership, contact and approach, a broken Out rule in red, then Priority and Responsible on
+// one line), the same blocks in the same order (History, Contact, Company, Financials, Codes, Research: facts first,
+// research last), the same bottom (the stage's work, then Back, Dig deeper and Out in the same three places).
+// Company and Financials are always open; a stage opens what it needs of the rest, a click on a block opens or folds
+// it on that stage. 13 px, the name 17 px, two weights, grey only for field labels; a qualifier is a tag, a source a hover.
+var P2_BLK_OPEN = { longlist: { research: 1 }, enriched: { research: 1 }, actionable: { hist: 1, contact: 1, research: 1 }, crm: { hist: 1, contact: 1 } };
+function p2BlkOpen(k) {
+  var key = p2Stage() + ':' + k, b = pf.blk || {};
+  return Object.prototype.hasOwnProperty.call(b, key) ? !!b[key] : !!(P2_BLK_OPEN[p2Stage()] || {})[k];
+}
+function p2Blk(k, title, summary, body, fixed) {
+  var open = fixed || p2BlkOpen(k);
+  return '<div class="blk' + (fixed ? ' fixed' : '') + '"><div class="bh"' + (fixed ? '' : ' data-blk="' + k + '" aria-expanded="' + open + '"') + '><span class="bt">' + title + '</span>' +
+    '<span class="bs">' + (fixed ? '' : summary) + '</span><span class="caret">' + (fixed ? '' : open ? '▾' : '▸') + '</span></div>' + (open ? '<div class="bb">' + body + '</div>' : '') + '</div>';
+}
+function p2Tag(t, tip, bad) { return '<span class="tag2' + (bad ? ' bad' : '') + (tip ? ' hov' : '') + '"' + (tip ? ' title="' + p2Esc(tip) + '"' : '') + '>' + p2Esc(t) + '</span>'; }
+function p2Hov(html, tip) { return tip ? '<span class="hov" title="' + p2Esc(tip) + '">' + html + '</span>' : html; }
+
+// what a phone number is (the tag) and where it comes from (the hover)
+function p2PhoneInfo(r, v) {
+  if (!v.phone) return null;
+  var d = p2Digits(v.phone), a = (r.contact_prov || {}).gf_phone;
+  if (r.gf_phone && d === p2Digits(r.gf_phone)) return p2ByPerson(a) ? { word: '', src: 'entered by ' + actorLabel(a) } : { word: 'unconfirmed', src: 'imported, may be the switchboard' };
+  if (r.owner_phone && d === p2Digits(r.owner_phone)) {
+    if (r.owner_phone_kind === 'direct') return r.contact_route ? { word: 'direct line', src: "beside the name on the firm's site" } : { word: 'unconfirmed', src: 'marked direct by the old check, may be wrong' };
+    if (r.owner_phone_kind === 'switchboard') return { word: 'switchboard', src: 'found by the contact search' };
+    return { word: 'unconfirmed', src: 'kind unknown' };
+  }
+  if (r.site_phone && d === p2Digits(r.site_phone)) return { word: 'switchboard', src: "from the firm's site" };
+  return { word: 'unconfirmed', src: 'source unknown' };
+}
+// what a mail address is: a function inbox, a broken one, or a personal one with where it comes from
+function p2MailInfo(r, v) {
+  var m = String(v.email || '');
+  if (!m) return null;
+  if (p2Broken(m)) return { word: 'broken address', src: 'do not use', bad: true };
+  if (p2FunctionMail(m)) return { word: 'function inbox', src: 'not a personal address' };
+  var a = (r.contact_prov || {}).gf_email, src;
+  if (r.owner_email && !r.gf_email && m.toLowerCase() === String(r.owner_email).toLowerCase())
+    src = r.contact_confidence === 'pattern confirmed by the mail server' ? 'confirmed by the mail server' : "found on the firm's site";
+  else if (p2ByPerson(a)) src = 'entered by ' + actorLabel(a);
+  else if (a === 'imprint') src = 'from the imprint';
+  else src = 'imported, unconfirmed';
+  var who = [v.managing_director, v.owner_is_person ? v.owner : '', r.contact_name].filter(Boolean).join(' ');
+  var local = m.split('@')[0].toLowerCase();
+  var named = p2NameTokens(who).map(p2Translit).some(function(t) { return t.length >= 3 && local.indexOf(t) >= 0; });
+  return { word: named ? 'personal' : 'personal or a colleague', src: src };
+}
+function p2ContactWord(r, v) {
+  var p = p2PhoneInfo(r, v), m = p2MailInfo(r, v);
+  if (p) return p.word === 'switchboard' ? 'Switchboard' : p.word === 'direct line' ? 'Direct line' : 'Phone';
+  if (m) return m.word === 'function inbox' ? 'Function inbox only' : m.bad ? 'No usable contact' : 'Mail';
+  return 'No contact';
+}
+// the approach check's verdict in a few words, every proof line on hover (Roman 15.12: the master's verdict on every panel)
+function p2ApprWord(r) {
+  var a = r.appr || '';
+  if (!a && p2Phase1(r)) return { t: 'Approached in Phase 1', tip: r.outreach_sent_at ? 'Sent ' + p2Date(r.outreach_sent_at) : 'Phase 1 status or master', bad: false };
+  if (!a) return { t: 'No approach record', tip: 'No record in the approach master', bad: false };
+  var rows = p2ApprRows(r);
+  var tip = rows.map(function(e) { return (e.dt ? e.dt + ': ' : '') + e.what + (e.src && e.src.length ? ' (' + e.src.join(', ') + ')' : ''); }).join('\n');
+  var blocks = (a === 'related' || (a === 'approached' && r.appr_phase !== '2')) && !r.appr_recontact;
+  var own = rows.filter(function(e) { return e.iso && !e.lead && !e.linked; }).length;
+  var t = a === 'check' ? 'Approach: to check' : a === 'related' ? 'Linked firm approached'
+    : own >= 3 ? 'Approached ' + own + ' times' : own === 2 ? 'Approached twice' : r.appr_phase === '2' ? 'Approached in Phase 2' : 'Approached in Phase 1';
+  if (r.appr_recontact && a !== 'check') t += ', recontact allowed';
+  return { t: t, tip: tip, bad: blocks };
 }
 
-// --- 2 Enriched: register facts, Notes, fit; the suggestion; Call / Mail / Out (Dig deeper only when the data is not enough)
+// the head: name and Undo, city, the one line, Priority and Responsible
+function p2PanelHead(r, v, id) {
+  var reg = id !== 'longlist', x = p2Flags(v, reg), n = +(v.staff || v.staff_estimate) || 0;
+  function it(t, bad, tip) { return '<span class="' + (bad ? 'red' : '') + (tip ? ' hov' : '') + '"' + (tip ? ' title="' + p2Esc(tip) + '"' : '') + '>' + p2Esc(t) + '</span>'; }
+  var staff = v.staff ? v.staff + ' staff' : v.staff_estimate ? 'About ' + v.staff_estimate + ' staff' : 'Staff unknown';
+  var own = reg ? ({ Family: 'Family', Mixed: 'No person majority', Holding: 'Holding, owner unknown', Group: 'Part of ' + (v.group || 'a group'), PE: 'PE-owned' }[v.ownership] || 'Ownership unknown')
+    : ({ Unknown: 'Ownership unknown', Unclear: 'Ownership unclear' }[x.own[0]] || x.own[0]);
+  var ownBad = reg ? (v.ownership === 'Group' || v.ownership === 'PE') : x.own[1] === 'bad';
+  var ap = p2ApprWord(r), small = n && n < 5, large = n > 150;
+  var line = [it(staff, small || large, small ? 'Under 5 staff: an Out rule' : large ? 'Over 150 staff: an Out rule' : ''),
+    it(own, ownBad, ownBad ? 'Group or PE owned: an Out rule' : ''), it(p2ContactWord(r, v)), it(ap.t, ap.bad, ap.tip)].join(' · ');
+  var city = v.city || v.region || '';
+  var o = r.target_owner || '', out = r.prio_v2 === '4 Out' || r.review_decision === 'out';
+  var prio = out ? '<span class="seg"><span class="on">4 Out</span></span>' : '<span class="seg">' + P2_PRIOS.map(function(p) {
+    return '<button type="button" class="' + (r.prio_v2 === p ? 'on' : '') + '" data-prio-set="' + p + '">' + p2Esc(p.replace(/^\d /, '')) + '</button>'; }).join('') + '</span>';
+  var resp = '<span class="seg">' + [['roman', 'RD'], ['chris', 'CS']].map(function(w) { return '<button type="button" class="' + (o === w[0] ? 'on' : '') + '" data-who-set="' + w[0] + '">' + w[1] + '</button>'; }).join('') + '</span>';
+  return '<div class="pv-head"><div class="nh"><div class="p-name">' + p2Ed(r, 'full_name', p2Esc(v.name), r.full_name) + '</div>' +
+    '<span class="hbtns">' + (pf.site === false ? '<button type="button" class="undo" data-t="site">Show site' + p2K('w') + '</button>' : '') +  // the website bar is hidden with the site: the way back sits here
+    '<button type="button" class="undo" data-t="undo">Undo' + p2K('u') + '</button></span></div>' + (city ? '<div class="city">' + p2Esc(city) + '</div>' : '') +
+    '<div class="hl">' + line + '</div><div class="work"><span class="lbl">Priority</span>' + prio + resp + '</div></div>';
+}
+
+// History: every logged call and mail, newest first (a logged result lands on top), the 2025 letter chain, the
+// register's events; then the next try (Actionable) or the status and next step (CRM)
+function p2HistBlk(r, v, id) {
+  var logs = p2Log(r).slice().sort(function(a, b) { return String(b.at || '').localeCompare(String(a.at || '')) || (b.id || 0) - (a.id || 0); });
+  var today = p2Today(), rows = [];
+  function isMail(l) { return l.channel === 'Mail' || (!l.channel && /^(Mail sent|Replied|Bounced)$/.test(l.result)); }
+  logs.forEach(function(l) {
+    var ch = l.channel || (isMail(l) ? 'Mail' : ''), fresh = String(l.at || '').slice(0, 10) === today;
+    rows.push('<span class="' + (fresh ? 'new' : '') + '">' + p2Date(l.at) + '</span><span class="' + (fresh ? 'new' : '') + '">' + p2Esc([ch, actorLabel(l.by)].filter(Boolean).join(', ')) + (ch || l.by ? ': ' : '') +
+      '<b>' + p2Esc(l.result) + '</b>' + (l.note ? '<br>' + p2Esc(l.note) : '') + '</span>');
+  });
+  var letter = P2_SENT_BATCHES.indexOf(r.briefaktion || '') >= 0 ? r.briefaktion : '', st = p2Status(r);
+  if (r.followup2_at) rows.push('<span>' + p2Date(r.followup2_at) + '</span><span>Follow-up 2 sent</span>');
+  if (r.followup1_at) rows.push('<span>' + p2Date(r.followup1_at) + '</span><span>Follow-up 1 sent</span>');
+  if (r.outreach_sent_at) rows.push('<span>' + p2Date(r.outreach_sent_at) + '</span><span>' + (/^BA(9|10)$/.test(letter) ? 'Mail' : letter === 'testbatch' ? 'Test letter' : 'Letter') + ' sent' +
+    (letter && letter !== 'testbatch' ? ', batch ' + p2Esc(letter.replace('BA', '')) : '') + (r.outreach_comment && !logs.length ? '<br>' + p2Esc(r.outreach_comment) : '') + '</span>');
+  else if (letter) rows.push('<span>' + (letter === 'testbatch' ? '' : '2025') + '</span><span>Phase 1 ' + (letter === 'testbatch' ? 'test batch' : 'batch ' + p2Esc(letter.replace('BA', ''))) + ', no send record</span>');
+  p2List((DATA.register_events || {})[r.domain]).forEach(function(e) {
+    function pick(ks) { for (var i = 0; i < ks.length; i++) if (e[ks[i]] != null && e[ks[i]] !== '') return String(e[ks[i]]); return ''; }
+    var d = pick(['date', 'event_date', 'published_at', 'at']);
+    rows.push('<span>' + p2Esc(p2Date(d) || d) + '</span><span>Register: ' + p2Esc(pick(['text', 'description', 'summary', 'event', 'kind', 'type'])) + '</span>');
+  });
+  var next = p2Ed(r, 'next_step', r.next_step ? p2Esc(r.next_step) : 'Not set', r.next_step) + ', ' + p2Ed(r, 'next_step_at', r.next_step_at ? p2Date(r.next_step_at) : 'no date', p2Date(r.next_step_at), 'date');
+  var dl = id === 'crm' ? '<dt>Status</dt><dd>' + p2Esc(P2_ST[st] || 'Not set') + '</dd><dt>Next step</dt><dd>' + next + '</dd>'
+    : id === 'actionable' ? '<dt>Next try</dt><dd>' + next + '</dd>' : st ? '<dt>Status</dt><dd>' + p2Esc(P2_ST[st] || st) + '</dd>' : '';
+  var nC = logs.filter(function(l) { return !isMail(l); }).length, nM = logs.length - nC;
+  var sum = logs.length ? [nC ? nC + (nC === 1 ? ' call' : ' calls') : '', nM ? nM + (nM === 1 ? ' mail' : ' mails') : ''].filter(Boolean).join(', ') + ', last: ' + logs[0].result
+    : r.outreach_sent_at ? 'Letter sent ' + p2Date(r.outreach_sent_at) : letter ? 'Phase 1 batch, no send record' : 'No contact logged';
+  var body = (rows.length ? '<div class="log2">' + rows.join('') + '</div>' : '<div>No contact logged.</div>') + (dl ? '<dl class="kv">' + dl + '</dl>' : '');
+  return p2Blk('hist', 'History', p2Esc(sum), body);
+}
+
+// Contact: who, the number, the address (a tag says what each is, the hover where it comes from), the contact search
+function p2ContactBlk(r, v, id) {
+  var person = v.managing_director || (v.owner_is_person ? v.owner : '') || r.contact_name || '';  // the contact job's person when ALLEX has none (Roman 15.12)
+  var role = v.managing_director ? 'managing director' : v.owner_is_person && v.owner ? 'owner' : person ? (r.contact_role || '') : '';
+  var sal = !v.managing_director && v.owner_is_person && v.sal ? v.sal + ' ' : '';
+  var p = p2PhoneInfo(r, v), m = p2MailInfo(r, v);
+  var phone = v.phone ? p2Hov(p2Esc(p2FmtPhone(v.phone)), p && !p.word ? p.src : '') : 'Not known';
+  var body = '<dl class="kv"><dt>Person</dt><dd>' + (person ? p2Esc(sal + person) + (role ? p2Tag(role) : '') : 'Not known') + '</dd>' +
+    '<dt>Phone</dt><dd>' + p2Ed(r, 'gf_phone', phone, r.gf_phone || v.phone) + (p && p.word ? p2Tag(p.word, p.src) : '') + '</dd>' +
+    '<dt>Mail</dt><dd>' + p2Ed(r, 'gf_email', v.email ? '<span class="nw">' + p2Esc(v.email) + '</span>' : 'Not known', r.gf_email) + (m ? p2Tag(m.word, m.src, m.bad) : '') +
+      (id === 'actionable' && r.act_decision === 'mail' && v.email ? ' <button type="button" class="lnk" data-t="draft">Draft' + p2K('t') + '</button>' : '') + '</dd>' +
+    (p2Target(v) && !(r.owner_email || r.owner_phone) ? '<dt>Direct line</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r) + '</dl>';
+  var sum = [p ? (p.word === 'switchboard' ? 'Switchboard' : p.word === 'direct line' ? 'Direct line' : 'Phone') : '', v.email || ''].filter(Boolean).join(', ') || 'No contact known';
+  return p2Blk('contact', 'Contact', p2Esc(sum), body);
+}
+
+// Company: owner (the full owner list on hover), ownership, owner age, staff; Enriched adds the managing director,
+// the register entry, the Impressum and the address, the facts that decide whether this is the firm
+function p2MdTag(v) {
+  if (!v.managing_director || !v.owner) return '';
+  if (v.owner_is_person && p2SamePerson(v.owner, v.managing_director)) return p2Tag('is the owner');
+  var om = p2NameTokens(v.owner);
+  return p2NameTokens(v.managing_director).some(function(t) { return om.indexOf(t) >= 0; }) ? p2Tag(v.owner_is_person ? 'same family as the owner' : 'name in the owner firm') : '';
+}
+function p2CompanyBlk(r, v, id) {
+  var reg = id !== 'longlist', g = p2RegInfo(r);
+  var own = reg ? ({ Family: 'Family', Mixed: 'People and companies, no person majority', Holding: 'Holding, owner unknown', Group: 'Part of ' + (v.group || 'a group'), PE: 'PE-owned' }[v.ownership] || 'Unknown')
+    : ({ independent: 'Independent, per the website', subsidiary: 'Part of a group, per the website', group: 'Part of a group, per the website', listed: 'Listed group, per the website', pe: 'PE-owned, per the website' }[v.res_ownership] || 'Unknown');
+  var ownBad = reg ? (v.ownership === 'Group' || v.ownership === 'PE') : /^(subsidiary|group|listed|pe)$/.test(v.res_ownership || '');
+  var noOwner = g.id && /^ag$/i.test(r.rechtsform || '') ? 'Not in the register (AG)' : g.id ? 'Not listed' : 'Unknown';
+  var ownerHtml = v.owner ? p2OwnerEd(r, v) : p2Ed(r, 'gesellschafter_name', noOwner, '');
+  var tree = p2OwnerTree(r, v);
+  var ownerDd = tree ? '<dd class="finhov"><span class="hov">' + ownerHtml + '</span><div class="fin-pop">' + tree + '</div></dd>' : '<dd>' + ownerHtml + '</dd>';
+  var age = v.owner_age || (+r.gesellschafter_age ? p2OwnerAge(r) : null);
+  var se = !v.staff && p2Est(r, 'staff'), src = p2StaffSource(r, v);
+  var staffTxt = v.staff ? String(v.staff) : se ? 'About ' + (+se.value) : v.staff_estimate ? 'About ' + v.staff_estimate : 'Unknown';
+  var staffTip = v.staff ? (src === 'website' ? 'from the website' : src ? 'filed for ' + src : '') : se ? 'register estimate ' + p2Year(se.fy) : v.staff_estimate ? 'estimate of the website research' : '';
+  var agree = g.name && r.impressum_name ? p2SameFirm(g.name, r.impressum_name) : null;
+  var body = '<dl class="kv"><dt>Owner</dt>' + ownerDd + '<dt>Ownership</dt><dd' + (ownBad ? ' class="red"' : '') + '>' + p2Esc(own) + '</dd>' +
+    (reg && (v.owner_is_person || age) ? '<dt>Owner age</dt><dd>' + p2AgeText(r, v) + '</dd>' : '') +
+    (id === 'enriched' ? '<dt>Managing dir.</dt><dd>' + p2Ed(r, 'gf_name', v.managing_director ? p2Esc(v.managing_director) : 'Unknown', r.gf_name) + p2MdTag(v) + '</dd>' : '') +
+    '<dt>Staff</dt><dd>' + p2Ed(r, 'ma_count', p2Hov(p2Esc(staffTxt), staffTip), r.ma_count || v.staff, 'num') + '</dd>' +
+    (id === 'enriched' ? p2RegisterRow(r, v) + (g.name && agree === false ? '<dt>Register name</dt><dd class="red">' + p2Esc(g.name) + '</dd>' : '') +
+      '<dt>Impressum</dt><dd><button type="button" class="lnk" id="pf-imprint">' + (r.impressum_name ? p2Esc(r.impressum_name) : 'Open') + p2K('p') + '</button></dd>' + p2AddressRow(r, v) : '') + '</dl>';
+  return p2Blk('company', 'Company', '', body, true);
+}
+
+// Financials: revenue and EBITDA, the source and the range on hover (Roman 15.12); Enriched adds the band set by hand
+function p2FinBlk(r, v, id) {
+  var g = p2RegInfo(r), re = p2Est(r, 'revenue'), filed = !!g.id && !g.pending, x = p2Ebitda(r, v), band = r.ebitda_band || '';
+  var revTxt = v.revenue_m_eur ? v.revenue_m_eur.toFixed(1) + ' M€' : re ? 'About ' + p2Eur(re.value) : filed ? 'Not filed' : 'Unknown';
+  var ebTxt = x && x.src === 'filed' ? p2Eur(x.m * 1e6) : x && x.src === 'register' ? 'About ' + p2Eur(x.m * 1e6) : band ? band
+    : x ? 'About ' + p2Eur(x.m * 1e6) + ', assumed' : filed ? 'Not filed' : 'Unknown';
+  function dd(what, html) { var pop = p2FinPop(r, v, what); return '<dd' + (pop ? ' class="finhov"' : '') + '>' + (pop ? '<span class="hov">' + html + '</span>' + pop : html) + '</dd>'; }
+  var cur = band || p2BandOf(r, v);
+  var body = '<dl class="kv"><dt>Revenue</dt>' + dd('revenue', p2Ed(r, 'revenue_tsd_eur', revTxt, v.revenue_m_eur, 'money')) + '<dt>EBITDA</dt>' + dd('ebitda', p2Esc(ebTxt)) +
+    (id === 'enriched' ? '<dt>EBITDA band</dt><dd><select class="bandsel" id="pf-bandsel">' + P2_BANDS.map(function(b) { return '<option' + (cur === b ? ' selected' : '') + '>' + p2Esc(b) + '</option>'; }).join('') + '</select></dd>' : '') + '</dl>';
+  return p2Blk('fin', 'Financials', '', body, true);
+}
+
+// Codes (folded on every stage, Roman 16.12 "fold codes"): category, segment, role, role 2, customer
+function p2CodesBlk(r) {
+  var tf = t2ThesisFit(r), cust = t2Customers(r);
+  var sum = [tf ? 'Thesis ' + tf + ' of 4' : 'Thesis fit unknown', r.klass_segment || 'segment not set', [r.klass_role, r.klass_role2].filter(Boolean).join('+') || 'role not set', cust.join(', ')].filter(Boolean).join(' · ');
+  return p2Blk('codes', 'Codes', p2Esc(sum), p2Picks(r));
+}
+
+// Research last: the verdict, the red flags (editable), the notes on the firm, the evidence (and the funnel table)
+function p2ResearchBlk(r, v, id) {
+  var sum = [v.thesis_fit ? 'Thesis ' + v.thesis_fit + ' of 4' : 'Thesis fit unknown', v.research_fit != null ? 'Research ' + v.research_fit + ' of 4' : 'no research yet'].join(' · ');
+  var n = v.red_flags.length, editing = !!(p2Ui.flagEdit && p2Ui.flagEdit[r.domain]);
+  var body = '<textarea class="pv-text pv-notes" id="pf-notes" placeholder="Notes on this firm">' + p2Esc(v.notes) + '</textarea>' +  // one Notes field above the fit (Roman 11.12)
+    (v.fit_reason ? '<div class="verdict">' + p2Esc(v.fit_reason) + '</div>' : v.research_fit == null ? '<div class="verdict">No website research yet.</div>' : '') +
+    (editing ? '<textarea class="pv-text" id="pf-redflags">' + p2Esc(v.red_flags.join('\n')) + '</textarea>'
+      : n ? '<ul class="flags2">' + v.red_flags.map(function(f) { return '<li>' + p2Esc(f) + '</li>'; }).join('') + '</ul>' : '') +
+    '<div class="lnks"><button type="button" class="lnk" id="pf-flagedit">' + (editing ? 'Done' : n ? 'Edit red flags' : 'Add red flags') + '</button>' +
+      '<button type="button" class="lnk" data-t="evidence">' + (p2Ui.evidence ? 'Hide evidence' : 'Evidence') + p2K('v') + '</button>' +
+      (id === 'longlist' ? '<button type="button" class="lnk" data-t="funnel">' + (p2Ui.funnel ? 'Hide funnel' : 'Funnel') + p2K('f') + '</button>' : '') + '</div>' +
+    (p2Ui.evidence ? p2Evidence(r) : '') + (id === 'longlist' && p2Ui.funnel ? p2FunnelTable() : '');
+  return p2Blk('research', 'Research', p2Esc(sum), body);
+}
+
+// the blocks in their one order
+function p2PanelBody(r, v, id) {
+  return p2Info(p2HistBlk(r, v, id) + p2ContactBlk(r, v, id) + p2CompanyBlk(r, v, id) + p2FinBlk(r, v, id) + p2CodesBlk(r) + p2ResearchBlk(r, v, id));
+}
+// moving the firm: Back, Dig deeper, Out, always in the same three places and the same colour
+// Dig deeper on Enriched only when the register data is not enough (Roman 11.12), greyed in its place otherwise
+function p2Moves(r, id, sug, thin) {  // sug: the suggested move (Enriched: Out or Dig deeper), outlined in teal
+  var back = id !== 'longlist', deeper = id === 'actionable' || (id === 'enriched' && !!thin), out = r.review_decision === 'out';
+  return '<div class="moves"><button type="button" class="mv"' + (back ? ' data-t="back"' : ' disabled') + '>Back' + (back ? p2K('⌫') : '') + '</button>' +
+    '<button type="button" class="mv' + (r.act_decision === 'deeper' ? ' on' : sug === 'Dig deeper' ? ' sug' : '') + '"' + (deeper ? ' data-t="deeper"' : ' disabled') + '>Dig deeper' + (deeper ? p2K('d') : '') + '</button>' +
+    '<button type="button" class="mv' + (out ? ' on out' : sug === 'Out' ? ' sug' : '') + '" data-t="out">Out' + p2K('o') + '</button></div>';
+}
+function p2LastCh(r) { var l = p2Log(r).filter(function(x) { return x.channel === 'Call' || x.channel === 'Mail'; }); return l.length ? l[l.length - 1].channel : ''; }
+// the log form of Actionable and CRM (Roman 16.12): channel, the result from a list, a note, the next date, Log
+function p2LogForm(r, id) {
+  var crm = id === 'crm', ch = crm ? (p2Ui.crmCh[r.domain] || p2LastCh(r) || 'Call') : (r.act_decision === 'mail' ? 'Mail' : 'Call');
+  var list = crm ? P2_CRM_RESULTS : P2_RESULTS[ch];
+  var cur = p2Ui.res[r.domain] || '', nextStep = crm ? (P2_NEXT[p2Status(r)] || 'Follow-up') : '';  // never preselected: a result is always picked
+  if (cur && !list.some(function(x) { return x[0] === cur; })) cur = '';
+  var need = P2_RESULT_NEEDS[cur] || '';
+  var sw = '<span class="sw">' + ['Call', 'Mail'].map(function(c) {
+    return '<button type="button" class="' + (ch === c ? 'on' : '') + '" ' + (crm ? 'data-crmch="' + c + '"' : 'data-ch="' + c.toLowerCase() + '"') + '>' + c + (crm ? '' : p2K(c === 'Call' ? 'c' : 'm')) + '</button>'; }).join('') + '</span>';
+  var sel = '<select class="res" id="pf-res"><option value="">' + (nextStep ? 'Result, next step: ' + p2Esc(nextStep) : 'Result') + '</option>' + list.map(function(x) {
+    return '<option value="' + p2Esc(x[0]) + '"' + (cur === x[0] ? ' selected' : '') + '>' + p2Esc(x[0]) + '</option>'; }).join('') + '</select>';
+  return '<div class="lrow">' + sw + sel + '</div>' +
+    '<textarea class="lnote" id="pf-callnote" placeholder="' + (need === 'note' ? 'The reason (needed for Lost)' : crm ? 'Note' : ch === 'Call' ? 'Note on this call' : 'Note on this mail') + '">' + p2Esc(p2Ui.drafts[r.domain] || '') + '</textarea>' +
+    '<div class="lrow2"><input class="ldate' + (need === 'date' ? ' need' : '') + '" id="pf-nextat" placeholder="' + (crm ? 'Next step' : 'Next try') + (need === 'date' ? ' (needed)' : '') + ', dd.mm.yyyy" value="' + (need === 'date' ? '' : p2Esc(p2Date(r.next_step_at))) + '">' +
+    '<button type="button" class="logbtn" id="pf-log">Log ' + (ch === 'Mail' ? 'mail' : 'call') + p2K('↵') + '</button></div>';
+}
+
+// --- 1 Long list: the suggestion as a line (both buttons white, the rule matches Roman's decisions 57%), Long list / Enrich
+function p2PanelLonglist(r) {
+  var v = p2View(r), id = 'longlist', d = p2Word(id, r), s = p2SuggestLl(r, v);
+  var slot = d === 'Out' ? p2OutPicker(p2OutReason(r.out_reason)) : '<div class="sugg">Suggested: <b>' + p2Esc(s.act) + '</b>, ' + p2Esc(s.why) + '</div>';
+  return p2PanelHead(r, v, id) + p2PanelBody(r, v, id) +
+    '<div class="pv-dec">' + slot + p2DecRow([['Long list', 'l'], ['Enrich', 'e']], d === 'Out' ? '' : d, '', 'c2') + p2Moves(r, id) + '</div>';
+}
+// --- 2 Enriched: the suggestion (the suggested button solid), Call / Mail
+function p2PanelEnriched(r) {
+  var v = p2View(r), id = 'enriched', s = v.suggestion, d = p2Word(id, r), noMatch = p2RegNoMatch(r);
+  if (noMatch && s.act === 'Dig deeper') s = { act: 'Dig deeper', why: 'no register match, owner unknown', q: s.q };
+  if (P2_MARKS[d]) d = '';  // the list word, not a decision
+  var thin = s.act === 'Dig deeper' || d === 'Dig deeper' || noMatch;
+  var slot = d === 'Out' ? p2OutPicker(p2OutReason(r.out_reason) || '')
+    : d === 'Dig deeper' ? '<input class="find-out" id="pf-findout" placeholder="' + p2Esc(s.q || 'What to find out before Call or Mail?') + '" value="' + p2Esc(p2FindOut(r)) + '">'
+    : '<div class="sugg">Suggested: <b>' + p2Esc(s.act) + '</b>, ' + p2Esc(s.why) + '</div>';
+  return p2PanelHead(r, v, id) + p2PanelBody(r, v, id) +
+    '<div class="pv-dec">' + slot + p2DecRow([['Call', 'c'], ['Mail', 'm']], d === 'Call' || d === 'Mail' ? d : '', d ? '' : s.act, 'c2') + p2Moves(r, id, d ? '' : s.act, thin) + '</div>';
+}
+// --- 3 Actionable: the call queue until someone is reached (Roman 16.12); the log form, the next try
+function p2PanelActionable(r) {
+  var v = p2View(r), id = 'actionable', out = r.review_decision === 'out';
+  return p2PanelHead(r, v, id) + p2PanelBody(r, v, id) +
+    '<div class="pv-dec">' + (out ? p2OutPicker(p2OutReason(r.out_reason) || '') : p2LogForm(r, id)) + p2Moves(r, id) + '</div>';
+}
+// --- 4 CRM: the firms where a person was reached; each result is the next step of the funnel and sets the status
+function p2PanelCrm(r) {
+  var v = p2View(r), id = 'crm', out = r.review_decision === 'out';
+  return p2PanelHead(r, v, id) + p2PanelBody(r, v, id) +
+    '<div class="pv-dec">' + (out ? p2OutPicker(p2OutReason(r.out_reason) || '') : p2LogForm(r, id)) + p2Moves(r, id) + '</div>';
+}
+
 // an editable fact: the value as shown, data-ed = column, data-raw = what the input starts with
 function p2Ed(r, field, shown, raw, kind) {
   var hand = p2Typed(r, field);
-  return '<span class="ed' + (hand ? ' byhand' : '') + '" data-ed="' + field + '" data-kind="' + (kind || 'text') + '" data-raw="' + p2Esc(raw == null ? '' : raw) + '" title="Click to edit">' + shown + '</span>';
+  return '<span class="ed' + (hand ? ' byhand' : '') + '" data-ed="' + field + '" data-kind="' + (kind || 'text') + '" data-raw="' + p2Esc(raw == null ? '' : raw) + '" title="' + (hand ? 'Typed by hand. ' : '') + 'Click to edit">' + shown + '</span>';
 }
 // owner and share, staff: typed by hand on Actionable and CRM as on Enriched (Roman 15.12); ownership follows the typed owner
 function p2OwnerEd(r, v) {
@@ -3505,7 +3762,6 @@ function p2OwnerEd(r, v) {
   return p2Ed(r, 'gesellschafter_name', v.owner ? p2Esc(v.owner) : '<span class="none">Not listed</span>', r.gesellschafter_name) +
     (v.owner ? ', ' + (p2OwnerTotal(r) ? shareTxt : p2Ed(r, 'gesellschafter_share_pct', shareTxt, r.gesellschafter_share_pct, 'num')) : '');
 }
-function p2StaffEd(r, v) { return p2Ed(r, 'ma_count', v.staff ? p2Esc(v.staff) : '<span class="none">Unknown</span>', r.ma_count || v.staff, 'num'); }
 function p2EdStart(r, span) {
   var f = span.dataset.ed, kind = span.dataset.kind, inp = document.createElement('input');
   inp.className = 'edin' + (kind === 'text' ? '' : ' short'); inp.value = span.dataset.raw;
@@ -3516,6 +3772,7 @@ function p2EdStart(r, span) {
     if (!save) { renderP2Record(); return; }
     var v = inp.value.trim(), u = {};
     if (kind === 'money') { var n = parseFloat(v.replace(',', '.')); u[f] = v === '' ? '' : (isFinite(n) ? String(Math.round(n * 1000)) : v); }  // M€ -> tsd €
+    else if (kind === 'date') { var iso = p2IsoDate(v); if (v && !iso) { showToast('Date format: 15.01.2027', 'err', 2000); inp.blur(); renderP2Record(); return; } u[f] = iso || ''; }
     else u[f] = v;
     inp.blur(); renderP2Record();
     p2SetFields(r, u);
@@ -3565,208 +3822,29 @@ function p2MarkInSite() {  // mark the firm's name on the page that just arrived
   var sel = d.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
   best.n.parentElement.scrollIntoView({ block: 'center' });
 }
-// Roman 15.12: Approach, Segment and role and Who to reach fold to one line; the choice holds for every firm
-var P2_FOLD_DEFAULT = { appr: false, taxo: true, who: false };
-function p2Folded(k) { var f = pf.fold || {}; return Object.prototype.hasOwnProperty.call(f, k) ? !!f[k] : !!P2_FOLD_DEFAULT[k]; }
-function p2FoldSec(k, title, summary, body, openWord) {
-  var f = p2Folded(k);
-  // never the class "fold": that is the small Fold button's style and turned the whole block into a link (Roman 15.12)
-  return '<div class="sec foldable' + (k === 'taxo' ? ' taxo' : '') + '"><div class="label">' + title + '<button type="button" class="addlink fold-link" data-fold="' + k + '">' + (f ? (openWord || 'Show') : 'Fold') + '</button></div>' +
-    (f ? '<div class="fold-sum">' + summary + '</div>' : body) + '</div>';
-}
-function p2Sec(title, note, bad, body) { return '<div class="sec"><div class="label">' + title + (note ? '<span class="secnote' + (bad ? ' bad' : '') + '">' + note + '</span>' : '') + '</div>' + body + '</div>'; }
-function p2PanelEnriched(r) {
-  var v = p2View(r);
-  function val(x, none) { return x ? p2Esc(x) : '<span class="none">' + none + '</span>'; }
-  var shareTxt = v.owner_share != null ? p2Pct(v.owner_share) : '<span class="none">share</span>';
-  var owner = p2Ed(r, 'gesellschafter_name', v.owner ? p2Esc(v.owner) : '<span class="none">Not listed</span>', r.gesellschafter_name) +
-    (v.owner ? ', ' + (p2OwnerTotal(r) ? shareTxt : p2Ed(r, 'gesellschafter_share_pct', shareTxt, r.gesellschafter_share_pct, 'num')) +
-      (v.owner_share != null && v.owner_share < 99.5 && !p2OwnerTree(r, v) ? '<span class="none">, ' + p2Pct(Math.round((100 - v.owner_share) * 10) / 10) + ' not listed</span>' : '') : '');
-  var ageNow = v.owner_age || (+r.gesellschafter_age ? p2OwnerAge(r) : null), age = p2AgeText(r, v);
-  var own = { Family: '<b>Family</b>', Mixed: 'People and companies, no person majority', Holding: 'Holding, owner unknown', Group: '<span class="red">Part of ' + p2Esc(v.group || 'a group') + '</span>', PE: '<span class="red">PE-owned</span>' }[v.ownership] || '<span class="none">Unknown</span>';
-  var g = p2RegInfo(r), noMatch = p2RegNoMatch(r);
-  function miss(list) { var m = list.filter(function(x) { return x[1]; }).map(function(x) { return x[0]; }); return m.length ? 'Missing: ' + m.join(', ') : ''; }
 
-  // 1 Company: is this the firm (Impressum, register), where does it sit
-  var agree = g.name && r.impressum_name ? p2SameFirm(g.name, r.impressum_name) : null;
-  var coNote = agree === true ? 'Impressum and register agree' : agree === false ? 'Impressum and register differ' : g.foreign ? 'Not a German firm' : !g.id && g.due ? 'Register search open' : noMatch ? 'No register match' : '';
-  var company = '<dl class="facts"><dt>Impressum</dt><dd><button type="button" class="linkbtn plain" id="pf-imprint">' + (r.impressum_name ? p2Esc(r.impressum_name) : 'Open') + p2K('i') + '</button></dd>' +
-    (g.name && agree !== true ? '<dt>Register name</dt><dd' + (agree === false ? ' class="red"' : '') + '>' + p2Esc(g.name) + '</dd>' : '') +
-    p2RegisterRow(r, v) + p2AddressRow(r, v) + '</dl>';
-
-  // 2 Owner: type, owner, everyone else with share and age, who runs it
-  var dirs = (g.directors || []).filter(function(d) { return d && d.name && !p2SamePerson(d.name, r.gf_name); });
-  var dir = (g.directors || []).filter(function(d) { return d && d.name && p2SamePerson(d.name, r.gf_name); })[0];
-  var noOwner = g.id && /^ag$/i.test(r.rechtsform || '') ? 'Not in the register (AG)' : g.id ? 'Not listed' : 'Unknown';
-  if (!v.owner) owner = p2Ed(r, 'gesellschafter_name', '<span class="none">' + noOwner + '</span>', '');
-  var ownerSec = '<dl class="facts"><dt>Type</dt><dd>' + own + '</dd>' +
-    '<dt>Owner</dt><dd>' + p2OwnerBlock(r, v, owner) + '</dd>' +
-    '<dt>Owner age</dt><dd>' + age + '</dd>' +
-    '<dt>Managing director</dt><dd>' + p2Ed(r, 'gf_name', val(v.managing_director, 'Unknown'), r.gf_name) + (dir && dir.age ? ', ' + (+dir.age) : '') + p2MdFlag(v) +
-      (dirs.length ? '<div class="est">' + dirs.slice(0, 4).map(function(d) { return p2Esc(d.name) + (d.age ? ', ' + (+d.age) : ''); }).join('; ') + '</div>' : '') + '</dd></dl>';
-
-  // 3 Size: staff, revenue, EBITDA, each with what it rests on, and the filed years
-  var src = p2StaffSource(r, v), se = !v.staff && p2Est(r, 'staff'), re = !v.revenue_m_eur && p2Est(r, 'revenue'), eb = p2Ebitda(r, v);
-  var band = p2BandOf(r, v);
-  var size = '<dl class="facts">' +
-    '<dt>Staff</dt><dd>' + p2Ed(r, 'ma_count', v.staff || (se ? 'About ' + (+se.value) : '<span class="none">Unknown</span>'), r.ma_count || v.staff, 'num') + (src ? ' <span class="none">(' + src + ')</span>' : se ? ' <span class="none">(register estimate ' + p2Year(se.fy) + ')</span>' : '') + '</dd>' +
-    '<dt>Revenue</dt>' + p2FinDd(r, v, 'revenue', p2Ed(r, 'revenue_tsd_eur', p2RevenueText(r, v) || '<span class="none">' + (g.id && !g.pending ? 'Not filed' : 'Unknown') + '</span>', v.revenue_m_eur, 'money') +
-      (v.revenue_m_eur ? ' <span class="none">(' + p2Ed(r, 'revenue_year', v.revenue_fy ? p2Esc(p2Year(v.revenue_fy)) : 'year', p2Year(v.revenue_fy), 'num') + ')</span>' : re ? p2EstLine(re) : '')) +
-    '<dt>EBITDA</dt>' + p2FinDd(r, v, 'ebitda', p2EbitdaText(r, v)) +
-    '<dt>EBITDA band</dt><dd><select class="bandsel" id="pf-bandsel">' + P2_BANDS.map(function(b) { return '<option' + (band === b ? ' selected' : '') + '>' + p2Esc(b) + '</option>'; }).join('') + '</select></dd>' +
-    p2PrioRow(r) + p2RespRow(r) + '</dl>' + p2Years(r);
-
-  // 4 Contact
-  var contact = '<dl class="facts">' +
-    '<dt>Phone</dt><dd>' + p2Ed(r, 'gf_phone', val(v.phone ? p2FmtPhone(v.phone) : '', 'Unknown'), r.gf_phone || v.phone) + p2PhoneKind(r, v) + '</dd>' +
-    '<dt>Mail</dt><dd>' + p2Ed(r, 'gf_email', val(v.email, 'Unknown'), r.gf_email) + p2MailTag(r, v) + '</dd>' +
-    (p2Target(v) && !(r.owner_email || r.owner_phone) ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r) + '</dl>';
-
-  var facts = p2Sec('Company', coNote || miss([['address', !v.street && !v.plz_ort]]), agree === false || noMatch, company) +
-    p2Sec('Owner', miss([['owner', !v.owner], ['age', v.owner_is_person && !ageNow], ['managing director', !v.managing_director]]), !v.owner, ownerSec) +
-    p2Sec('Size', miss([['staff', !v.staff && !se], ['revenue', !v.revenue_m_eur && !re], ['EBITDA', !eb]]), !v.staff && !se, size) +
-    p2Sec('Contact', miss([['phone', !v.phone], ['mail', !v.email]]), false, contact);
-  var res = (v.research_fit == null ? '' :
-    (v.fit_reason ? '<div class="subhead">Research verdict</div><div class="summary">' + p2Esc(v.fit_reason) + '</div>' : '') +
-    (v.summary ? '<div class="subhead">What it does</div><div class="summary' + (p2Ui.more ? '' : ' clamp') + '">' + p2Esc(v.summary) + '</div>' + (p2Ui.more ? '' : '<button class="more" id="pf-more">More</button>') : '')) +
-    p2FlagBlock(r, v);
-  var s = v.suggestion, d = p2Word('enriched', r);
-  if (noMatch && s.act === 'Dig deeper') s = { act: 'Dig deeper', why: 'no register match, owner unknown', q: s.q };
-  if (P2_MARKS[d]) d = '';  // the list word, not a decision
-  var thin = s.act === 'Dig deeper' || d === 'Dig deeper' || noMatch;   // Roman 11.12: Dig deeper only when the register data is not enough
-  var outPre = p2OutReason(r.out_reason) || '';
-  var slot = d === 'Out' ? p2OutPicker(outPre)
-    : d === 'Dig deeper' ? '<input class="find-out" id="pf-findout" placeholder="' + p2Esc(s.q || 'What to find out before Call or Mail?') + '" value="' + p2Esc(p2FindOut(r)) + '">'
-    : '<div class="sugg">Suggested: <b>' + p2Esc(s.act) + '</b> (' + p2Esc(s.why) + ')</div>';
-  // a pull that found nothing is one flag, first on the row (Roman 11.12: never a column of Unknowns without a reason)
-  var regFlag = !noMatch ? '' : '<span class="fl bad"><span>Register</span>' + (p2RegInfo(r).foreign ? 'Not German' : p2RegInfo(r).due ? 'Search open' : 'No match') + '</span>';
-  var meta = p2Esc(v.city || v.region) + p2FlagRow(v, true, regFlag + p2ApprChip(r));
-  return p2Head(r, v, meta) +
-    p2Info(p2ApprSec(r) + p2TaxoSec(r) + facts + p2NotesField(v) + p2History(r) + '<div class="fitblock"><div class="label">Fit</div>' + p2FitLines(v) + res + '</div>') +
-    p2Decide(slot, '', thin ? p2DecRow([['Call', 'c'], ['Mail', 'm'], ['Dig deeper', 'd'], ['Out', 'o']], d, s.act) : p2DecRow([['Call', 'c'], ['Mail', 'm'], ['Out', 'o']], d, s.act, 'c3'),
-      [['Back to Long list', '\u232b', 'back'], ['Undo', 'u', 'undo']]);
-}
-
-// --- 3 Actionable: who to reach and how first; notes; the result of the call or mail (writes the log, moves to CRM)
-// Responsible (Roman 12.12): one facts row RD / CS on every panel (column target_owner); the log's "by" follows it
-function p2RespRow(r) {
-  var o = r.target_owner || '';
-  return '<dt>Responsible</dt><dd><span class="resp"><button type="button" class="' + (o === 'roman' ? 'on' : '') + '" data-who-set="roman">RD</button><button type="button" class="' + (o === 'chris' ? 'on' : '') + '" data-who-set="chris">CS</button></span></dd>';
-}
 function p2Who(r) { var o = r && r.target_owner; return o === 'chris' ? 'Chris' : o === 'roman' ? 'Roman' : (getActor() === 'chris' ? 'Chris' : 'Roman'); }
-function p2PanelActionable(r) {
-  var v = p2View(r);
-  var person = v.managing_director || (v.owner_is_person ? v.owner : '') || r.contact_name || '';  // the contact job's person when ALLEX has none (Roman 15.12)
-  var roleTxt = v.managing_director ? 'Managing director' : v.owner_is_person && v.owner ? 'Owner' : person ? (r.contact_role || '') : '';
-  var sal = !v.managing_director && v.owner_is_person && v.sal ? v.sal + ' ' : '';
-  var call = r.act_decision === 'call', out = r.review_decision === 'out';
-  // every typed fact stays editable here as on Enriched (Roman 15.12): phone, mail, owner, share, age, staff, revenue
-  function line(lbl, val, none, big) {
-    var phone = lbl === 'Phone', ed = p2Ed(r, phone ? 'gf_phone' : 'gf_email', val ? p2Esc(phone ? p2FmtPhone(val) : val) : '<span class="none">' + none + '</span>', phone ? (r.gf_phone || v.phone) : r.gf_email);
-    return '<dt>' + lbl + '</dt><dd' + (val && big ? ' class="big"' : '') + '>' + ed + (!val ? '' : phone ? p2PhoneKind(r, v) : p2MailTag(r, v)) + '</dd>';
-  }
-  var facts = '<dl class="facts">' +
-    (call ? line('Phone', v.phone, 'Unknown', true) + line('Mail', v.email, 'Unknown') : line('Mail', v.email, 'Unknown', true) + line('Phone', v.phone, 'Unknown')) + p2Route(r) +
-    '<dt>Owner</dt><dd>' + p2OwnerEd(r, v) + '</dd>' +
-    '<dt>Owner age</dt><dd>' + p2AgeText(r, v) + '</dd>' +
-    '<dt>Ownership</dt><dd>' + (v.ownership === 'Family' ? '<span class="green">Family</span>' : v.ownership === 'Mixed' ? 'No person majority' : v.ownership === 'Holding' ? 'Holding (owner unknown)' : v.ownership === 'PE' ? 'PE-owned' : v.ownership === 'Group' ? 'Part of ' + p2Esc(v.group) : '<span class="none">Unknown</span>') + '</dd>' +
-    '<dt>Staff</dt><dd>' + p2StaffEd(r, v) + '</dd>' +
-    '<dt>Revenue</dt>' + p2FinDd(r, v, 'revenue', p2Ed(r, 'revenue_tsd_eur', p2Revenue(r, v), v.revenue_m_eur, 'money')) + '<dt>EBITDA</dt>' + p2FinDd(r, v, 'ebitda', p2EbitdaText(r, v)) + p2PrioRow(r) + p2RespRow(r) + p2AddressRow(r, v) + p2RegisterRow(r, v) + '</dl>';
-  var buttons = call ? p2DecRow(P2_RESULTS.Call, '') : p2DecRow(P2_RESULTS.Mail, '', '', 'c2');
-  // the channel is a switch here too (Roman 11.12): Call or Mail, then who decided it and when
-  return p2Head(r, v, '<span class="who"><button type="button" class="' + (call ? 'on' : '') + '" data-ch="call">Call</button> <button type="button" class="' + (r.act_decision === 'mail' ? 'on' : '') + '" data-ch="mail">Mail</button></span> set by ' + p2Esc(actorLabel(r.act_set_by)) + (r.act_set_at ? ', ' + p2Date(r.act_set_at) : '') + (p2ApprChip(r) ? '<div class="flagrow">' + p2ApprChip(r) + '</div>' : '')) +
-    p2Info(p2ApprSec(r) + p2TaxoSec(r) + p2FoldSec('who', 'Who to reach', p2Esc([person ? sal + person + (roleTxt ? ', ' + roleTxt : '') : 'No person known', call ? (v.phone ? p2FmtPhone(v.phone) : '') : (v.email || '')].filter(Boolean).join(' \u00b7 ')),
-        (person ? '<div class="reach-name">' + p2Esc(sal + person) + '</div><div class="reach-role">' + roleTxt + '</div>' : '<div class="reach-name none">No person known</div><div class="reach-role"></div>') +
-        ((p2General(v.email) || !v.email || !v.phone) && !(r.owner_email || r.owner_phone) ? '<div class="reach-find">' + p2ResearchBlock(r, v) + '</div>' : '') +
-        facts) + p2NotesField(v) +
-      (v.fit_reason ? '<div><div class="label">Research verdict</div><div class="summary">' + p2Esc(v.fit_reason) + '</div></div>' : '') +
-      (v.red_flags.length ? '<div><div class="label">Ask about</div>' + p2FlagList(v) + '</div>' : '')) +
-    // Out here as on Enriched (Roman 15.12): the firm leaves the funnel with a reason; Out again or Undo brings it back
-    (out ? p2Decide(p2OutPicker(p2OutReason(r.out_reason) || ''), '', '', [['Out', 'o', 'out', true], ['Undo', 'u', 'undo']])
-      : p2Decide('<textarea class="note" id="pf-callnote" placeholder="' + (call ? 'Note on this call' : 'Note on this mail') + '">' + p2Esc(p2Ui.drafts[r.domain] || '') + '</textarea>', 'withnote', buttons,
-      (call ? [] : [['Draft mail', 't', 'draft']]).concat([['Back to Enriched', '\u232b', 'back'], ['Dig deeper', 'd', 'deeper'], ['Out', 'o', 'out'], ['Undo', 'u', 'undo']])));
-}
 
-// --- 4 CRM: the log first (2025 letters and every logged call or mail), then next step with date, then status
-function p2PanelCrm(r) {
-  var v = p2View(r), st = p2Status(r), logRows = p2Log(r);
-  var personLetter = [r.anrede, p2Nice(r.owner_name)].filter(Boolean).join(' ').trim();
-  // the 2025 letter's addressee; for a Phase 2 first contact the person Actionable named
-  var personNow = (p2LetterSent(r) && personLetter) || v.managing_director || (v.owner_is_person ? v.owner : '') || personLetter;
-  var contact = personNow ? p2Esc(personNow) : '<span class="none">No contact person</span>';  // number and mail have their own rows
-  var log = [], letter = P2_SENT_BATCHES.indexOf(r.briefaktion || '') >= 0 ? r.briefaktion : '';
-  if (r.outreach_sent_at) {  // a 2025 send with a date; a batch tag alone is no send (Roman 11.12)
-    var ch = /^BA(9|10)$/.test(letter) ? 'Mail' : 'Letter';
-    log.push('<li><span class="d">' + p2Date(r.outreach_sent_at) + '</span><span class="what"><b>' + (letter === 'testbatch' ? 'Test letter' : ch) + ' sent</b>' + (letter && letter !== 'testbatch' ? ' <span class="muted">batch ' + p2Esc(letter.replace('BA', '')) + '</span>' : '') + '</span></li>');
-  } else if (letter) {
-    log.push('<li><span class="d"></span><span class="what"><span class="muted">Phase 1 batch ' + p2Esc(letter === 'testbatch' ? 'test' : letter.replace('BA', '')) + ', no send record</span></span></li>');
-  }
-  var steps = logRows.length ? [] : ({ followup1: ['followup1'], followup2: ['followup1', 'followup2'] }[st] || (st ? [st] : []));
-  steps.forEach(function(s, i) {
-    var dt = s === 'followup1' ? r.followup1_at : s === 'followup2' ? r.followup2_at : null;
-    log.push('<li><span class="d">' + p2Date(dt) + '</span><span class="what"><b>' + p2Esc(P2_ST[s] || s) + '</b>' + (i === steps.length - 1 && r.outreach_comment ? '<span class="n">' + p2Esc(r.outreach_comment) + '</span>' : '') + '</span></li>');
-  });
-  if (!steps.length && !logRows.length && r.outreach_comment && log.length) log[0] = log[0].replace('</span></li>', '<span class="n">' + p2Esc(r.outreach_comment) + '</span></span></li>');
-  logRows.forEach(function(l) {
-    log.push('<li><span class="d">' + p2Date(l.at) + '</span><span class="what"><b>' + p2Esc(l.result) + '</b> <span class="muted">' + p2Esc([/mail|bounced/i.test(l.result) || !l.channel ? '' : l.channel, actorLabel(l.by)].filter(Boolean).join(', ')) + '</span>' + (l.note ? '<span class="n">' + p2Esc(l.note) + '</span>' : '') + '</span></li>');
-  });
-  var old = !logRows.length;
-  var nx = P2_NEXT[st] || ['Contact made', 'c'];
-  if (st === 'meeting' && logRows.length && logRows[logRows.length - 1].result === 'Meeting held') nx = ['Financials received', 'm'];
-  var ctx = [[v.klass_segment, p2Role(v)].filter(Boolean).join(', '), v.staff ? v.staff + ' staff' : '', v.thesis_fit ? 'thesis fit ' + v.thesis_fit + ' of 4' : ''].filter(Boolean).join(', ');
-  var form = !p2Ui.logOpen ? '' : '<div class="logform"><textarea class="notes-field" id="pf-lognote" placeholder="What was said">' + p2Esc(p2Ui.drafts['log:' + r.domain] || '') + '</textarea>' +
-    '<div class="opts chips">' + P2_RESULTS.Call.concat(P2_RESULTS.Mail).map(function(x) { return '<button class="opt" data-log="' + p2Esc(x[0]) + '">' + p2Esc(x[0]) + '</button>'; }).join('') + '</div></div>';
-  var d = st === 'hold' ? 'Hold' : st === 'declined' ? 'Lost' : '';
-  var crmFacts = '<dl class="facts">' +
-    '<dt>Contact</dt><dd>' + contact + '</dd>' +
-    p2RespRow(r) +
-    '<dt>Phone</dt><dd>' + p2Ed(r, 'gf_phone', v.phone ? p2Esc(p2FmtPhone(v.phone)) : '<span class="none">Unknown</span>', r.gf_phone || v.phone) + (v.phone ? p2PhoneKind(r, v) : '') + '</dd>' +
-    '<dt>Mail</dt><dd>' + p2Ed(r, 'gf_email', v.email ? p2Esc(v.email) : '<span class="none">Unknown</span>', r.gf_email) + (v.email ? p2MailTag(r, v) : '') + '</dd>' +
-    '<dt>Owner</dt><dd>' + p2OwnerEd(r, v) + '</dd>' +
-    '<dt>Owner age</dt><dd>' + p2AgeText(r, v) + '</dd>' +
-    '<dt>Staff</dt><dd>' + p2StaffEd(r, v) + '</dd>' +
-    p2AddressRow(r, v) + p2RegisterRow(r, v) +
-    '<dt>Thesis fit</dt><dd>' + (v.thesis_fit ? '<b>' + v.thesis_fit + ' of 4</b> <span class="none">' + p2Esc([v.klass_segment, p2Role(v)].filter(Boolean).join(' × ')) + '</span>' : '<span class="none">Unknown</span>') + '</dd>' +
-    '</dl>';
-  return p2Head(r, v, p2Esc(v.city || v.region) + p2FlagRow(v, true, p2ApprChip(r))) +
-    p2Info(p2ApprSec(r) + p2TaxoSec(r) + p2FoldSec('who', 'Who to reach', p2Esc([personNow || 'No contact person', v.phone ? p2FmtPhone(v.phone) : v.email || ''].filter(Boolean).join(' \u00b7 ')), crmFacts) + '<div><div class="label">Log<button class="addlink" id="pf-addlog">Log a call or mail' + p2K('l') + '</button></div><ul class="log">' + log.join('') + '</ul>' +
-      form + '</div>' + p2NotesField(v)) +
-    p2Decide('<div class="nextstep"><input id="pf-next" placeholder="Next step" value="' + p2Esc(r.next_step || '') + '"><input id="pf-nextat" placeholder="Date" value="' + p2Esc(p2Date(r.next_step_at)) + '"></div>', '',
-      p2DecRow([[nx[0], nx[1]], ['Hold', 'h'], ['Lost', 'x']], d, '', 'c3'), [['Back to Actionable', '\u232b', 'back'], ['Undo', 'u', 'undo']]);
-}
 
-// the segment, role and customer editor: open on the Long list, folded on the later stages (Roman 15.12:
-// "switch the DEV / DST / OEM also in Enriched, Actionable and CRM, unfoldable so it does not take space")
-function p2Picks(r, withResp) {
+// the codes editor (Codes block, folded on every stage, Roman 16.12): category, segment, role (Unclear when the site
+// does not say), role 2 (a second click clears it), customer. Set by a person: marked; set by the classifier: outlined
+function p2Picks(r) {
   var human = P2_HUMAN[String(r.taxo2_set_by || '').toLowerCase()];
   function cls(isSet) { return isSet ? (human ? ' on' : ' sys') : ''; }
   var catAuto = ((T2.segments.filter(function(s) { return s.code === r.klass_segment; })[0]) || {}).category || '';
   var catPicked = (T2.categories || []).filter(function(c) { return c.toLowerCase() === String(r.category || '').toLowerCase(); })[0] || '';
   var catNow = catPicked || catAuto;
-  function line(label, inner, quiet) { return '<div class="line"><span class="ll' + (quiet ? ' quiet' : '') + '">' + label + '</span>' + inner + '</div>'; }
-  var cat = '<div class="opts three">' + (T2.categories || []).map(function(c) { return '<button class="opt' + (c === catNow ? (catPicked ? ' on' : ' sys') : '') + '" data-cat="' + p2Esc(c) + '">' + p2Esc(c) + '</button>'; }).join('') + '</div>';
-  function codeRow(list, field, none) {
+  function line(label, inner) { return '<span class="lbl">' + label + '</span>' + inner; }
+  var cat = '<div class="opts free">' + (T2.categories || []).map(function(c) { return '<button class="opt' + (c === catNow ? (catPicked ? ' on' : ' sys') : '') + '" data-cat="' + p2Esc(c) + '">' + p2Esc(c) + '</button>'; }).join('') + '</div>';
+  function codeRow(list, field, unclear) {
     return '<div class="opts">' + list.map(function(x) {
       return '<button class="opt' + cls(r[field] === x.code) + '" data-f="' + field + '" data-v="' + x.code + '" title="' + p2Esc(x.label) + '">' + x.code + '</button>';
-    }).join('') + (none ? '<button class="opt unclear' + cls(!r[field]) + '" data-f="' + field + '" data-v="">None</button>'
-      : '<button class="opt unclear' + (t2Unclear(r, field) ? ' on' : '') + '" data-f="' + field + '" data-v="UNCLEAR" title="Not clear from the site">Unclear</button>') + '</div>';
+    }).join('') + (unclear ? '<button class="opt' + (t2Unclear(r, field) ? ' on' : '') + '" data-f="' + field + '" data-v="UNCLEAR" title="Not clear from the site">Unclear</button>' : '') + '</div>';
   }
   var cust = t2Customers(r);
-  var chips = T2.customers.map(function(c) {
-    return '<button class="opt' + (c === 'Unclear' ? ' unclear' : '') + cls(cust.indexOf(c) >= 0) + '" data-c="' + p2Esc(c) + '">' + p2Esc(c) + '</button>';
-  }).join('');
-  return '<div class="picks">' +
-    line('Category', cat) + line('Segment', codeRow(T2.segments, 'klass_segment')) + line('Role', codeRow(T2.roles, 'klass_role')) +
-    line('Role 2', codeRow(T2.roles, 'klass_role2', true), true) + line('Customer', '<div class="opts chips">' + chips + '</div>') +
-    (withResp ? line('Responsible', '<dl class="facts resp-line">' + p2RespRow(r) + '</dl>') : '') +
-  '</div>';
-}
-function p2TaxoSec(r) {
-  var cust = t2Customers(r);
-  var sum = [r.klass_segment || 'Segment not set', [r.klass_role, r.klass_role2].filter(Boolean).join(' + ') || 'role not set', cust.join(', ')].filter(Boolean).join(' \u00b7 ');
-  // the thesis fit judges this segment x role cell: first on the line, on every later stage (Roman 15.12)
-  var tf = t2ThesisFit(r), tfTxt = tf ? '<b>Thesis fit ' + tf + ' of 4</b>' : '<span class="none">Thesis fit unknown</span>';
-  return p2FoldSec('taxo', 'Segment and role', tfTxt + ' \u00b7 ' + p2Esc(sum), '<div class="fold-sum">' + tfTxt + '</div>' + p2Picks(r, false), 'Change');
+  var chips = T2.customers.map(function(c) { return '<button class="opt' + cls(cust.indexOf(c) >= 0) + '" data-c="' + p2Esc(c) + '">' + p2Esc(c) + '</button>'; }).join('');
+  return '<div class="codes">' + line('Category', cat) + line('Segment', codeRow(T2.segments, 'klass_segment', true)) + line('Role', codeRow(T2.roles, 'klass_role', true)) +
+    line('Role 2', codeRow(T2.roles, 'klass_role2', false)) + line('Customer', '<div class="opts free">' + chips + '</div>') + '</div>';
 }
 var P2_PANELS = { longlist: p2PanelLonglist, enriched: p2PanelEnriched, actionable: p2PanelActionable, crm: p2PanelCrm };
 function renderP2Record() {
@@ -3781,9 +3859,10 @@ function renderP2Record() {
   }
   el.innerHTML = P2_PANELS[id](r);
   el.querySelectorAll('.dec').forEach(function(b) { b.onclick = function() { p2DecideFirm(r, b.dataset.d); }; });
+  el.querySelectorAll('[data-t]').forEach(function(b) { b.onclick = function(e) { e.stopPropagation(); p2Tool(b.dataset.t); }; });
+  el.querySelectorAll('[data-blk]').forEach(function(h) { h.onclick = function() { pf.blk[id + ':' + h.dataset.blk] = h.getAttribute('aria-expanded') !== 'true'; p2Persist(); renderP2Record(); }; });
   el.querySelectorAll('[data-prio-set]').forEach(function(b) { b.onclick = function() { p2SetPrio(r, b.dataset.prioSet); }; });
   el.querySelectorAll('[data-who-set]').forEach(function(b) { b.onclick = function() { p2SetFields(r, { target_owner: r.target_owner === b.dataset.whoSet ? '' : b.dataset.whoSet }, true); }; });
-  el.querySelectorAll('.tools [data-t]').forEach(function(b) { b.onclick = function() { p2Tool(b.dataset.t); }; });
   el.querySelectorAll('.opt[data-f]').forEach(function(b) { b.onclick = function() { p2Code(r, b.dataset.f, b.dataset.v); }; });
   el.querySelectorAll('.opt[data-cat]').forEach(function(b) { b.onclick = function() { p2SetFields(r, { category: r.category === b.dataset.cat ? '' : b.dataset.cat }); }; });
   el.querySelectorAll('.opt[data-c]').forEach(function(b) {
@@ -3795,37 +3874,28 @@ function renderP2Record() {
       p2SetFields(r, { customer: T2.customers.filter(function(x) { return cs.indexOf(x) >= 0; }).join(', ') });
     };
   });
-  el.querySelectorAll('.opt[data-log]').forEach(function(b) {
-    b.onclick = function() {
-      var res = b.dataset.log, ch = (res === 'Mail sent' || res === 'Bounced') ? 'Mail' : 'Call', ta = document.getElementById('pf-lognote');
-      p2AddLog(r, ch, res, ta ? ta.value : '', function() { delete p2Ui.drafts['log:' + r.domain]; p2Ui.logOpen = false; });
-    };
-  });
-  var ln = document.getElementById('pf-lognote'); if (ln) ln.oninput = function() { p2Ui.drafts['log:' + r.domain] = ln.value; };
-  var al = document.getElementById('pf-addlog'); if (al) al.onclick = function() { p2Ui.logOpen = !p2Ui.logOpen; renderP2Record(); var t = document.getElementById('pf-lognote'); if (t) t.focus(); };
   var rb = document.getElementById('pf-research'); if (rb) rb.onclick = function() { p2SetFields(r, { contact_research_at: 'now' }); };
   var nf = document.getElementById('pf-notes'); if (nf) nf.onchange = function() { p2SetFields(r, { manual_note: nf.value }, true); };
   var fe = document.getElementById('pf-flagedit'); if (fe) fe.onclick = function() { p2Ui.flagEdit = p2Ui.flagEdit || {}; p2Ui.flagEdit[r.domain] = !p2Ui.flagEdit[r.domain]; renderP2Record(); };
   var rfl = document.getElementById('pf-redflags'); if (rfl) rfl.onchange = function() { p2SetFields(r, { red_flags: rfl.value }, true); };
-  el.querySelectorAll('[data-ch]').forEach(function(b) { b.onclick = function() { if (r.act_decision !== b.dataset.ch) p2SetFields(r, { act_decision: b.dataset.ch }); }; });
+  el.querySelectorAll('[data-ch]').forEach(function(b) { b.onclick = function() { if (r.act_decision !== b.dataset.ch) { delete p2Ui.res[r.domain]; p2SetFields(r, { act_decision: b.dataset.ch }); } }; });
+  el.querySelectorAll('[data-crmch]').forEach(function(b) { b.onclick = function() { p2Ui.crmCh[r.domain] = b.dataset.crmch; renderP2Record(); }; });
+  var rs = document.getElementById('pf-res'); if (rs) rs.onchange = function() { p2Ui.res[r.domain] = rs.value; rs.blur(); renderP2Record(); };
+  var lg = document.getElementById('pf-log'); if (lg) lg.onclick = function() { p2LogNow(r); };
   var bs = document.getElementById('pf-bandsel'); if (bs) bs.onchange = function() { p2SetFields(r, { ebitda_band: bs.value === 'Not set' ? '' : bs.value }, true); bs.blur(); };
   el.querySelectorAll('.ed[data-ed]').forEach(function(sp) { sp.onclick = function(e) { e.stopPropagation(); p2EdStart(r, sp); }; });
-  var fb = document.getElementById('pf-fold'); if (fb) fb.onclick = function() { p2Ui.tree[r.domain] = fb.getAttribute('aria-expanded') !== 'true'; renderP2Record(); };
   el.querySelectorAll('[data-lookup]').forEach(function(b) { b.onclick = function(e) { e.stopPropagation(); p2Lookup(r, b); }; });
   var im = document.getElementById('pf-imprint'); if (im) im.onclick = function() { p2OpenImprint(r); im.blur(); };
   var cn = document.getElementById('pf-callnote'); if (cn) cn.oninput = function() { p2Ui.drafts[r.domain] = cn.value; };
-  var m = document.getElementById('pf-more'); if (m) m.onclick = function() { p2Ui.more = true; renderP2Record(); };
-  var aa = document.getElementById('pf-apprall'); if (aa) aa.onclick = function() { p2Ui.apprAll = r.domain; renderP2Record(); };
-  el.querySelectorAll('[data-fold]').forEach(function(b) { b.onclick = function() { var k = b.dataset.fold; pf.fold = pf.fold || {}; pf.fold[k] = !p2Folded(k); p2Persist(); renderP2Record(); }; });
   var orr = document.getElementById('pf-outreason'); if (orr) orr.onchange = function() { p2SetFields(r, { out_reason: orr.value }); orr.blur(); };
   var fo = document.getElementById('pf-findout'); if (fo) fo.onchange = function() { p2SetFields(r, { act_note: fo.value }, true); };
-  var nx = document.getElementById('pf-next'); if (nx) nx.onchange = function() { p2SetFields(r, { next_step: nx.value }, true); };
   var na = document.getElementById('pf-nextat');
   if (na) na.onchange = function() {
     var iso = p2IsoDate(na.value);
     if (na.value.trim() && !iso) { showToast('Date format: 15.01.2027', 'err', 2000); return; }
     p2SetFields(r, { next_step_at: iso }, true);
   };
+  na && na.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); na.blur(); p2LogNow(p2Rec(r.domain) || r); } });
   p2SiteRender(r);
 }
 
@@ -4041,7 +4111,7 @@ function p2Undo() {
         p2LocalSaves = p2LocalSaves.filter(function(x) { return !(x.log && x.log.id === u.log); });
         var st = (resp && resp.record) || u.prev;  // the stored state: a status someone changed since stays
         p2Apply(r, st); p2Remember(r.domain, st);
-        pf.stage = u.stage; pf.sel[u.stage] = r.domain; p2Persist();
+        pf.stage = p2InFunnel(r) ? p2StageOf(r) : u.stage; pf.sel[pf.stage] = r.domain; p2Persist();
         p2Rerender(); showToast('Undone: ' + (p2Nice(r.full_name) || r.domain), 'ok', 1500);
       }).catch(function(e) { showToast('Undo failed: ' + (e.message || e), 'err'); });
     return;
@@ -4084,7 +4154,7 @@ function p2LogKey() {
   return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
 }
 function p2LogButtons(off) {  // the result buttons stay disabled while a log request is in flight
-  document.querySelectorAll('#pf-panel .dec, #pf-panel .opt[data-log]').forEach(function(b) { b.disabled = off; });
+  document.querySelectorAll('#pf-panel .dec, #pf-panel #pf-log').forEach(function(b) { b.disabled = off; });
 }
 function p2AddLog(r, channel, result, note, done) {
   if (!SERVE_MODE) { showToast('Logging needs the live ALLEX', 'err'); return; }
@@ -4107,7 +4177,27 @@ function p2AddLog(r, channel, result, note, done) {
       p2Rerender();
     }).catch(function(e) { p2LogBusy = false; p2LogButtons(false); showToast('Not saved: ' + (e.message || e), 'err', 4000); });
 }
-// a code button: Segment / Role (Unclear), Role 2 (None clears)
+// Log (button or Enter) on Actionable and CRM: the result from the list, the note, the next date. Follow-up, Hold
+// and Call back need the date, Lost the reason. On Actionable the next firm comes up (a firm not reached stays listed)
+function p2LogNow(r) {
+  var id = p2Stage(), sel = document.getElementById('pf-res'), res = sel ? sel.value : '';
+  var ta = document.getElementById('pf-callnote'), na = document.getElementById('pf-nextat');
+  if (id !== 'actionable' && id !== 'crm') return;
+  if (!res) { showToast('Pick the result first', 'err', 2000); if (sel) sel.focus(); return; }
+  var need = P2_RESULT_NEEDS[res], note = ta ? ta.value.trim() : '', date = na ? na.value.trim() : '', iso = p2IsoDate(date);
+  if (date && !iso) { showToast('Date format: 15.01.2027', 'err', 2000); if (na) na.focus(); return; }
+  if (need === 'date' && (!iso || iso < p2Today())) { showToast(res + ' needs the next date, today or later', 'err', 3000); if (na) na.focus(); return; }
+  if (need === 'note' && !note) { showToast('Lost needs the reason in the note', 'err', 3000); if (ta) ta.focus(); return; }
+  var ch = id === 'crm' ? (p2Ui.crmCh[r.domain] || p2LastCh(r) || 'Call') : (r.act_decision === 'mail' ? 'Mail' : 'Call');
+  if (id === 'crm' && res !== 'Reached' && res !== 'Follow-up') ch = null;  // a funnel step, no reach-out: the Today view counts calls and mails by channel
+  var rows = p2Rows(id), j = rows.indexOf(r), nx = rows[j + 1] || rows[j - 1];
+  p2AddLog(r, ch, res, note, function() {
+    delete p2Ui.drafts[r.domain]; delete p2Ui.res[r.domain];
+    if (iso && iso !== String(r.next_step_at || '').slice(0, 10)) p2SetFields(r, { next_step_at: iso }, true);
+    if (id === 'actionable' && nx) pf.sel.actionable = nx.domain;
+  });
+}
+// a code button: Segment / Role (Unclear), Role 2 (a second click clears it)
 function p2Code(r, f, v) {
   var u = {};
   u[f] = (f === 'klass_role2' && r.klass_role2 === v) ? '' : v;
@@ -4181,12 +4271,14 @@ function p2Back(r) {
     (p2Keep.enriched = p2Keep.enriched || {})[r.domain] = 1;
     if (nx2) pf.sel.actionable = nx2.domain;
     p2SetFields(r, { act_decision: '' });
-  } else if (id === 'crm') {
-    var top = p2UndoStack[p2UndoStack.length - 1], logs = p2Log(r);
-    if (logs.length !== 1) { showToast(logs.length ? 'Several results logged, undo them one by one (u)' : 'Nothing logged in Phase 2 for this firm', 'info', 2500); return; }
-    if (top && top.domain === r.domain && top.log === logs[0].id) { p2Undo(); return; }  // logged this session: the stack knows the status before
-    if (r.outreach_sent_at || r.master_approached === 'Phase 1') { showToast('2025 letter firm: no stored status from before the result. Undo with u only in the session that logged it', 'info', 3500); return; }
-    p2UndoStack.push({ domain: r.domain, stage: 'actionable', log: logs[0].id, prev: { outreach_status: null, followup1_at: r.followup1_at || null, followup2_at: r.followup2_at || null } });
+  } else if (id === 'crm') {  // one step back in the funnel: the newest logged result goes, the status before it comes back
+    var logs = p2Log(r).slice().sort(function(a, b) { return String(a.at || '').localeCompare(String(b.at || '')) || (a.id || 0) - (b.id || 0); }), last = logs[logs.length - 1];
+    if (!last) { showToast('Nothing logged in Phase 2 for this firm', 'info', 2500); return; }
+    var top = p2UndoStack[p2UndoStack.length - 1];
+    if (top && top.domain === r.domain && top.log === last.id) { p2Undo(); return; }  // logged this session: the stack knows the status before
+    var before = logs.slice(0, -1).reverse().filter(function(l) { return P2_RESULT_STATUS[l.result]; })[0], st0 = before ? P2_RESULT_STATUS[before.result] : null;
+    if (!before && (r.outreach_sent_at || r.master_approached === 'Phase 1')) { showToast('2025 letter firm: no stored status from before the result. Undo with u only in the session that logged it', 'info', 3500); return; }
+    p2UndoStack.push({ domain: r.domain, stage: st0 && P2_REACHED[st0] ? 'crm' : 'actionable', log: last.id, prev: { outreach_status: st0, followup1_at: r.followup1_at || null, followup2_at: r.followup2_at || null } });
     p2Undo();
   }
 }
@@ -4197,22 +4289,25 @@ function p2Tool(t) {
   else if (t === 'site') { pf.site = pf.site === false; p2Persist(); var fr = document.getElementById('pf-frame'); if (fr) fr.removeAttribute('data-d'); renderP2List(); }
   else if (t === 'evidence') { p2Ui.evidence = !p2Ui.evidence; renderP2Record(); }
   else if (t === 'funnel') { p2Ui.funnel = !p2Ui.funnel; renderP2Record(); }
+  else if (t === 'deeper' && r && p2Stage() === 'enriched') p2DecideFirm(r, 'Dig deeper');
+  else if (t === 'out' && r && (p2Stage() === 'longlist' || p2Stage() === 'enriched')) p2DecideFirm(r, 'Out');
   else if (t === 'deeper' && r) {  // back to Enriched with the question: the notes typed here, else what was stored
     var ta = document.getElementById('pf-callnote'), q = ta && ta.value.trim();
     delete p2Ui.drafts[r.domain];
     p2SetFields(r, { act_decision: 'deeper', act_note: q || p2FindOut(r) });
   }
-  else if (t === 'out' && r) {  // Actionable: Out with the Enriched rules (Group or PE as reason, 4 Out unless a letter went out); again = back
+  else if (t === 'out' && r) {  // Actionable and CRM: Out with the Enriched rules (Group or PE as reason, 4 Out unless a letter went out); again = back
     var v0 = p2View(r);
-    (p2Keep.actionable = p2Keep.actionable || {})[r.domain] = 1;
-    p2Ui.outAct = p2Ui.outAct || {};
-    if (r.review_decision === 'out') {  // the server cleared Call / Mail on Out: put it back, so the firm returns to Actionable
-      var bk = { review_decision: 'enrich', out_reason: '' }, act0 = p2Ui.outAct[r.domain] || r.act_decision;
+    (p2Keep[p2Stage()] = p2Keep[p2Stage()] || {})[r.domain] = 1;
+    p2Ui.outAct = p2Ui.outAct || {}; p2Ui.outRev = p2Ui.outRev || {};
+    if (r.review_decision === 'out') {  // the server cleared Call / Mail on Out: put both back, so the firm returns where it was
+      var rev0 = Object.prototype.hasOwnProperty.call(p2Ui.outRev, r.domain) ? p2Ui.outRev[r.domain] : 'enrich';
+      var bk = { review_decision: rev0 || '', out_reason: '' }, act0 = p2Ui.outAct[r.domain] || r.act_decision;
       if (act0) bk.act_decision = act0;
       if (r.prio_taxo === '4 Out') bk.prio_taxo = '3 Review';
       p2SetFields(r, bk);
     } else {
-      p2Ui.outAct[r.domain] = r.act_decision;
+      p2Ui.outAct[r.domain] = r.act_decision; p2Ui.outRev[r.domain] = r.review_decision || '';
       var o0 = { review_decision: 'out' };
       if (v0.ownership === 'Group' || v0.ownership === 'PE') o0.out_reason = 'Group or PE-owned';
       if (!p2LetterSent(r)) o0.prio_taxo = '4 Out';
@@ -4267,7 +4362,10 @@ function renderP2Rules() {
     '</div></div>';
 }
 
-// --- keys: j / k / arrows move; the keys shown on the buttons; digits set segment (1-5) and role (6-0) silently
+// --- keys (Roman 16.12: one letter, one meaning; hidden until "Show shortcut keys"): j / k / arrows move, u Undo,
+// w site, Backspace Back, l e Long list and Enrich, c m Call and Mail, d Dig deeper, o Out, v Evidence, f Funnel,
+// p Impressum, a contact search, t draft mail; on Actionable the results r n b i (call), s y x (mail) pick the result
+// and Enter logs (only with nothing focused: a focused button never logs); digits set segment (1-5) and role (6-0) on the Long list, shift for role 2
 document.addEventListener('keydown', function(e) {
   if (!phase2On() || mode === 'rules') return;
   var tag = e.target.tagName;
@@ -4282,22 +4380,29 @@ document.addEventListener('keydown', function(e) {
   if (k === 'w') { e.preventDefault(); p2Tool('site'); return; }
   if (k === 'Backspace' && id !== 'longlist') { e.preventDefault(); p2Tool('back'); return; }
   var r = p2Current(); if (!r) return;
-  var btn = null;
-  document.querySelectorAll('#pf-panel .dec').forEach(function(b) { var kk = b.querySelector('.k'); if (kk && kk.textContent === k) btn = b; });
+  if (k === 'v') { e.preventDefault(); p2Tool('evidence'); return; }
   if (id === 'longlist') {
     var dm = /^Digit([0-9])$/.exec(e.code || '');
     if (dm && e.shiftKey && T2_KEY_ROLE[dm[1]]) { e.preventDefault(); p2Code(r, 'klass_role2', T2_KEY_ROLE[dm[1]]); return; }
     if (dm && !e.shiftKey && T2_KEY_SEG[dm[1]]) { e.preventDefault(); p2SetFields(r, { klass_segment: T2_KEY_SEG[dm[1]] }); return; }
     if (dm && !e.shiftKey && T2_KEY_ROLE[dm[1]]) { e.preventDefault(); p2SetFields(r, { klass_role: T2_KEY_ROLE[dm[1]] }); return; }
-    if (k === 'r') { e.preventDefault(); p2Tool('evidence'); return; }
     if (k === 'f') { e.preventDefault(); p2Tool('funnel'); return; }
   }
   if (k === 'a' && (id === 'enriched' || id === 'actionable')) { var t = document.getElementById('pf-research'); if (t) { e.preventDefault(); t.click(); } return; }
-  if (id === 'enriched' && k === 'i') { e.preventDefault(); p2OpenImprint(r); return; }
+  if (id === 'enriched' && k === 'p') { e.preventDefault(); p2OpenImprint(r); return; }
   if (id === 'actionable' && k === 't') { e.preventDefault(); p2Tool('draft'); return; }
-  if (id === 'actionable' && k === 'd') { e.preventDefault(); p2Tool('deeper'); return; }
-  if (id === 'actionable' && k === 'o') { e.preventDefault(); p2Tool('out'); return; }
-  if (id === 'crm' && k === 'l') { e.preventDefault(); var al = document.getElementById('pf-addlog'); if (al) al.click(); return; }
+  if (id === 'actionable' || id === 'crm') {
+    if (k === 'Enter') { var fa = document.activeElement; if (fa && fa !== document.body && fa.id !== 'pf-panel') return; e.preventDefault(); p2LogNow(r); return; }
+    if (id === 'actionable' && r.review_decision !== 'out') {  // c m switch the channel; the result keys pick from the list
+      if (k === 'c' || k === 'm') { e.preventDefault(); var want = k === 'c' ? 'call' : 'mail'; if (r.act_decision !== want) { delete p2Ui.res[r.domain]; p2SetFields(r, { act_decision: want }); } return; }
+      var hit = (P2_RESULTS[r.act_decision === 'mail' ? 'Mail' : 'Call'] || []).filter(function(x) { return x[1] === k; })[0];
+      if (hit) { e.preventDefault(); p2Ui.res[r.domain] = hit[0]; renderP2Record(); return; }
+    }
+  }
+  if (k === 'd' && document.querySelector('#pf-panel .mv[data-t="deeper"]')) { e.preventDefault(); p2Tool('deeper'); return; }  // Enriched: only when the data is thin
+  if (k === 'o') { e.preventDefault(); p2Tool('out'); return; }
+  var btn = null;
+  document.querySelectorAll('#pf-panel .dec').forEach(function(b) { var kk = b.querySelector('.k'); if (kk && kk.textContent === k) btn = b; });
   if (btn) { e.preventDefault(); btn.click(); }
 });
 
@@ -7159,10 +7264,10 @@ function renderFunnelAnalysis() {
 // days and times are Berlin's. A firm counts once per stage, with its last value of the period.
 var TD_WHO = [['', 'All'], ['roman', 'Roman'], ['chris', 'Chris']];
 var TD_PERIODS = [['t', 'Today'], ['y', 'Yesterday'], ['w', 'This week'], ['lw', 'Last week']];
-var TD_RESULTS = ['Reached', 'Call back', 'No answer', 'Not interested', 'Mail sent', 'Bounced'];
-var TD_MEETING = { 'Meeting agreed': 1, 'Meeting held': 1 };
+var TD_RESULTS = ['Reached', 'Call back', 'No answer', 'Not interested', 'Mail sent', 'Replied', 'Bounced'];
+var TD_MEETING = { 'Meeting arranged': 1, 'Meeting agreed': 1, 'Meeting held': 1 };
 // a reach-out: a Call or Mail row, or a first-contact result logged on CRM (its Reached button stores no channel)
-function tdChannel(e) { return e.channel === 'Call' || e.channel === 'Mail' ? e.channel : e.channel || TD_RESULTS.indexOf(e.result) < 0 ? '' : /^(Mail sent|Bounced)$/.test(e.result) ? 'Mail' : 'Call'; }
+function tdChannel(e) { return e.channel === 'Call' || e.channel === 'Mail' ? e.channel : e.channel || TD_RESULTS.indexOf(e.result) < 0 ? '' : /^(Mail sent|Replied|Bounced)$/.test(e.result) ? 'Mail' : 'Call'; }
 var tdSt = { per: 't', day: '', who: '' };  // per: t, y, w, lw, or d with day
 var _tdFmt = null;
 function tdParts(d) {  // a Date -> { day: 'YYYY-MM-DD', time: 'HH:MM' } in Berlin
@@ -7220,7 +7325,7 @@ function tdFunnel(records, log, events, from, to, who, today) {
       if (e.channel === 'Call') { sub.calls++; call = true; }
       if (e.channel === 'Mail') { sub.mails++; mail = true; }
       if (ch) { outd = true; if (e.result) lastRes = e.result; }  // a row without a result still is a reach-out
-      if (e.result === 'Reached') reached = true;
+      if (e.result === 'Reached' || e.result === 'Replied') reached = true;
       if (TD_MEETING[e.result]) { meeting = true; reached = true; }  // a meeting is reached too, as in the totals
     });
     if (outd) S.out.push(dom);
@@ -7236,7 +7341,7 @@ function tdFunnel(records, log, events, from, to, who, today) {
   (records || []).forEach(function(r) {
     if (!r.review_set || !p2InFunnel(r)) return;
     var own = tdPerson(r.target_owner);
-    if (p2StageOf(r) === 'actionable' && (!who || own === who)) todo[r.act_decision === 'mail' ? 'mail' : 'call'].push(r.domain);
+    if (p2StageOf(r) === 'actionable' && !p2Contacted(r) && (!who || own === who)) todo[r.act_decision === 'mail' ? 'mail' : 'call'].push(r.domain);  // tried ones wait on Actionable too (16.12): not "nobody tried"
     if (r.outreach_status === 'callback' && (!who || (lastCb[r.domain] || own) === who)) {
       var at = String(r.next_step_at || '').slice(0, 10);
       (!at ? cb.nodate : at === today ? cb.due : at < today ? cb.overdue : []).push(r.domain);
@@ -7268,7 +7373,7 @@ function tdInFunnel(S, records) {
   return o;
 }
 function tdDay(day) { return new Date(day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) + ' ' + p2Date(day); }
-// The pipeline now, by the tabs' own rules (p2Entered, p2Reached; all batches; by Responsible): every review-set
+// The pipeline now, by the tabs' own rules (p2Entered, p2Contacted; all batches; by Responsible): every review-set
 // firm in the funnel, each stage as the firms that ever entered it, and where the rest stand. A firm contacted without
 // Call or Mail decided (a broker listing logged straight on CRM) is `direct`: off the long list, not Actionable.
 // Reached and Meeting count firms whose status got there or whose log holds the result, so a firm that declines later
@@ -7280,7 +7385,9 @@ function tdPipe(records, who) {
   (records || []).forEach(function(r) {
     if (!r.review_set || (who && tdPerson(r.target_owner) !== who)) return;
     if (!p2InFunnel(r)) { P.approached.push(r.domain); return; }  // approached in Phase 1: the Phase 1 tab
-    var d = r.domain, enr = p2Entered('enriched', r), act = p2Entered('actionable', r), crm = p2Reached(r);
+    // reached out = contacted in Phase 2 (p2Contacted; since 16.12 p2Reached means a person was reached, the CRM tab);
+    // act = set to Call or Mail (p2Entered('actionable') also holds the firms tried without that decision)
+    var d = r.domain, enr = p2Entered('enriched', r), act = r.review_decision === 'enrich' && (r.act_decision === 'call' || r.act_decision === 'mail'), crm = p2Contacted(r);
     P.all.push(d);
     if (crm && !act) P.direct.push(d);
     if (enr) { P.enriched.push(d); if (!act && !crm) P.atEnriched.push(d); }
@@ -7290,7 +7397,7 @@ function tdPipe(records, who) {
     P.reachedOut.push(d);
     var st = r.outreach_status || '', rank = P2_STATUS_STAGE[st] || 0, lg = Array.isArray(log[d]) ? log[d] : [];
     var met = rank >= 9 || lg.some(function(e) { return e && TD_MEETING[e.result]; });
-    if (met || rank >= 8 || lg.some(function(e) { return e && e.result === 'Reached'; })) {
+    if (met || rank >= 8 || lg.some(function(e) { return e && (e.result === 'Reached' || e.result === 'Replied'); })) {
       P.reached.push(d);
       if (met) P.meeting.push(d); else if (st !== 'declined') P.talking.push(d);
     }
@@ -7316,7 +7423,7 @@ function tdBoard(P, S, k, perTxt, whoLbl, past) {  // past: the totals are today
   var direct = minus(P.direct, P.enriched), declinedAfter = minus(P.reached, P.meeting.concat(P.talking));
   var C = [  // tot: the stage's firms; on: moved on; parts: [firms, words, kind (open / fell), hover, extra words]
     { h: 'Reviewed', s: 'reviewed', tot: P.all.concat(P.approached), tt: 'on the long list', on: P.enriched.concat(direct),
-      onTip: direct.length ? ': ' + faN(n(P.enriched)) + ' sent to Enrich, ' + faN(n(direct)) + ' straight to CRM (broker listings)' : '', parts: [
+      onTip: direct.length ? ': ' + faN(n(P.enriched)) + ' sent to Enrich, ' + faN(n(direct)) + ' contacted without Enrich (broker listings)' : '', parts: [
       [P.undecided, 'still on the long list', 'open', 'not decided yet, or kept on the long list'],
       [P.out, 'out', 'fell', 'set to Out at review'],
       [P.approached, 'already approached', 'fell', 'in Phase 1; they sit on the Phase 1 tab, outside the funnel']] },

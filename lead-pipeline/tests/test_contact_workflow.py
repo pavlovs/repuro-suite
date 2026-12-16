@@ -737,14 +737,16 @@ def test_related_domain_only_the_firm_name_behind_a_short_prefix():
 
 
 def test_panel_tags_every_phone_and_mail():
-    """Roman 15.12: every phone and mail in the panel says what it is and whether it is confirmed."""
+    """Roman 15.12: every phone and mail in the panel says what it is and whether it is confirmed; 16.12: what it is
+    as a tag, where it comes from on hover."""
     from tests.test_funnel_v2138 import _node
 
     got = _node(
         "function actorLabel(a) { return a === 'roman' ? 'Roman' : a === 'chris' ? 'Chris' : a; }"
         "function p2Translit(x) { return x.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z-]/g, ''); }"
         "var base = { domain: 'x.de', full_name: 'X GmbH', gf_name: 'Eva Roth' };"
-        "function tag(r) { var v = p2View(Object.assign({}, base, r)); return [p2PhoneKind(Object.assign({}, base, r), v), p2MailTag(Object.assign({}, base, r), v)]; }"
+        "function tag(r) { var v = p2View(Object.assign({}, base, r)), x = [p2PhoneInfo(Object.assign({}, base, r), v), p2MailInfo(Object.assign({}, base, r), v)];"
+        " return x.map(function(i) { return i ? i.word + ' | ' + i.src : ''; }); }"
         "console.log(JSON.stringify({"
         " old: tag({ owner_phone: '+49301', owner_phone_kind: 'direct' })[0],"
         " job: tag({ owner_phone: '+49301', owner_phone_kind: 'direct', contact_route: 'Own line' })[0],"
@@ -756,11 +758,11 @@ def test_panel_tags_every_phone_and_mail():
         " pimp: tag({ gf_email: 'e.roth@x.de', contact_prov: { gf_email: 'vmaster' } })[1],"
         " pjob: tag({ owner_email: 'e.roth@x.de', contact_confidence: 'found on a page' })[1] }));"
     )
-    assert "unconfirmed: marked direct by the old check" in got["old"]
-    assert "personal line, beside the name" in got["job"] and "(switchboard)" in got["sw"]
-    assert "entered by Roman" in got["typed"] and "unconfirmed: imported" in got["imp"]
-    assert "function inbox" in got["info"] and "function inbox" in got["firm"] and "do not use" in got["broken"]
-    assert "personal, unconfirmed: imported" in got["pimp"] and "found on the firm" in got["pjob"]
+    assert got["old"] == "unconfirmed | marked direct by the old check, may be wrong"
+    assert got["job"] == "direct line | beside the name on the firm's site" and got["sw"].startswith("switchboard | ")
+    assert got["typed"] == " | entered by Roman" and got["imp"] == "unconfirmed | imported, may be the switchboard"
+    assert got["info"].startswith("function inbox") and got["firm"].startswith("function inbox") and got["broken"] == "broken address | do not use"
+    assert got["pimp"] == "personal | imported, unconfirmed" and got["pjob"] == "personal | found on the firm's site"
 
 
 def test_relabel_never_overwrites_a_register_rematch_value(tmp_path):

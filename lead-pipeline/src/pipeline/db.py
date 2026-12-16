@@ -381,6 +381,16 @@ OUTREACH_STATUSES: tuple[str, ...] = (
     "callback",
     "mailsent",
     "bounced",
+    # Phase 2 CRM steps (Roman 16.12): a booked meeting is not a held one ("meeting" stays the held one, as in
+    # the 2025 chain), the NDA, the LOI
+    "meetingset",
+    "nda",
+    "loi",
+)
+# Roman 16.12: a person was reached (a call answered, a reply, a meeting, also a no). Only these statuses put a
+# firm on CRM; No answer, Call back, Mail sent and Bounced keep it on Actionable with its next try
+REACHED_STATUSES: frozenset[str] = frozenset(
+    {"contact", "meetingset", "meeting", "nda", "financials", "offer", "loi", "deal", "hold", "declined"}
 )
 # Enriched panel picks (Roman 11.12): target owner and EBITDA band (NULL = not set)
 TARGET_OWNERS: tuple[str, ...] = ("roman", "chris")
@@ -414,18 +424,23 @@ CONTACT_RESULT_STATUS: dict[str, Optional[str]] = {
     "Call back": "callback",
     "Not interested": "declined",
     "Mail sent": "mailsent",
+    "Replied": "contact",  # a reply to a mail reaches the person (Roman 16.12)
     "Bounced": "bounced",
     # CRM status buttons (the next step of the chain), Hold and Lost
     "Follow-up 1 sent": "followup1",
     "Follow-up 2 sent": "followup2",
     "Contact made": "contact",
     "Back in contact": "contact",
-    "Meeting agreed": "meeting",
+    "Meeting arranged": "meetingset",  # CRM result list (Roman 16.12)
+    "Meeting agreed": "meetingset",
     "Meeting held": "meeting",
+    "NDA signed": "nda",
     "Financials received": "financials",
     "Offer sent": "offer",
+    "LOI signed": "loi",
     "Hold": "hold",
     "Lost": "declined",
+    "Follow-up": None,  # CRM: a follow-up with the person, status unchanged, the next date asked
     "Note": None,  # a plain entry, status unchanged
 }
 

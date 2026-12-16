@@ -358,7 +358,7 @@ def test_a_click_opens_the_firms_in_the_funnel() -> None:
         "label": "Reached out on 16.12.2026",
         "doms": ["c.de", "r1.de"],
     }
-    assert (a["stage"], a["sel"]) == ("crm", "c.de") and a["clicked"] == [
+    assert (a["stage"], a["sel"]) == ("actionable", "c.de") and a["clicked"] == [  # a Call back stays on Actionable (16.12)
         '.side-mode[data-mode="funnel"]'
     ]
     # r5 left out says where it is; a click on r5 alone opens nothing

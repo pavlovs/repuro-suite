@@ -354,7 +354,7 @@ def test_a_click_opens_the_firms_in_the_funnel() -> None:
     )
     a = out["a"]
     assert a["only"] == {
-        "from": "Today",
+        "from": "Activity log",
         "label": "Reached out on 16.12.2026",
         "doms": ["c.de", "r1.de"],
     }

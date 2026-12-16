@@ -290,11 +290,30 @@ def test_priority_and_responsible_in_the_head() -> None:
         "function p2Ed(r, f, shown) { return shown; }"
         "function head(r) { return p2PanelHead(Object.assign({ domain: 'a.de', full_name: 'A GmbH' }, r), p2View(Object.assign({ domain: 'a.de', full_name: 'A GmbH' }, r)), 'enriched'); }"
         "var h = [head({ prio_v2: '2 Add-on', target_owner: 'chris' }), head({ prio_v2: '4 Out' }), head({ prio_v2: '3 Review', review_decision: 'out' }), head({ ma_count: 3 })];"
-        "console.log(JSON.stringify(h.map(function(x) { return [(x.match(/data-prio-set/g) || []).length, (x.match(/data-who-set/g) || []).length, /class=\"on\" data-prio-set=\"2 Add-on\"/.test(x), /class=\"on\" data-who-set=\"chris\"/.test(x), />4 Out</.test(x), /class=\"red\s?[^\"]*\" title=\"Under 5 staff/.test(x)]; })));"
+        "console.log(JSON.stringify(h.map(function(x) { return [(x.match(/data-prio-set/g) || []).length, (x.match(/data-who-set/g) || []).length, /class=\"on\" data-prio-set=\"2 Add-on\"/.test(x), /class=\"on\" data-who-set=\"chris\"/.test(x), />4 Out</.test(x), /class=\"bdg bad\" title=\"Under 5 staff/.test(x)]; })));"
     )
     assert got[0] == [3, 2, True, True, False, False]
     assert got[1][0] == 0 and got[1][4] and got[2][0] == 0 and got[2][4]  # Out: 4 Out, no buttons
-    assert got[3][5] is True  # 3 staff breaks an Out rule: red in the head line
+    assert got[3][5] is True  # 3 staff breaks an Out rule: a red badge in the head
+
+
+def test_badges_show_the_thesis_fit_at_one_look() -> None:
+    """Roman 16.12 18:55: colored badges on top; red only for a real red flag (PE-owned, a group, an Out rule)."""
+    got = _node(
+        "function p2Ed(r, f, shown) { return shown; }"
+        "function badges(r) { r = Object.assign({ domain: 'a.de', full_name: 'A GmbH' }, r); var h = p2Badges(r, p2View(r), 'enriched');"
+        "  return (h.match(/class=\"bdg[^\"]*\"[^>]*>[^<]*/g) || []).map(function(x) { return x.replace(/class=\"bdg ?([^\"]*)\"[^>]*>/, '$1|'); }); }"
+        "console.log(JSON.stringify([badges({ taxo_cell: '1 Platform', ma_count: 40, gesellschafter_name: 'Hans Meier', gesellschafter_share_pct: 100 }),"
+        "  badges({ taxo_cell: '3 Review', ma_count: 200, is_pe_backed: 1 }), badges({ ma_count: 12 })]));"
+    )
+    fam, pe, small = got
+    assert "good|Thesis 4 of 4" in fam and "good|40 staff, platform size" in fam and "good|Family-owned" in fam
+    assert "|Thesis 2 of 4" in pe and "bad|200 staff, too large" in pe and "bad|PE-owned" in pe
+    assert "|No thesis cell" in small and "good|12 staff, add-on size" in small and "|Ownership unknown" in small
+    assert not any(b.startswith("bad|") for b in fam + small)  # no red without a red flag
+    css = TPL[TPL.index("/* ===== THE ONE PANEL") : TPL.index("/* ===== FUNNEL ANALYSIS")]
+    assert ".pf .flags2 li::marker { color: var(--ink-3); }" in css  # research points, no red bullets
+    assert ".pf .blk { border-top: 1px solid var(--line); padding: 11px 0; }" in css  # more space between blocks
 
 
 def test_four_filters_in_a_row_and_counts_follow_the_selection() -> None:

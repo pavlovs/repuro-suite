@@ -1664,7 +1664,11 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .pv-head .hbtns { display: flex; gap: 6px; flex: none; }
 .pf .pv-head .undo { flex: none; border: 1px solid var(--line); border-radius: var(--r); padding: 3px 10px; color: var(--ink); background: var(--surface); display: flex; gap: 5px; align-items: center; }
 .pf .pv-head .city { margin-top: 2px; }
-.pf .pv-head .hl { margin-top: 4px; line-height: 1.45; }
+.pf .pv-head .bdgs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.pf .panel .pv-head .bdg { padding: 1px 8px; border-radius: 4px; background: var(--surface-2); color: var(--ink); white-space: nowrap; line-height: 20px; }
+.pf .panel .pv-head .bdg[title] { cursor: help; }
+.pf .panel .pv-head .bdg.good { background: #e7f1ea; color: var(--ok); }  /* fits the thesis */
+.pf .panel .pv-head .bdg.bad { background: #fde8ec; color: var(--ci-alert); font-weight: 700; }  /* a real red flag only */
 .pf .pv-head .work { display: flex; align-items: center; gap: 8px; margin-top: 8px; white-space: nowrap; }
 .pf .lbl { color: var(--ink-3); }
 .pf .panel .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
@@ -1672,7 +1676,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .panel .seg > *:first-child { border-left: none; }
 .pf .panel .seg > .on { background: rgba(8, 145, 178, .10); color: var(--ci-brand); }
 .pf .panel .p-info.pv-info { padding: 6px 20px 24px; display: block; gap: 0; }
-.pf .blk { border-top: 1px solid var(--line); padding: 6px 0; }
+.pf .blk { border-top: 1px solid var(--line); padding: 11px 0; }
 .pf .blk:first-child { border-top: none; }
 .pf .blk .bh { display: flex; align-items: baseline; gap: 10px; min-height: 22px; }
 .pf .blk .bh[data-blk] { cursor: pointer; }
@@ -1694,7 +1698,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .verdict { line-height: 1.45; margin-top: 2px; }
 .pf .flags2 { margin: 5px 0 0; padding-left: 16px; }
 .pf .flags2 li { margin: 1px 0; line-height: 1.4; }
-.pf .flags2 li::marker { color: var(--ci-alert); }
+.pf .flags2 li::marker { color: var(--ink-3); }  /* research points, no red flag (Roman 16.12) */
 .pf .pv-text { width: 100%; margin: 2px 0 4px; min-height: 34px; height: 34px; resize: vertical; padding: 6px 10px; line-height: 1.45; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); }
 .pf .pv-text:focus { height: 96px; }
 .pf .pv-text#pf-redflags { height: 96px; }
@@ -1865,9 +1869,9 @@ input, select, textarea { font: inherit; color: inherit; }
         <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
         <span class="side-mode-label">Funnel</span>
       </div>
-      <div class="side-mode" data-mode="today" title="Today">
+      <div class="side-mode" data-mode="today" title="Activity log">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>
-        <span class="side-mode-label">Today</span>
+        <span class="side-mode-label">Activity log</span>
       </div>
       <div class="side-mode" data-mode="rules" title="Fit rules">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg>
@@ -2277,7 +2281,7 @@ var TITLES = {
   funnel:   ['Funnel',          'Phase 2: Longlist, Enriched, Actionable, CRM'],
   rules:    ['Fit rules',       'How the thesis fit and the research fit are decided'],
   analysis: ['Funnel analysis', 'Stages by role and segment'],
-  today:    ['Today',           'How the funnel moved in a day or a week'],
+  today:    ['Activity log',    'How the funnel moved in a day or a week'],  // "Today" renamed (Roman 16.12: "this is more like Activity")
   review:   ['Phase 1',         'The 2025 letter campaign'],
   analyze:  ['Phase 1',         'The 2025 letter campaign'],
   map:      ['Phase 1',         'The 2025 letter campaign'],
@@ -2373,7 +2377,7 @@ function renderSubnav() {
   var items = SUBNAV[mode];
   var cur = sub[mode];
   if (!panelItemsEl) return;
-  var modeLabels = { review: 'Phase 1', analyze: 'Phase 1', map: 'Phase 1', funnel: 'Funnel', rules: 'Fit rules', analysis: 'Funnel analysis', today: 'Today' };
+  var modeLabels = { review: 'Phase 1', analyze: 'Phase 1', map: 'Phase 1', funnel: 'Funnel', rules: 'Fit rules', analysis: 'Funnel analysis', today: 'Activity log' };
   if (panelHeaderEl) panelHeaderEl.textContent = modeLabels[mode] || mode;
   panelItemsEl.innerHTML = items.map(function(it) {
     return '<button class="panel-item ' + (it.id === cur ? 'active' : '') + '" data-sub="' + it.id + '" data-group="' + (it.group || mode) + '">' +
@@ -3553,17 +3557,33 @@ function p2ApprWord(r) {
   return { t: t, tip: tip, bad: blocks };
 }
 
-// the head: name and Undo, city, the one line, Priority and Responsible
-function p2PanelHead(r, v, id) {
-  var reg = id !== 'longlist', x = p2Flags(v, reg), n = +(v.staff || v.staff_estimate) || 0;
-  function it(t, bad, tip) { return '<span class="' + (bad ? 'red' : '') + (tip ? ' hov' : '') + '"' + (tip ? ' title="' + p2Esc(tip) + '"' : '') + '>' + p2Esc(t) + '</span>'; }
+// the badges on top (Roman 16.12 18:55: "on top it should showcase the badges that allow with 1 quick view discern if
+// this fits the thesis or not"): green = fits the thesis, red = a real red flag (an Out rule: under 5 or over 150 staff,
+// group or PE owned, approached and blocked), grey = not known or neither. The source or the rule sits on the hover.
+function p2Badge(t, cls, tip) { return '<span class="bdg' + (cls ? ' ' + cls : '') + '"' + (tip ? ' title="' + p2Esc(tip) + '"' : '') + '>' + p2Esc(t) + '</span>'; }
+function p2Badges(r, v, id) {
+  var reg = id !== 'longlist', x = p2Flags(v, reg), n = +(v.staff || v.staff_estimate) || 0, b = [];
+  var tf = v.thesis_fit;
+  b.push(tf ? p2Badge('Thesis ' + tf + ' of 4', tf >= 3 ? 'good' : '', 'Taxonomy cell ' + (r.taxo_cell || '') + (tf >= 3 ? '' : ', not a Platform or Add-on cell'))
+    : p2Badge('No thesis cell', '', 'Segment and role give no taxonomy cell'));
+  if (v.research_fit != null) b.push(p2Badge('Research ' + v.research_fit + ' of 4', v.research_fit >= 3 ? 'good' : '', v.fit_reason || 'website research'));
   var staff = v.staff ? v.staff + ' staff' : v.staff_estimate ? 'About ' + v.staff_estimate + ' staff' : 'Staff unknown';
-  var own = reg ? ({ Family: 'Family', Mixed: 'No person majority', Holding: 'Holding, owner unknown', Group: 'Part of ' + (v.group || 'a group'), PE: 'PE-owned' }[v.ownership] || 'Ownership unknown')
-    : ({ Unknown: 'Ownership unknown', Unclear: 'Ownership unclear' }[x.own[0]] || x.own[0]);
+  var min = +(P2_FIT_RULES || {}).platform_min_staff || 20;
+  b.push(!n ? p2Badge(staff) : n < 5 ? p2Badge(staff + ', too small', 'bad', 'Under 5 staff: an Out rule') : n > 150 ? p2Badge(staff + ', too large', 'bad', 'Over 150 staff: an Out rule')
+    : p2Badge(staff + (n >= min ? ', platform size' : ', add-on size'), 'good', n >= min ? min + ' staff or more' : '5 to ' + (min - 1) + ' staff'));
+  var own = reg ? ({ Family: 'Family-owned', Mixed: 'No person majority', Holding: 'Holding, owner unknown', Group: 'Part of ' + (v.group || 'a group'), PE: 'PE-owned' }[v.ownership] || 'Ownership unknown')
+    : ({ Unknown: 'Ownership unknown', Unclear: 'Ownership unclear', Independent: 'Independent', Group: 'Part of a group', PE: 'PE-owned' }[x.own[0]] || x.own[0]);
   var ownBad = reg ? (v.ownership === 'Group' || v.ownership === 'PE') : x.own[1] === 'bad';
-  var ap = p2ApprWord(r), small = n && n < 5, large = n > 150;
-  var line = [it(staff, small || large, small ? 'Under 5 staff: an Out rule' : large ? 'Over 150 staff: an Out rule' : ''),
-    it(own, ownBad, ownBad ? 'Group or PE owned: an Out rule' : ''), it(p2ContactWord(r, v)), it(ap.t, ap.bad, ap.tip)].join(' · ');
+  var ownGood = reg ? v.ownership === 'Family' : x.own[0] === 'Independent';
+  b.push(p2Badge(own, ownBad ? 'bad' : ownGood ? 'good' : '', ownBad ? 'Group or PE owned: an Out rule' : reg ? 'from the register' : 'per the website research'));
+  var ap = p2ApprWord(r);
+  b.push(p2Badge(ap.t, ap.bad ? 'bad' : '', (ap.bad ? 'Approached and not cleared for recontact\n' : '') + (ap.tip || '')));
+  b.push(p2Badge(p2ContactWord(r, v)));
+  return '<div class="bdgs">' + b.join('') + '</div>';
+}
+
+// the head: name and Undo, city, the badges, Priority and Responsible
+function p2PanelHead(r, v, id) {
   var city = v.city || v.region || '';
   var o = r.target_owner || '', out = r.prio_v2 === '4 Out' || r.review_decision === 'out';
   var prio = out ? '<span class="seg"><span class="on">4 Out</span></span>' : '<span class="seg">' + P2_PRIOS.map(function(p) {
@@ -3572,7 +3592,7 @@ function p2PanelHead(r, v, id) {
   return '<div class="pv-head"><div class="nh"><div class="p-name">' + p2Ed(r, 'full_name', p2Esc(v.name), r.full_name) + '</div>' +
     '<span class="hbtns">' + (pf.site === false ? '<button type="button" class="undo" data-t="site">Show site' + p2K('w') + '</button>' : '') +  // the website bar is hidden with the site: the way back sits here
     '<button type="button" class="undo" data-t="undo">Undo' + p2K('u') + '</button></span></div>' + (city ? '<div class="city">' + p2Esc(city) + '</div>' : '') +
-    '<div class="hl">' + line + '</div><div class="work"><span class="lbl">Priority</span>' + prio + resp + '</div></div>';
+    p2Badges(r, v, id) + '<div class="work"><span class="lbl">Priority</span>' + prio + resp + '</div></div>';
 }
 
 // History: every logged call and mail, newest first (a logged result lands on top), the 2025 letter chain, the
@@ -7357,7 +7377,7 @@ function tdOpen(doms, label, firstDom) {
   if (!doms.length) { showToast('Not in the funnel', 'err'); return; }
   if (doms.length < all.length) showToast(faN(all.length - doms.length) + ' already approached: on the Phase 1 tab');
   var r = p2Rec(firstDom && doms.indexOf(firstDom) >= 0 ? firstDom : doms[0]);
-  pf.only = { from: 'Today', label: label, doms: doms };
+  pf.only = { from: 'Activity log', label: label, doms: doms };
   pf.stage = p2StageOf(r);
   pf.sel[pf.stage] = r.domain; pf.selPos = pf.selPos || {}; pf.selPos[pf.stage] = 0;
   p2Keep = {};

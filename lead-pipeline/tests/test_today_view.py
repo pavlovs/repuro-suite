@@ -189,7 +189,7 @@ RECORDS = [
     ),  # contacted
     _r(
         "r5.de",
-        review_decision="enrich",
+        review_decision="",  # Phase 1, not set back to Enrich (a call-again firm is in the funnel: test_funnel_v2138)
         act_decision="call",
         target_owner="roman",
         outreach_sent_at="2025-06-10",

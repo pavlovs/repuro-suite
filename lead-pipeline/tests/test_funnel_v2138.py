@@ -492,3 +492,12 @@ def test_phase2_login_edits_red_flags_and_sees_them(server: str, db: Path) -> No
         recs = _json.loads(resp.read())["records"]
     assert [r for r in recs if r["domain"] == "dealer.de"][0]["red_flags"] == "Chris flag"
     assert _patch(server, "dealer.de", {"red_flags": 5})[0] == 400
+
+
+def test_phase1_firm_set_back_to_enrich_is_in_the_funnel_again() -> None:
+    # Roman 14.12: a Phase 1 firm without an answer that is set back to Enrich is called again (MedCare Visions among 30)
+    got = _run(
+        "R['p1.de'].review_decision = 'enrich';"
+        "console.log(JSON.stringify({ p1: [p2InFunnel(R['p1.de']), p2StageOf(R['p1.de'])], m: p2InFunnel(R['m.de']) }));"
+    )
+    assert got["p1"] == [True, "enriched"] and got["m"] is False

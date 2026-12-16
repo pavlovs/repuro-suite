@@ -2688,8 +2688,9 @@ function p2Contacted(r) { return p2Log(r).length > 0 || !!P2_P2_STATUS[r.outreac
 var P2_REACHED = { contact: 1, meetingset: 1, meeting: 1, nda: 1, financials: 1, offer: 1, loi: 1, deal: 1, hold: 1, declined: 1 };
 function p2Reached(r) { return p2Contacted(r) && !!P2_REACHED[r.outreach_status || '']; }
 // Firms approached in Phase 1 do not belong in the funnel (Roman 11.12): out before Longlist, in no stage and
-// no count, unless someone contacted them again in Phase 2
-function p2InFunnel(r) { return p2Contacted(r) || !p2Phase1(r); }
+// no count, unless someone contacted them again in Phase 2 or they are set back to Enrich: a firm that never
+// answered is called again (Roman 14.12, recontact marks in approach_manual.csv); its letter shows under Approach
+function p2InFunnel(r) { return p2Contacted(r) || !p2Phase1(r) || r.review_decision === 'enrich'; }
 function p2FunnelRows() { return p2SetRows().filter(p2InFunnel); }
 // the sidecar is written by another process: lists only, dict elements only, every value escaped on output
 function p2List(x) { return Array.isArray(x) ? x.filter(function(e) { return e && typeof e === 'object'; }) : []; }

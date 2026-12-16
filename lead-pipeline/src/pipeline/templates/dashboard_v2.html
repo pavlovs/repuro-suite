@@ -3300,8 +3300,8 @@ function p2Patterns(t, domain) {
 function p2ResearchBlock(r, v) {
   var t = p2Target(v);
   if (!t) return '<div class="research"><span class="none">No owner or managing director known</span></div>';
-  if (r.contact_route) return '';  // the job ran: Best route, Phone and Mail carry what it found
-  // a search that ended without a route (failed, nothing found) offers the button again
+  if (r.contact_route) return '';  // the job ran: Best route, Phone and Mail carry what it found, "No route found" included
+  // a failed search (an error, no route written) offers the button again
   if (!r.contact_research_at || String(r.contact_checked_at || '') >= String(r.contact_research_at)) return '<div class="research"><button class="linkbtn" id="pf-research">Find a direct contact</button></div>';
   var when = String(r.contact_research_at).slice(0, 10);
   return '<div class="research">Contact search running since ' + (when === p2Today() ? 'today' : p2Date(when)) + ' (' + p2Esc(actorLabel(r.contact_research_by)) + ')</div>';

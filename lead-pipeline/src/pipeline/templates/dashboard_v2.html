@@ -7444,6 +7444,7 @@ function tdBoard(P, S, k, perTxt, whoLbl, past) {  // past: the totals are today
   var C = [  // tot: the stage's firms; on: moved on; parts: [firms, words, kind (open / fell), hover, extra words]
     { h: 'Reviewed', s: 'reviewed', tot: P.all.concat(P.approached), tt: 'on the long list', on: P.enriched.concat(direct),
       onTip: direct.length ? ': ' + faN(n(P.enriched)) + ' sent to Enrich, ' + faN(n(direct)) + ' contacted without Enrich (broker listings)' : '', parts: [
+      [direct, 'contacted without Enrich', 'on', 'broker listings: contacted straight away, so they moved on without Enrich'],  // the column adds up to its total (review 16.12)
       [P.undecided, 'still on the long list', 'open', 'not decided yet, or kept on the long list'],
       [P.out, 'out', 'fell', 'set to Out at review'],
       [P.approached, 'already approached', 'fell', 'in Phase 1; they sit on the Phase 1 tab, outside the funnel']] },
@@ -7470,7 +7471,7 @@ function tdBoard(P, S, k, perTxt, whoLbl, past) {  // past: the totals are today
       '<button type="button" class="n' + (n(a) ? '' : ' z') + '" data-o="s' + i + '">' + faN(n(a)) + '</button>' +
       '<button type="button" class="tt" data-o="t' + i + '" title="' + p2Esc(pct ? faN(n(tot)) + ' of ' + faN(prev) + ' ' + C[i - 1].h + ' in total went on to ' + c.h : '') + '">' + faN(n(tot)) + ' ' + (c.tt || 'in total') + (past ? ' today' : '') + '<span class="sh">' + (pct || '&nbsp;') + '</span></button></div>';
     bot += '<div class="c">' + c.parts.filter(function(x) { return x[0].length; }).map(function(x, j) {
-      open['n' + i + j] = [x[0], c.h + ': ' + x[1], x === c.parts[2] && i === 0];
+      open['n' + i + j] = [x[0], c.h + ': ' + x[1], x[0] === P.approached];
       return '<button type="button" data-o="n' + i + j + '" title="' + p2Esc(x[3]) + '"><i class="sw ' + x[2] + '"></i>' + faN(x[0].length) + ' ' + x[1] + (x[4] || '') + '</button>';
     }).join('') + '</div>';
   });
@@ -7483,7 +7484,7 @@ function tdBoard(P, S, k, perTxt, whoLbl, past) {  // past: the totals are today
   var svg = '', i, hh = v.map(hs);
   for (i = 0; i <= last; i++) {
     var c = C[i], x0 = i * cw + pad, x1 = (i + 1) * cw - pad, hOn = Math.min(hh[i], hs(n(c.on)));
-    var rest = c.parts.filter(function(x) { return x[0].length; }), restN = rest.reduce(function(s, x) { return s + x[0].length; }, 0), y = y0 + hOn;
+    var rest = c.parts.filter(function(x) { return x[0].length && x[2] !== 'on'; }), restN = rest.reduce(function(s, x) { return s + x[0].length; }, 0), y = y0 + hOn;
     if (hOn) svg += '<rect class="on" x="' + f(x0) + '" y="' + f(y0) + '" width="' + f(x1 - x0) + '" height="' + f(hOn) + '"><title>' + p2Esc(faN(n(c.on)) + ' ' + (i === C.length - 1 ? c.h : c.onTip ? 'moved on' + c.onTip : 'moved on to ' + C[i + 1].h)) + '</title></rect>';
     rest.forEach(function(x) {
       var h = (hh[i] - hOn) * x[0].length / (restN || 1);

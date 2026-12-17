@@ -4,9 +4,9 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
-## v2.1.52 — 2026-12-16 (built, not deployed)
+## v2.1.52 — 2026-12-17
 
-ALLEX dashboard v2.1.67 (v2.1.66 stays free for v2.1.51, broker matching and Phase 1 status), on top of v2.1.50. No new column: the page data gains the funnel decisions of the last 70 days from activity_log (`funnel_events`, read only); `outreach_status` takes three new values (`meetingset`, `nda`, `loi`) written by the CRM results.
+ALLEX dashboard v2.1.67, deployed 17.12.2026 as Fly v157 (Roman 17.12: "go deploy once the funnel is fixed and ready to go"). Shipped files hash-checked on the box; data gate on a live copy identical before and after (3 data findings, as on v2.1.50). (v2.1.66 stays free for v2.1.51, broker matching and Phase 1 status), on top of v2.1.50. No new column: the page data gains the funnel decisions of the last 70 days from activity_log (`funnel_events`, read only); `outreach_status` takes three new values (`meetingset`, `nda`, `loi`) written by the CRM results.
 
 ### ALLEX — One panel for all four stages (Roman 16.12, mockup v4, "fold codes is fine")
 - **One head**: the name and Undo (Show site next to it when the site is hidden), the city, the badges, then Priority and Responsible on one line.

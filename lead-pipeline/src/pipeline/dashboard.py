@@ -37,7 +37,7 @@ _USE_V1: bool = False
 _LOOKUP_LOCK = threading.Lock()
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.68"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.69"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -853,6 +853,7 @@ PHASE2_FIELDS: frozenset[str] = frozenset(
         "contact_checked_at",  # the search ended: the panel offers the button again (Roman 16.12)
         "contact_prov",
         "contact_confidence",
+        "contact_source",  # "phone: Lusha (mobile)": the panel names Lusha as the source (17.12)
         # Enriched panel (Roman 11.12): target owner, EBITDA band, address, region; record id (log rows)
         "target_owner",
         "ebitda_band",

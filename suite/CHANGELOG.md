@@ -4,6 +4,15 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.54 — 2026-12-17 (built, not deployed)
+
+ALLEX dashboard v2.1.69, on top of v2.1.53. Roman 17.12: "Before you start the direct-contact search - I would like to integrate the free version or low cost version of LUSHA incl. its Claude MCP/API tool then go!" Lusha's API (read 17.12): POST https://api.lusha.com/v3/contacts/search-and-enrich, header api_key; 1 credit for the search, 1 per revealed mail, 5 per revealed phone; Free 40 credits a month (API with strict rate limits), Starter 400 ($49.90 a month), Pro 600 ($69.90). Off until the Fly secret LUSHA_API_KEY is set; the month's budget is LUSHA_MONTHLY_CREDITS (default 40), counted in table lusha_calls. A dry run never calls Lusha. The Lusha MCP for Claude (https://mcp.lusha.com, OAuth) is a connector each user adds in Claude, not part of ALLEX.
+
+### ALLEX — Lusha in the direct-contact search
+- After the firm's own site and the mail server check, the search asks Lusha for what is still missing: the owner's or managing director's own mail, own line, or both. A number Lusha marks do-not-call is skipped.
+- The panel names the source: "from Lusha" next to a mail or a direct line found there.
+- Lusha stops for the month when its credit budget is used; the rest of the search runs as before.
+
 ## v2.1.53 — 2026-12-17
 
 ALLEX dashboard v2.1.68, deployed 17.12.2026 as Fly v158 on Roman's "go deploy"; shipped files hash-checked on the box, data gate identical before and after. On top of v2.1.52. Roman 17.12: "No, when a call was made it should move to CRM" (reverses his 16.12 rule "it stays inactionable until we fucking reach it"); on the Activity funnel: "numers cahnge when you take another day or week or overview but the displayed funnel graphic does not change", then "Please change the funnel again as discussed"; "include the popup with the changelog again". No data change: stages are computed on the page. The popup reads the newest entry of this file with an ALLEX section (the image now carries suite/CHANGELOG.md); every line under an ALLEX heading is shown to the users, so they are written for them.

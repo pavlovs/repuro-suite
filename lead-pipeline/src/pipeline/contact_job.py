@@ -267,9 +267,8 @@ def _fold(s: str) -> str:
     return re.sub(r"\b(tel|fon|fax|mobil|handy)\.(?=[+0(])", r"\1. ", s)
 
 
-def name_parts(name: str) -> Optional[tuple[str, str]]:
-    """(first, last) transliterated; titles and bracketed degrees dropped; 'von'/'van' kept with the
-    last name."""
+def name_words(name: str) -> Optional[tuple[str, str]]:
+    """(first, last) as written; titles and bracketed degrees dropped; 'von'/'van' kept with the last name."""
     words = [
         w
         for w in TITLES.sub(" ", re.sub(r"\([^)]*\)", " ", name))
@@ -281,8 +280,16 @@ def name_parts(name: str) -> Optional[tuple[str, str]]:
         return None
     last = words[-1]
     if len(words) >= 3 and words[-2].lower() in ("von", "van", "de", "zu"):
-        last = words[-2] + words[-1]
-    f, l = translit(words[0]), translit(last)
+        last = words[-2] + " " + words[-1]
+    return words[0], last
+
+
+def name_parts(name: str) -> Optional[tuple[str, str]]:
+    """(first, last) transliterated, for mail addresses."""
+    w = name_words(name)
+    if not w:
+        return None
+    f, l = translit(w[0]), translit(w[1].replace(" ", ""))
     return (f, l) if f and l else None
 
 
@@ -1099,6 +1106,95 @@ def search_provider_from_env() -> Optional[SearchProvider]:
     return None
 
 
+# -- Lusha (Roman 17.12: "integrate the free version or low cost version of LUSHA incl. its Claude MCP/API tool") --
+# Paid data, so it runs last: only for a firm whose own site and the mail server check left no own mail or no own
+# line, and only within the month's credit budget. Docs (read 17.12.2026): POST https://api.lusha.com/v3/contacts/
+# search-and-enrich, header api_key; one search credit per result plus 1 per revealed email and 5 per revealed phone;
+# Free plan 40 credits a month, Starter 400, Pro 600. Key: LUSHA_API_KEY (a Fly secret only Roman sets); budget:
+# LUSHA_MONTHLY_CREDITS (default 40, the Free plan).
+LUSHA_URL = "https://api.lusha.com/v3/contacts/search-and-enrich"
+LUSHA_WORST = {"emails": 1, "phones": 5}  # per revealed field, plus 1 for the search
+
+
+def ensure_lusha_schema(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS lusha_calls (id INTEGER PRIMARY KEY, at TEXT, domain TEXT, credits INTEGER,"
+        " found TEXT)"
+    )
+
+
+class LushaClient:
+    """One call per firm: the target's first and last name with the firm's domain and name. Spends only within
+    the month's budget, counted in table lusha_calls (credits as Lusha bills them)."""
+
+    def __init__(self, key: str, conn: Optional[sqlite3.Connection], monthly: int, post: Optional[Callable] = None) -> None:
+        self.key, self.conn, self.monthly = key, conn, monthly
+        self.post = post or httpx.post
+
+    def spent(self) -> int:
+        if self.conn is None:
+            return 0
+        ensure_lusha_schema(self.conn)
+        month = _now()[:7]
+        r = self.conn.execute("SELECT COALESCE(SUM(credits), 0) FROM lusha_calls WHERE substr(at, 1, 7) = ?", (month,)).fetchone()
+        return int(r[0] or 0)
+
+    def lookup(self, first: str, last: str, domain: str, firm: str, reveal: list[str]) -> dict:
+        """{"emails": [...], "phones": [...], "credits": n, "note": str}; note says why nothing came back."""
+        worst = 1 + sum(LUSHA_WORST[x] for x in reveal)
+        if self.spent() + worst > self.monthly:
+            return {"emails": [], "phones": [], "credits": 0, "note": f"budget of {self.monthly} credits this month used"}
+        body = {
+            "contacts": [{"clientReferenceId": domain, "firstName": first, "lastName": last,
+                          "companyName": firm or None, "companyDomain": domain}],
+            "reveal": reveal,
+        }
+        r = self.post(LUSHA_URL, json=body, headers={"api_key": self.key, "Content-Type": "application/json"}, timeout=30)
+        if r.status_code == 451:
+            return {"emails": [], "phones": [], "credits": 0, "note": "blocked by Lusha under GDPR"}
+        if r.status_code in (402, 429):
+            return {"emails": [], "phones": [], "credits": 0, "note": f"Lusha refused ({r.status_code}: no credits or rate limit)"}
+        r.raise_for_status()
+        data = r.json() or {}
+        credits = int(((data.get("billing") or {}).get("creditsCharged")) or 0)
+        res = (data.get("results") or [{}])[0] or {}
+        out = {"emails": res.get("emails") or [], "phones": res.get("phones") or [], "credits": credits,
+               "note": ((res.get("error") or {}).get("code") or "") if res.get("error") else ""}
+        if self.conn is not None:
+            self.conn.execute(
+                "INSERT INTO lusha_calls (at, domain, credits, found) VALUES (?, ?, ?, ?)",
+                (_now(), domain, credits, json.dumps({"emails": len(out["emails"]), "phones": len(out["phones"]), "note": out["note"]})),
+            )
+            self.conn.commit()
+        return out
+
+
+def lusha_from_env(conn: Optional[sqlite3.Connection]) -> Optional[LushaClient]:
+    """OFF (None) unless LUSHA_API_KEY is set."""
+    key = os.environ.get("LUSHA_API_KEY")
+    if not key:
+        return None
+    try:
+        monthly = int(os.environ.get("LUSHA_MONTHLY_CREDITS") or 40)
+    except ValueError:
+        monthly = 40
+    return LushaClient(key, conn, monthly)
+
+
+def apply_lusha(res: dict, found: dict) -> None:
+    """Lusha's own mail and own line fill only what the site left open; a number marked do-not-call is skipped."""
+    if res.get("email_confidence") not in ("found on a page", "pattern confirmed by the mail server"):
+        work = [e for e in found["emails"] if e.get("email") and e.get("type") in ("work", "unknown")]
+        if work:
+            res.update(email=work[0]["email"], email_source="Lusha", email_url=None,
+                       email_confidence="found in Lusha" + (f" ({work[0]['confidence']})" if work[0].get("confidence") else ""))
+            res.pop("guess", None)
+    if res.get("phone_kind") != "direct":
+        own = [p for p in found["phones"] if p.get("number") and p.get("type") in ("direct", "mobile") and not p.get("doNotCall")]
+        if own:
+            res.update(phone=own[0]["number"], phone_source=f"Lusha ({own[0]['type']})", phone_url=None, phone_kind="direct")
+
+
 LEGAL_WORDS = re.compile(
     r"(?i)\b(gmbh|mbh|ug|ag|kg|co|ohg|e\.?\s?k|gbr|inh|haftungsbeschränkt|ltd|limited|gesellschaft|"
     r"medizintechnik|medizin|medical|technik|systeme?|service|vertrieb|elektronik|und|für|fuer|der|die|das)\b\.?"
@@ -1366,16 +1462,18 @@ ROUTES = (
 )
 
 
+def own_mail(res: dict) -> bool:
+    c = res.get("email_confidence") or ""
+    return c in ("found on a page", "pattern confirmed by the mail server") or c.startswith("found in Lusha")
+
+
 def route_label(res: dict) -> str:
     """One honest label: what Roman can actually use to reach the person, best first."""
-    own_mail = res.get("email_confidence") in (
-        "found on a page",
-        "pattern confirmed by the mail server",
-    )
+    own_mail_ = own_mail(res)
     own_line = res.get("phone_kind") == "direct"
-    if own_line and own_mail:
+    if own_line and own_mail_:
         return "Own line and email"
-    if own_mail:
+    if own_mail_:
         return "Own email"
     if own_line:
         return "Own line"
@@ -1508,6 +1606,7 @@ def research(
     smtp_fn: Optional[Callable[..., SmtpVerdict]] = None,
     search: Optional[SearchProvider] = None,
     pause: float = 0.5,
+    lusha: Optional["LushaClient"] = None,
 ) -> dict:
     """One firm: returns {name, role, email, email_source, email_confidence, email_url, phone,
     phone_source, phone_url, phone_kind, firm_mobile, second_email, assistant, profiles, guess,
@@ -1618,11 +1717,20 @@ def research(
         )
     else:
         res["tried"].append("profile search: off (no search key)")
+    need = [k for k, miss in (("emails", not own_mail(res)), ("phones", res.get("phone_kind") != "direct")) if miss]
+    if lusha is not None and need:
+        try:
+            first, last = name_words(tgt.name) or (tgt.first, tgt.last)  # Lusha matches names as written
+            found = lusha.lookup(first, last, domain, row["full_name"] or "", need)
+            apply_lusha(res, found)
+            got = [w for w, ok in (("mail", res.get("email_source") == "Lusha"), ("line", str(res.get("phone_source", "")).startswith("Lusha"))) if ok]
+            res["tried"].append(f"Lusha ({', '.join(need)}): {' and '.join(got) or 'nothing'}, {found['credits']} credits" + (f", {found['note']}" if found["note"] else ""))
+        except httpx.HTTPError as e:
+            res["tried"].append(f"Lusha: failed ({str(e)[:80]})")
+    elif need:
+        res["tried"].append("Lusha: off (no key)")
     res["route"] = route_label(res)
-    direct_mail = res.get("email_confidence") in (
-        "found on a page",
-        "pattern confirmed by the mail server",
-    )
+    direct_mail = own_mail(res)
     res["status"] = (
         "done" if direct_mail and res.get("phone_kind") == "direct" else "needs_deeper"
     )
@@ -1713,6 +1821,7 @@ def run(
     conn.row_factory = sqlite3.Row
     out = []
     search = None if dry_run else search_provider_from_env()  # a dry run spends no paid queries
+    lusha = None if dry_run else lusha_from_env(conn)
     reset_host_state()
     try:
         if not dry_run:
@@ -1739,7 +1848,7 @@ def run(
                 )
                 conn.commit()
             try:
-                res = research(row, smtp=smtp and not dry_run, search=search)
+                res = research(row, smtp=smtp and not dry_run, search=search, lusha=lusha)
             except Exception as e:  # noqa: BLE001 - one firm must not stop the queue
                 logger.exception("contact research failed for %s", job["domain"])
                 res = {"status": "failed", "error": str(e)[:300], "tried": []}

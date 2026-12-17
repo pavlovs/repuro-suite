@@ -4,12 +4,22 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
-## v2.1.53 — 2026-12-17 (built, not deployed)
+## v2.1.53 — 2026-12-17
 
-ALLEX dashboard v2.1.68, on top of v2.1.52. No data change: the stage is computed on the page.
+ALLEX dashboard v2.1.68, on top of v2.1.52. Roman 17.12: "No, when a call was made it should move to CRM" (reverses his 16.12 rule "it stays inactionable until we fucking reach it"); on the Activity funnel: "numers cahnge when you take another day or week or overview but the displayed funnel graphic does not change", then "Please change the funnel again as discussed"; "include the popup with the changelog again". No data change: stages are computed on the page. The popup reads the newest entry of this file with an ALLEX section (the image now carries suite/CHANGELOG.md); every line under an ALLEX heading is shown to the users, so they are written for them.
 
-### ALLEX — A call or mail made moves a firm to CRM (Roman 17.12: "No, when a call was made it should move to CRM")
-- Reverses the 16.12 rule ("it stays inactionable until we fucking reach it"): every firm with a logged call or mail, or a Phase 2 status (No answer, Call back, Mail sent, Bounced), sits on CRM, whatever came back; Actionable holds the Call / Mail firms nobody contacted yet. On the live copy of 17.12 01:30: CRM 24 to do of 26 (12 Call back, 8 Mail sent, 3 Reached, 2 Not interested, 1 No answer), Actionable 96 of 122 (was CRM 3 of 5, Actionable 117 of 122). Funnel analysis and the Activity view read the same rule. CRM keeps its sort by status.
+### ALLEX — CRM holds every firm we contacted
+- A firm moves to CRM as soon as a call or mail is logged, whatever came back, No answer and Call back included. Actionable holds the firms set to Call or Mail with nothing logged yet.
+- On today's data: CRM 26 firms (24 to do: 12 call-backs, 8 mails sent, 3 reached, 1 no answer), Actionable 96 to do.
+
+### ALLEX — Activity follows the period
+- The funnel shows the firms someone worked on in the chosen day or week (a decision, a call or a mail) and how far each of them has come by now; the numbers on top are the funnel's own.
+- All time shows every firm in the funnel, where it stands now.
+- With Roman or Chris selected: the firms that person worked on (All time: the firms they are responsible for).
+- The sprint goals under Contacted and Reached keep counting the whole sprint.
+
+### ALLEX — What's new
+- This note opens once after each release and says what changed.
 
 ## v2.1.52 — 2026-12-17
 

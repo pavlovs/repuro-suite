@@ -42,6 +42,7 @@ COPY dealroom/ /app/dealroom/
 COPY cockpit/ /app/cockpit/
 COPY boardroom/ /app/boardroom/
 COPY suite/static/ /app/suite/static/
+COPY suite/CHANGELOG.md /app/suite/CHANGELOG.md
 
 # --- Config files ---
 COPY suite/Caddyfile /etc/caddy/Caddyfile

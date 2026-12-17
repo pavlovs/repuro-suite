@@ -7585,7 +7585,7 @@ function tdBoard(P, k, perTxt, whoLbl, today, stock) {
   N.forEach(function(x, i) {
     if (x.h) svg += '<rect x="' + f(x.x) + '" y="' + f(x.top) + '" width="' + NW + '" height="' + f(x.h) + '" rx="3" fill="var(--ci-brand)"' + tipA(tdCard(C[i].h + ' ' + faN(n(C[i].all)))) + ' data-o="a' + i + '"></rect>';
   });
-  if (!n(P.all)) { el.innerHTML = '<div class="td-hd">' + hd + '</div><div class="td-none">No firm worked on ' + p2Esc(perTxt + whoLbl) + '.</div>'; return; }
+  if (!n(P.all)) { el.innerHTML = '<div class="td-hd">' + hd + '</div><div class="td-none">No decision, call or mail ' + p2Esc(perTxt + whoLbl) + '.</div>'; return; }
   el.innerHTML = '<div class="td-hd">' + hd + '</div><svg class="td-sk" viewBox="0 0 ' + Math.round(W) + ' ' + HS + '" role="img" aria-label="Funnel: per stage the firms that moved on, are still open, or fell out">' + svg + '</svg>';
   el.querySelectorAll('[data-o]').forEach(function(b) {
     b.onclick = function() { var o = open[b.getAttribute('data-o')]; if (tip) tip.style.display = 'none'; if (o && o[0].length) tdOpen(o[0], o[1]); };

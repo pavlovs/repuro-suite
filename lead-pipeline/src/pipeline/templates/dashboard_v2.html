@@ -3522,7 +3522,7 @@ function p2PhoneInfo(r, v) {
   var d = p2Digits(v.phone), a = (r.contact_prov || {}).gf_phone;
   if (r.gf_phone && d === p2Digits(r.gf_phone)) return p2ByPerson(a) ? { word: '', src: 'entered by ' + actorLabel(a) } : { word: 'unconfirmed', src: 'imported, may be the switchboard' };
   if (r.owner_phone && d === p2Digits(r.owner_phone)) {
-    if (r.owner_phone_kind === 'direct') return r.contact_route ? { word: 'direct line', src: "beside the name on the firm's site" } : { word: 'unconfirmed', src: 'marked direct by the old check, may be wrong' };
+    if (r.owner_phone_kind === 'direct') return r.contact_route ? { word: 'direct line', src: /phone: Lusha/.test(r.contact_source || '') ? 'from Lusha' : "beside the name on the firm's site" } : { word: 'unconfirmed', src: 'marked direct by the old check, may be wrong' };
     if (r.owner_phone_kind === 'switchboard') return { word: 'switchboard', src: 'found by the contact search' };
     return { word: 'unconfirmed', src: 'kind unknown' };
   }
@@ -3535,7 +3535,7 @@ function p2MailInfo(r, v) {
   if (!m) return null;
   var a = (r.contact_prov || {}).gf_email, src;  // v.email is a personal address only (p2View, Roman 16.12: "you can ignore info@")
   if (r.owner_email && m.toLowerCase() !== String(r.gf_email || '').trim().toLowerCase())
-    src = r.contact_confidence === 'pattern confirmed by the mail server' ? 'confirmed by the mail server' : "found on the firm's site";
+    src = r.contact_confidence === 'pattern confirmed by the mail server' ? 'confirmed by the mail server' : /^found in Lusha/.test(r.contact_confidence || '') ? 'from Lusha' + (r.contact_confidence.slice(14) || '') : "found on the firm's site";
   else if (p2ByPerson(a)) src = 'entered by ' + actorLabel(a);
   else if (a === 'imprint') src = 'from the imprint';
   else src = 'imported, unconfirmed';

@@ -1113,7 +1113,8 @@ def search_provider_from_env() -> Optional[SearchProvider]:
 # Free plan 40 credits a month, Starter 400, Pro 600. Key: LUSHA_API_KEY (a Fly secret only Roman sets); budget:
 # LUSHA_MONTHLY_CREDITS (default 40, the Free plan).
 LUSHA_URL = "https://api.lusha.com/v3/contacts/search-and-enrich"
-LUSHA_WORST = {"emails": 1, "phones": 5}  # per revealed field, plus 1 for the search
+LUSHA_WORST = {"emails": 2, "phones": 10}  # reserved per call: up to 2 mails and 2 phones revealed, plus 1 for the search
+LUSHA_REASK_DAYS = 90  # a firm Lusha was asked about is not asked again within this time
 
 
 def ensure_lusha_schema(conn: sqlite3.Connection) -> None:
@@ -1130,6 +1131,7 @@ class LushaClient:
     def __init__(self, key: str, conn: Optional[sqlite3.Connection], monthly: int, post: Optional[Callable] = None) -> None:
         self.key, self.conn, self.monthly = key, conn, monthly
         self.post = post or httpx.post
+        self.stopped = ""  # set after 402 / 429: no more calls in this run
 
     def spent(self) -> int:
         if self.conn is None:
@@ -1139,33 +1141,64 @@ class LushaClient:
         r = self.conn.execute("SELECT COALESCE(SUM(credits), 0) FROM lusha_calls WHERE substr(at, 1, 7) = ?", (month,)).fetchone()
         return int(r[0] or 0)
 
+    def asked(self, domain: str) -> str:
+        """The day Lusha was last asked about this firm within LUSHA_REASK_DAYS, else ''."""
+        if self.conn is None:
+            return ""
+        ensure_lusha_schema(self.conn)
+        r = self.conn.execute(
+            "SELECT MAX(at) FROM lusha_calls WHERE domain = ? AND at >= datetime('now', ?)",
+            (domain, f"-{LUSHA_REASK_DAYS} days"),
+        ).fetchone()
+        return (r[0] or "")[:10] if r else ""
+
     def lookup(self, first: str, last: str, domain: str, firm: str, reveal: list[str]) -> dict:
-        """{"emails": [...], "phones": [...], "credits": n, "note": str}; note says why nothing came back."""
+        """{"emails": [...], "phones": [...], "credits": n, "note": str}; note says why nothing came back. The
+        call is booked at its worst case before it goes out and corrected to the billed credits after, so no
+        failure after Lusha charged can leave the budget short."""
+        none = {"emails": [], "phones": [], "credits": 0}
+        if self.conn is None:
+            return {**none, "note": "no database for the credit budget"}
+        if self.stopped:
+            return {**none, "note": self.stopped}
         worst = 1 + sum(LUSHA_WORST[x] for x in reveal)
         if self.spent() + worst > self.monthly:
-            return {"emails": [], "phones": [], "credits": 0, "note": f"budget of {self.monthly} credits this month used"}
-        body = {
-            "contacts": [{"clientReferenceId": domain, "firstName": first, "lastName": last,
-                          "companyName": firm or None, "companyDomain": domain}],
-            "reveal": reveal,
-        }
-        r = self.post(LUSHA_URL, json=body, headers={"api_key": self.key, "Content-Type": "application/json"}, timeout=30)
-        if r.status_code == 451:
-            return {"emails": [], "phones": [], "credits": 0, "note": "blocked by Lusha under GDPR"}
-        if r.status_code in (402, 429):
-            return {"emails": [], "phones": [], "credits": 0, "note": f"Lusha refused ({r.status_code}: no credits or rate limit)"}
+            return {**none, "note": f"budget of {self.monthly} credits this month used"}
+        cur = self.conn.execute(
+            "INSERT INTO lusha_calls (at, domain, credits, found) VALUES (?, ?, ?, 'pending')", (_now(), domain, worst)
+        )
+        self.conn.commit()
+        row_id = cur.lastrowid
+        contact = {"clientReferenceId": domain, "firstName": first, "lastName": last, "companyDomain": domain}
+        if firm:
+            contact["companyName"] = firm
+        r = self.post(LUSHA_URL, json={"contacts": [contact], "reveal": reveal},
+                      headers={"api_key": self.key, "Content-Type": "application/json"}, timeout=30)
+        refused = {451: "blocked by Lusha under GDPR", 402: "Lusha refused: no credits left", 429: "Lusha refused: rate limit"}
+        if r.status_code in refused:
+            self.conn.execute("DELETE FROM lusha_calls WHERE id = ?", (row_id,))
+            self.conn.commit()
+            if r.status_code in (402, 429):
+                self.stopped = refused[r.status_code]
+            return {**none, "note": refused[r.status_code]}
         r.raise_for_status()
         data = r.json() or {}
-        credits = int(((data.get("billing") or {}).get("creditsCharged")) or 0)
-        res = (data.get("results") or [{}])[0] or {}
-        out = {"emails": res.get("emails") or [], "phones": res.get("phones") or [], "credits": credits,
-               "note": ((res.get("error") or {}).get("code") or "") if res.get("error") else ""}
-        if self.conn is not None:
-            self.conn.execute(
-                "INSERT INTO lusha_calls (at, domain, credits, found) VALUES (?, ?, ?, ?)",
-                (_now(), domain, credits, json.dumps({"emails": len(out["emails"]), "phones": len(out["phones"]), "note": out["note"]})),
-            )
-            self.conn.commit()
+        billed = (data.get("billing") or {}).get("creditsCharged") if isinstance(data, dict) else None
+        known = isinstance(billed, int) and not isinstance(billed, bool) and billed >= 0
+        credits = billed if known else worst  # unknown: keep the worst case booked
+        if not known:
+            logger.warning("Lusha response for %s carries no credit count; %s booked", domain, worst)
+        results = data.get("results") if isinstance(data, dict) else None
+        res = results[0] if isinstance(results, list) and results and isinstance(results[0], dict) else {}
+        err = res.get("error") if isinstance(res.get("error"), dict) else {}
+        out = {"emails": [e for e in res.get("emails") or [] if isinstance(e, dict)],
+               "phones": [p for p in res.get("phones") or [] if isinstance(p, dict)],
+               "credits": credits, "note": err.get("code") or ""}
+        self.conn.execute(
+            "UPDATE lusha_calls SET credits = ?, found = ? WHERE id = ?",
+            (credits, json.dumps({"emails": len(out["emails"]), "phones": len(out["phones"]), "note": out["note"]}), row_id),
+        )
+        self.conn.commit()
         return out
 
 
@@ -1181,10 +1214,15 @@ def lusha_from_env(conn: Optional[sqlite3.Connection]) -> Optional[LushaClient]:
     return LushaClient(key, conn, monthly)
 
 
-def apply_lusha(res: dict, found: dict) -> None:
-    """Lusha's own mail and own line fill only what the site left open; a number marked do-not-call is skipped."""
+def apply_lusha(res: dict, found: dict, domain: str = "") -> None:
+    """Lusha's own mail and own line fill only what the site left open; a mail at another domain (a parent, an
+    old employer) and a number marked do-not-call are skipped."""
+    def at_firm(m: str) -> bool:
+        host = m.rsplit("@", 1)[-1].lower()
+        return not domain or host == domain or host.endswith("." + domain)
+
     if res.get("email_confidence") not in ("found on a page", "pattern confirmed by the mail server"):
-        work = [e for e in found["emails"] if e.get("email") and e.get("type") in ("work", "unknown")]
+        work = [e for e in found["emails"] if e.get("email") and e.get("type") in ("work", "unknown") and at_firm(str(e["email"]))]
         if work:
             res.update(email=work[0]["email"], email_source="Lusha", email_url=None,
                        email_confidence="found in Lusha" + (f" ({work[0]['confidence']})" if work[0].get("confidence") else ""))
@@ -1717,16 +1755,27 @@ def research(
         )
     else:
         res["tried"].append("profile search: off (no search key)")
-    need = [k for k, miss in (("emails", not own_mail(res)), ("phones", res.get("phone_kind") != "direct")) if miss]
-    if lusha is not None and need:
+    def _col(k: str) -> str:
+        try:
+            return str(row[k] or "").strip()
+        except (KeyError, IndexError):
+            return ""
+
+    has_mail = any(m and m.split("@")[0].lower() not in GENERIC for m in (_col("owner_email"), _col("gf_email")))
+    has_line = _col("owner_phone_kind") == "direct"  # a mail or line already in ALLEX is not bought again
+    need = [k for k, miss in (("emails", not own_mail(res) and not has_mail), ("phones", res.get("phone_kind") != "direct" and not has_line)) if miss]
+    asked = lusha.asked(domain) if lusha is not None and need else ""
+    if asked:
+        res["tried"].append(f"Lusha: already asked on {asked}")
+    elif lusha is not None and need:
         try:
             first, last = name_words(tgt.name) or (tgt.first, tgt.last)  # Lusha matches names as written
             found = lusha.lookup(first, last, domain, row["full_name"] or "", need)
-            apply_lusha(res, found)
+            apply_lusha(res, found, domain)
             got = [w for w, ok in (("mail", res.get("email_source") == "Lusha"), ("line", str(res.get("phone_source", "")).startswith("Lusha"))) if ok]
             res["tried"].append(f"Lusha ({', '.join(need)}): {' and '.join(got) or 'nothing'}, {found['credits']} credits" + (f", {found['note']}" if found["note"] else ""))
-        except httpx.HTTPError as e:
-            res["tried"].append(f"Lusha: failed ({str(e)[:80]})")
+        except Exception as e:  # noqa: BLE001 - a Lusha failure must not lose the site's findings
+            res["tried"].append(f"Lusha: failed ({type(e).__name__})")
     elif need:
         res["tried"].append("Lusha: off (no key)")
     res["route"] = route_label(res)
@@ -1787,6 +1836,10 @@ def write_contact(conn: sqlite3.Connection, domain: str, res: dict) -> list[str]
     )
     if better:
         new["owner_phone_kind"] = "direct"
+        for col in ("contact_source", "contact_url"):  # the label follows the number that replaced the old one
+            if new.get(col) and col in cur.keys() and cur[col] not in (None, "") and cur[col] != new[col]:
+                conn.execute(f"UPDATE company_records SET {col} = ? WHERE domain = ?", (new[col], domain))
+                pipeline_db.log_activity(conn, domain, ACTOR, col, cur[col], str(new[col]))
     for col, val in new.items():
         if val in (None, "") or (
             cur[col] not in (None, "")

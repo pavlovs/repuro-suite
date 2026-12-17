@@ -49,9 +49,9 @@ def test_one_call_with_name_domain_and_only_the_missing_fields() -> None:
 
 
 def test_the_monthly_budget_stops_the_call() -> None:
-    c, calls = _client(10, FOUND)
-    c.lookup("Eva", "Muster", "a.de", "A", ["emails", "phones"])  # 7 credits
-    out = c.lookup("Jan", "Muster", "b.de", "B", ["emails", "phones"])  # worst case 7 more: over 10
+    c, calls = _client(19, FOUND)
+    c.lookup("Eva", "Muster", "a.de", "A", ["emails", "phones"])  # 13 booked, 7 billed
+    out = c.lookup("Jan", "Muster", "b.de", "B", ["emails", "phones"])  # worst case 13 more: over 19
     assert len(calls) == 1 and out["credits"] == 0 and "budget" in out["note"]
 
 
@@ -91,10 +91,53 @@ def test_research_asks_lusha_last_and_labels_the_route(monkeypatch) -> None:
     site = {"https://muster.de": "Jürgen Weiß Geschäftsführer"}
     row = {"domain": "muster.de", "full_name": "Muster GmbH", "gesellschafter_name": None, "is_subsidiary": 0,
            "is_pe_backed": 0, "gf_name": "Jürgen Weiß", "city": "Köln", "plz_ort": None}
-    c, calls = _client(40, FOUND)
+    found = {"results": [{**FOUND["results"][0], "emails": [{"email": "j.weiss@muster.de", "type": "work", "confidence": "A"}]}],
+             "billing": FOUND["billing"]}
+    c, calls = _client(40, found)
     res = cj.research(row, smtp=False, fetch=lambda u: site.get(u.rstrip("/")), pause=0, lusha=c)
     assert calls[0]["json"]["contacts"][0]["firstName"] == "Jürgen" and calls[0]["json"]["reveal"] == ["emails", "phones"]
     assert res["route"] == "Own line and email" and res["status"] == "done"
     assert any(t.startswith("Lusha (emails, phones): mail and line, 7 credits") for t in res["tried"])
     res2 = cj.research(row, smtp=False, fetch=lambda u: site.get(u.rstrip("/")), pause=0)
     assert "Lusha: off (no key)" in res2["tried"]
+
+
+def test_a_missing_credit_count_books_the_worst_case_and_a_bad_body_keeps_the_booking() -> None:
+    c, calls = _client(40, {"results": [{"emails": []}]})  # no billing block
+    c.lookup("Eva", "Muster", "a.de", "A", ["emails", "phones"])
+    assert c.spent() == 13  # 1 + 2 + 10 booked, never 0
+
+    class _Bad(_Resp):
+        def json(self) -> dict:
+            raise ValueError("not json")
+
+    c2 = cj.LushaClient("k", sqlite3.connect(":memory:"), 40, post=lambda *a, **k: _Bad(200, {}))
+    try:
+        c2.lookup("Eva", "Muster", "a.de", "A", ["emails"])
+    except ValueError:
+        pass
+    assert c2.spent() == 3  # booked before the call went out
+
+
+def test_no_second_call_after_402_and_no_reask_within_90_days() -> None:
+    c, calls = _client(400, {}, status=402)
+    c.lookup("Eva", "Muster", "a.de", "A", ["emails"])
+    out = c.lookup("Jan", "Muster", "b.de", "B", ["emails"])
+    assert len(calls) == 1 and "no credits" in out["note"] and c.spent() == 0  # a refused call costs nothing
+    c2, _ = _client(400, FOUND)
+    c2.lookup("Eva", "Muster", "a.de", "A", ["emails"])
+    assert c2.asked("a.de") and not c2.asked("b.de")
+
+
+def test_known_mail_or_line_is_not_bought_and_other_domains_are_skipped(monkeypatch) -> None:
+    monkeypatch.setattr(cj.time, "sleep", lambda s: None)
+    site = {"https://muster.de": "Jürgen Weiß Geschäftsführer"}
+    row = {"domain": "muster.de", "full_name": "Muster GmbH", "gesellschafter_name": None, "is_subsidiary": 0,
+           "is_pe_backed": 0, "gf_name": "Jürgen Weiß", "city": "Köln", "plz_ort": None,
+           "owner_email": "j.weiss@muster.de", "owner_phone_kind": "switchboard"}
+    c, calls = _client(40, FOUND)
+    cj.research(row, smtp=False, fetch=lambda u: site.get(u.rstrip("/")), pause=0, lusha=c)
+    assert calls[0]["json"]["reveal"] == ["phones"]  # the mail in ALLEX is not bought again
+    res = {}
+    cj.apply_lusha(res, {"emails": [{"email": "eva@parent.com", "type": "work"}], "phones": []}, "a.de")
+    assert "email" not in res

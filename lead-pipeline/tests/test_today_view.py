@@ -543,33 +543,50 @@ def test_pipeline_now_uses_the_tabs_rules() -> None:
     assert out["chris"] == 2  # r1 and g: by Responsible
 
 
-def test_the_board_one_column_per_stage_and_shares_only_where_a_stage_is_part_of_the_one_before() -> None:
+def _board(records: list[dict], log: dict, events: dict, setup: str, call: str) -> dict:
+    """Render tdBoard into a stub element and return its html (with the page's real escapeHtml)."""
     h = _html()
-    fan = h[h.index("function faN(n)") : h.index("\n", h.index("function faN(n)")) + 1]  # the number format, from Funnel analysis
-    tail = fan + (
+    e = h.index("function escapeHtml(s) {")
+    esc = h[e : h.index("\n}\n", e) + 3].replace("function escapeHtml(s)", "escapeHtml = function(s)", 1) + ";"
+    tail = esc + (
         "var html = '', el = { clientWidth: 1200, set innerHTML(v) { html = v; }, get innerHTML() { return html; },"
         " querySelectorAll: function() { return []; } };"
-        "document.getElementById = function() { return el; };"
-        "var k = tdFunnel(DATA.records, DATA.contact_log, DATA.funnel_events, '2026-12-14', '2026-12-16', 'chris', '2026-12-16');"
-        "var team = tdFunnel(DATA.records, DATA.contact_log, DATA.funnel_events, '2026-12-14', '2026-12-16', '', '2026-12-16');"
-        "tdBoard(tdPipe(DATA.records, ''), k.stages, team, 'this week', ', Chris', false); var now = html;"
-        "tdBoard(tdPipe(DATA.records, ''), k.stages, team, 'last week', ', Chris', true);"
-        "console.log(JSON.stringify({ now: now, past: html, todo: team.todo.call.length + team.todo.mail.length }));"
+        "document.getElementById = function() { return el; };" + setup + call + "console.log(JSON.stringify({ html: html }));"
     )
-    out = _node(RECORDS, LOG, EVENTS, tail)
-    now, past = out["now"], out["past"]
+    return _node(records, log, events, tail)
+
+
+def test_the_board_six_stage_columns_over_one_sankey_with_the_detail_on_hover() -> None:
+    # Roman 17.12 approved the Sankey mockup: "all the different reasons why it falls out should only appear on a hover"
+    setup = (
+        "var k = tdFunnel(DATA.records, DATA.contact_log, DATA.funnel_events, '2026-12-14', '2026-12-16', 'chris', '2026-12-16');"
+        "var S = tdInFunnel(k.stages, DATA.records), P = tdPipe(DATA.records, '');"
+    )
+    now = _board(RECORDS, LOG, EVENTS, setup, "tdBoard(P, S, k, 'this week', ', Chris', '2026-12-16');")["html"]
+    after = _board(RECORDS, LOG, EVENTS, setup, "tdBoard(P, S, k, 'this week', ', Chris', '2026-12-19');")["html"]
+    P = _node(RECORDS, LOG, EVENTS, "console.log(JSON.stringify(tdPipe(DATA.records, '')));")
     heads = re.findall(r'<div class="h">([^<]+)</div>', now)
-    assert heads == ["Reviewed", "Sent to Enrich", "Set to Call or Mail", "Reached out", "Reached", "Meeting"]
-    assert now.count('class="n') == 6 and '<svg class="td-shape"' in now  # six numbers, one funnel
-    # the funnel says per step what moved on, what is still open and what fell out, each part with its hover text
-    assert 'class="on"' in now and 'class="open"' in now and "<title>" in now and 'class="td-key"' in now
-    # the share stands in words on the total line, from the two totals; none on Reached out (a broker listing skips
-    # Call or Mail), none after a stage with no firms
-    tots = [re.sub(r"<[^>]+>", " ", t) for t in re.findall(r'data-o="t\d"[^>]*>(.*?)</button>', now)]
-    assert "% of the long list" in tots[1] and "% of Enriched" in tots[2] and "%" not in tots[3]
-    assert ("% of reached out" in tots[4]) == ('0 in total' not in tots[3])
-    assert "in total today" in past and "in total today" not in now  # a past period says the totals are today's
-    assert str(out["todo"]) + " to contact" in now  # what waits is the team's under a person's filter
+    assert heads == ["Long list", "Actionable", "Contacted", "Reached", "Meeting", "Offer or LOI"]
+    nums = re.findall(r'class="n" data-o="a\d">([^<]+)</button>', now)
+    assert nums == [str(len(P["all"])), str(len(P["actionable"])), str(len(P["reachedOut"])), str(len(P["reached"])), str(len(P["meeting"])), "0"]
+    assert '<svg class="td-sk"' in now and 'class="flow"' in now and "data-tip=" in now
+    # no legend, no sub line, no step chart; the sprint goals only until their end date
+    assert "td-key" not in now and "td-shape" not in now and "goal 100 by 18.12" in now and "goal 100 by 18.12" not in after
+    # one line per open part on screen; the split only in the hover card
+    assert ">" + str(len(P["todo"])) + "</tspan><tspan> to contact" in now and "by call" not in re.sub(r'data-tip="[^"]*"', "", now)
+    assert "NaN" not in now and "undefined" not in now
+
+
+def test_the_hover_card_escapes_firm_names_and_notes() -> None:
+    recs = [
+        _r("x.de", full_name="<b>Evil</b> GmbH", review_decision="enrich", act_decision="call", outreach_status="declined"),
+        _r("y.de", review_decision="enrich", act_decision="call", outreach_status="contact"),
+    ]
+    log = {"x.de": [_e(1, "2026-12-15T10:00:00", "Roman", "Call", "Not interested")], "y.de": [_e(2, "2026-12-15T11:00:00", "Roman", "Call", "Reached")]}
+    log["x.de"][0]["note"] = '"><img src=x onerror=alert(1)>'
+    html = _board(recs, log, {}, "var k = tdFunnel(DATA.records, DATA.contact_log, {}, '2026-12-15', '2026-12-15', '', '2026-12-15'), S = tdInFunnel(k.stages, DATA.records);",
+                  "tdBoard(tdPipe(DATA.records, ''), S, k, 'today', '', '2026-12-15');")["html"]
+    assert "<img" not in html and "<b>Evil" not in html and "said no" in html
 
 
 def test_pipeline_counts_a_stage_once_entered() -> None:
@@ -611,18 +628,11 @@ def test_regressions_of_the_review_fixes() -> None:
     log = {"l.de": [_e(1, "2026-12-15T10:00:00", "Roman", "Call", "Not interested")], "m.de": log["m.de"]}
     P = _node(recs, log, {}, "console.log(JSON.stringify(tdPipe(DATA.records, '')));")
     assert P["lost"] == ["l.de"] and P["reached"] == ["m.de"] and P["meeting"] == ["m.de"] and P["waiting"] == []
-    # no share after a stage with no firms: totals 1,680-like 5, 0 Enriched -> no j1 share and none after it
-    h = _html()
-    fan = h[h.index("function faN(n)") : h.index("\n", h.index("function faN(n)")) + 1]
-    tail = fan + (
-        "var html = '', el = { clientWidth: 1200, set innerHTML(v) { html = v; }, get innerHTML() { return html; },"
-        " querySelectorAll: function() { return []; } }; document.getElementById = function() { return el; };"
-        "var P = tdPipe(DATA.records, ''); P.all = ['a', 'b']; P.enriched = []; P.actionable = []; P.reachedOut = []; P.reached = []; P.meeting = [];"
-        "var k = { todo: { call: [], mail: [] }, cb: { due: [], overdue: [] } }, S = { reviewed: [], enriched: [], actionable: [], out: [], reached: [], meeting: [] };"
-        "tdBoard(P, S, k, 'today', '', false); console.log(JSON.stringify({ html: html }));"
-    )
-    out = _node([], {}, {}, tail)
-    assert out["html"].count("% of") == 1 and '0 in total<span class="sh">0% of the long list' in out["html"]  # 0 of 2, then nothing
+    # a board with an empty funnel past the long list draws no NaN and no flow
+    out = _board([], {}, {}, "var P = tdPipe(DATA.records, ''); P.all = ['a', 'b']; P.undecided = ['a', 'b'];"
+                 "var k = { sub: { calls: 0, mails: 0 }, todo: { call: [], mail: [] }, cb: { due: [], overdue: [] } }, S = { reviewed: [], enriched: [], actionable: [], out: [], reached: [], meeting: [] };",
+                 "tdBoard(P, S, k, 'today', '', '2026-12-16');")
+    assert "NaN" not in out["html"] and 'class="flow"' not in out["html"] and "to decide" in out["html"]
 
 
 def test_the_review_set_firms_already_approached_fall_out_at_the_first_stage() -> None:

@@ -358,7 +358,7 @@ def test_a_click_opens_the_firms_in_the_funnel() -> None:
         "label": "Reached out on 16.12.2026",
         "doms": ["c.de", "r1.de"],
     }
-    assert (a["stage"], a["sel"]) == ("actionable", "c.de") and a["clicked"] == [  # a Call back stays on Actionable (16.12)
+    assert (a["stage"], a["sel"]) == ("crm", "c.de") and a["clicked"] == [  # a Call back is on CRM (Roman 17.12)
         '.side-mode[data-mode="funnel"]'
     ]
     # r5 left out says where it is; a click on r5 alone opens nothing
@@ -562,16 +562,16 @@ def test_the_board_six_stage_columns_over_one_sankey_with_the_detail_on_hover() 
         "var k = tdFunnel(DATA.records, DATA.contact_log, DATA.funnel_events, '2026-12-14', '2026-12-16', 'chris', '2026-12-16');"
         "var S = tdInFunnel(k.stages, DATA.records), P = tdPipe(DATA.records, '');"
     )
-    now = _board(RECORDS, LOG, EVENTS, setup, "tdBoard(P, S, k, 'this week', ', Chris', '2026-12-16');")["html"]
-    after = _board(RECORDS, LOG, EVENTS, setup, "tdBoard(P, S, k, 'this week', ', Chris', '2026-12-19');")["html"]
+    now = _board(RECORDS, LOG, EVENTS, setup, "tdBoard(P, k, 'this week', ', Chris', '2026-12-16', P);")["html"]
+    after = _board(RECORDS, LOG, EVENTS, setup, "tdBoard(P, k, 'this week', ', Chris', '2026-12-19', P);")["html"]
     P = _node(RECORDS, LOG, EVENTS, "console.log(JSON.stringify(tdPipe(DATA.records, '')));")
     heads = re.findall(r'<div class="h">([^<]+)</div>', now)
     assert heads == ["Long list", "Actionable", "Contacted", "Reached", "Meeting", "Offer or LOI"]
-    nums = re.findall(r'class="n" data-o="a\d">([^<]+)</button>', now)
+    nums = re.findall(r'class="n" data-o="a\d"[^>]*>([^<]+)</button>', now)
     assert nums == [str(len(P["all"])), str(len(P["actionable"])), str(len(P["reachedOut"])), str(len(P["reached"])), str(len(P["meeting"])), "0"]
     assert '<svg class="td-sk"' in now and 'class="flow"' in now and "data-tip=" in now
     # no legend, no sub line, no step chart; the sprint goals only until their end date
-    assert "td-key" not in now and "td-shape" not in now and "goal 100 by 18.12" in now and "goal 100 by 18.12" not in after
+    assert "td-key" not in now and "td-shape" not in now and "100 by 18.12" in now and "100 by 18.12" not in after
     # one line per open part on screen; the split only in the hover card
     assert ">" + str(len(P["todo"])) + "</tspan><tspan> to contact" in now and "by call" not in re.sub(r'data-tip="[^"]*"', "", now)
     assert "NaN" not in now and "undefined" not in now
@@ -590,7 +590,7 @@ def test_the_hover_card_escapes_firm_names_and_notes() -> None:
     log = {"x.de": [_e(1, "2026-12-15T10:00:00", "Roman", "Call", "Not interested")], "y.de": [_e(2, "2026-12-15T11:00:00", "Roman", "Call", "Reached")]}
     log["x.de"][0]["note"] = '"><img src=x onerror=alert(1)>'
     html = _board(recs, log, {}, "var k = tdFunnel(DATA.records, DATA.contact_log, {}, '2026-12-15', '2026-12-15', '', '2026-12-15'), S = tdInFunnel(k.stages, DATA.records);",
-                  "tdBoard(tdPipe(DATA.records, ''), S, k, 'today', '', '2026-12-15');")["html"]
+                  "tdBoard(tdPipe(DATA.records, ''), k, 'today', '', '2026-12-15', tdPipe(DATA.records, ''));")["html"]
     assert "<img" not in html and "<b>Evil" not in html and "said no" in html
 
 
@@ -636,7 +636,7 @@ def test_regressions_of_the_review_fixes() -> None:
     # a board with an empty funnel past the long list draws no NaN and no flow
     out = _board([], {}, {}, "var P = tdPipe(DATA.records, ''); P.all = ['a', 'b']; P.undecided = ['a', 'b'];"
                  "var k = { sub: { calls: 0, mails: 0 }, todo: { call: [], mail: [] }, cb: { due: [], overdue: [] } }, S = { reviewed: [], enriched: [], actionable: [], out: [], reached: [], meeting: [] };",
-                 "tdBoard(P, S, k, 'today', '', '2026-12-16');")
+                 "tdBoard(P, k, 'today', '', '2026-12-16', P);")
     assert "NaN" not in out["html"] and 'class="flow"' not in out["html"] and "to decide" in out["html"]
 
 

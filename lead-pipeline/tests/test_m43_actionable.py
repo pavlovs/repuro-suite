@@ -354,7 +354,7 @@ def test_stage_membership_in_node() -> None:
         {"domain": "c.de", "review_decision": "enrich"},  # waiting for register data
         {"domain": "d.de", "review_decision": "enrich", "gesellschafter_name": "X", "act_decision": "mail"},
         {"domain": "e.de", "review_decision": "enrich", "gesellschafter_name": "X", "act_decision": "call", "outreach_status": "contact"},  # reached: CRM
-        {"domain": "h.de", "review_decision": "enrich", "gesellschafter_name": "X", "act_decision": "call", "outreach_status": "noanswer"},  # tried, nobody reached: Actionable (16.12)
+        {"domain": "h.de", "review_decision": "enrich", "gesellschafter_name": "X", "act_decision": "call", "outreach_status": "noanswer"},  # a call made, nobody reached: CRM (Roman 17.12)
         {"domain": "f.de", "review_decision": "out", "briefaktion": "BA3"},  # a batch tag alone: not approached, Longlist (Roman 11.12)
         {"domain": "g.de", "review_decision": "enrich", "gesellschafter_name": "X", "act_decision": "deeper"},
     ]
@@ -363,7 +363,7 @@ def test_stage_membership_in_node() -> None:
         "var R = " + json.dumps(recs) + ";"
         "console.log(JSON.stringify(R.map(function(r) { return ['longlist', 'enriched', 'actionable', 'crm'].filter(function(s) { return p2InStage(s, r); }).concat(p2Waiting(r) ? ['waiting'] : []); })));"
     )
-    assert got == [["longlist"], ["enriched"], ["enriched", "waiting"], ["actionable"], ["crm"], ["actionable"], ["longlist"], ["enriched"]]
+    assert got == [["longlist"], ["enriched"], ["enriched", "waiting"], ["actionable"], ["crm"], ["crm"], ["longlist"], ["enriched"]]
 
 
 def _review_firm(db: Path, domain: str = "dealer.de") -> None:

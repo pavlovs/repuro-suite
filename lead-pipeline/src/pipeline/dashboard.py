@@ -37,7 +37,7 @@ _USE_V1: bool = False
 _LOOKUP_LOCK = threading.Lock()
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.67"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.68"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -1235,46 +1235,38 @@ import re as _re
 
 
 def _parse_latest_changelog() -> dict:
-    """Parse the most recent entry from ai/CHANGELOG.md.
+    """The newest ALLEX entry of suite/CHANGELOG.md for the What's new popup (Roman 17.12: "include the popup with
+    the changelog again"; the ALLEX changelog it read was merged into the suite changelog on 13.11).
 
-    Returns {"version": "v2.0.2", "date": "2026-05-06", "sections": {"Added": [...], "Fixed": [...], ...}}
+    Returns {"version": "v2.1.53", "date": "2026-12-17", "sections": {"A call or mail ...": [...], ...}}: the first
+    entry with an "ALLEX" section, only its ALLEX sections, their titles without "ALLEX — ".
     """
-    changelog_path = Path(__file__).parent.parent.parent / "ai" / "CHANGELOG.md"
+    changelog_path = Path(__file__).resolve().parents[3] / "suite" / "CHANGELOG.md"  # in the image: /app/suite
+    empty = {"version": DASHBOARD_VERSION, "date": "", "sections": {}}
     try:
         text = changelog_path.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return {"version": DASHBOARD_VERSION, "date": "", "sections": {}}
-
-    # Find first ## heading (latest entry)
-    match = _re.search(r"^## (.+)", text, _re.MULTILINE)
-    if not match:
-        return {"version": DASHBOARD_VERSION, "date": "", "sections": {}}
-
-    header = match.group(1).strip()
-    # Parse "v2.0.2 — 2026-05-06" or similar
-    parts = _re.split(r"\s*[—–-]\s*", header, maxsplit=1)
-    version = parts[0].strip()
-    entry_date = parts[1].strip() if len(parts) > 1 else ""
-
-    # Extract content until next ## or end
-    start = match.end()
-    next_entry = _re.search(r"^## ", text[start:], _re.MULTILINE)
-    block = text[start : start + next_entry.start()] if next_entry else text[start:]
-
-    # Parse ### sections — supports both bullet items and prose paragraphs
-    sections: dict[str, list[str]] = {}
-    current_section = None
-    for line in block.splitlines():
-        sec_match = _re.match(r"^### (.+)", line)
-        if sec_match:
-            current_section = sec_match.group(1).strip()
-            sections[current_section] = []
-        elif current_section and line.strip().startswith("- "):
-            sections[current_section].append(line.strip()[2:])
-        elif current_section and line.strip() and not line.strip().startswith("#"):
-            sections[current_section].append(line.strip())
-
-    return {"version": version, "date": entry_date, "sections": sections}
+    except (FileNotFoundError, IndexError):
+        return empty
+    heads = list(_re.finditer(r"^## (.+)", text, _re.MULTILINE))
+    for i, head in enumerate(heads):
+        block = text[head.end() : heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+        sections: dict[str, list[str]] = {}
+        current = None
+        for line in block.splitlines():
+            sec = _re.match(r"^### (.+)", line)
+            if sec:
+                title = sec.group(1).strip()
+                current = _re.sub(r"^ALLEX\s*[—–-]\s*", "", title) if title.startswith("ALLEX") else None
+                if current is not None:
+                    sections[current] = []
+            elif current is not None and line.strip().startswith("- "):
+                sections[current].append(line.strip()[2:])
+        if not any(sections.values()):
+            continue
+        parts = _re.split(r"\s*[—–]\s*", head.group(1).strip(), maxsplit=1)
+        date = _re.sub(r"\s*\(.*\)\s*$", "", parts[1]).strip() if len(parts) > 1 else ""
+        return {"version": parts[0].strip(), "date": date, "sections": sections}
+    return empty
 
 
 # ---------------------------------------------------------------------------

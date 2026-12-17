@@ -1829,9 +1829,8 @@ input, select, textarea { font: inherit; color: inherit; }
 .fa .td-hd button { padding: 0; font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
 .fa .td-hd .n { font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; font-feature-settings: "tnum"; }
 .fa .td-hd .n:hover { color: var(--ci-brand); }
-.fa .td-hd .d { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--ci-brand); }
 .fa .td-hd .off .h, .fa .td-hd .off .n { color: #b4b8bf; }
-.fa .td-goal { margin-top: 8px; width: 170px; max-width: 90%; }
+.fa .td-goal { margin-top: 8px; width: 220px; max-width: 90%; }
 .fa .td-goal .bar { position: relative; height: 5px; overflow: hidden; border-radius: 3px; background: #e2e4e8; }
 .fa .td-goal .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--ci-brand); }
 .fa .td-goal .t { margin-top: 4px; font-size: 13px; color: var(--ink-2); }
@@ -2696,11 +2695,6 @@ function p2ApprRows(r) {
 // contacted in Phase 2: a logged call or mail, or a status only a Phase 2 result sets
 var P2_P2_STATUS = { noanswer: 1, callback: 1, mailsent: 1, bounced: 1 };
 function p2Contacted(r) { return p2Log(r).length > 0 || !!P2_P2_STATUS[r.outreach_status || '']; }
-// Roman 16.12, "it stays inactionable until we fucking reach it": CRM holds only firms where a person was reached
-// (a call answered, a reply, a meeting, also a no). No answer, Call back, Mail sent and Bounced stay on Actionable
-// with their next try. = db.REACHED_STATUSES
-var P2_REACHED = { contact: 1, meetingset: 1, meeting: 1, nda: 1, financials: 1, offer: 1, loi: 1, deal: 1, hold: 1, declined: 1 };
-function p2Reached(r) { return p2Contacted(r) && !!P2_REACHED[r.outreach_status || '']; }
 // Firms approached in Phase 1 do not belong in the funnel (Roman 11.12): out before Longlist, in no stage and
 // no count, unless someone contacted them again in Phase 2 or they are set back to Enrich: a firm that never
 // answered is called again (Roman 14.12, recontact marks in approach_manual.csv); its letter shows under Approach
@@ -2927,11 +2921,10 @@ function p2SuggestLl(r, v) {
 
 // --- stages: where a firm sits (live columns). Each firm sits in exactly one stage (Roman 11.12): Longlist
 // holds every firm that did not go to Enrich (open, Long list, Out); Enriched the Enrich firms not yet decided
-// Call or Mail; Actionable the Call / Mail firms and every firm tried but not reached (Roman 16.12); CRM the firms
-// where a person was reached.
+// Call or Mail; Actionable the Call / Mail firms nobody contacted yet; CRM every firm contacted in Phase 2, a call
+// or a mail made, whatever came back (Roman 17.12: "No, when a call was made it should move to CRM").
 function p2StageOf(r) {
-  if (p2Reached(r)) return 'crm';
-  if (p2Contacted(r)) return 'actionable';  // tried, nobody reached yet: the next try (broker enquiries too)
+  if (p2Contacted(r)) return 'crm';  // broker enquiries too
   if (r.review_decision !== 'enrich') return 'longlist';
   if (r.act_decision === 'call' || r.act_decision === 'mail') return 'actionable';
   return 'enriched';
@@ -2943,14 +2936,14 @@ function p2Waiting(r) { return p2StageOf(r) === 'enriched' && !p2RegIn(r); }
 function p2Open(id, r) {
   if (id === 'longlist') return !r.review_decision;
   if (id === 'enriched') return p2RegIn(r) && (!r.act_decision || r.act_decision === 'deeper');
-  if (id === 'actionable') return !p2Reached(r) && r.review_decision !== 'out';
+  if (id === 'actionable') return !p2Contacted(r) && r.review_decision !== 'out';
   return r.outreach_status !== 'declined' && r.outreach_status !== 'deal' && r.review_decision !== 'out';
 }
 function p2Entered(id, r) {  // reached this stage (the firm may sit in a later stage by now): every funnel firm starts on Longlist
   if (id === 'longlist') return true;
   if (id === 'enriched') return r.review_decision === 'enrich';
   if (id === 'actionable') return (r.review_decision === 'enrich' && (r.act_decision === 'call' || r.act_decision === 'mail')) || p2Contacted(r);
-  return p2Reached(r);
+  return p2Contacted(r);
 }
 // the stage tab: "<to do> / <reached the stage>" of the batch (Roman 15.12: Enriched 7 / 129, Longlist adds up to the batch)
 function p2Tally(id) {
@@ -4313,7 +4306,7 @@ function p2Back(r) {
     if (top && top.domain === r.domain && top.log === last.id) { p2Undo(); return; }  // logged this session: the stack knows the status before
     var before = logs.slice(0, -1).reverse().filter(function(l) { return P2_RESULT_STATUS[l.result]; })[0], st0 = before ? P2_RESULT_STATUS[before.result] : null;
     if (!before && (r.outreach_sent_at || r.master_approached === 'Phase 1')) { showToast('2025 letter firm: no stored status from before the result. Undo with u only in the session that logged it', 'info', 3500); return; }
-    p2UndoStack.push({ domain: r.domain, stage: st0 && P2_REACHED[st0] ? 'crm' : 'actionable', log: last.id, prev: { outreach_status: st0, followup1_at: r.followup1_at || null, followup2_at: r.followup2_at || null } });
+    p2UndoStack.push({ domain: r.domain, stage: st0 || logs.length > 1 ? 'crm' : 'actionable', log: last.id, prev: { outreach_status: st0, followup1_at: r.followup1_at || null, followup2_at: r.followup2_at || null } });
     p2Undo();
   }
 }
@@ -7298,7 +7291,7 @@ function renderFunnelAnalysis() {
 // because any logged result (No answer too) moves a firm out of Actionable. Both stamp UTC without a zone;
 // days and times are Berlin's. A firm counts once per stage, with its last value of the period.
 var TD_WHO = [['', 'All'], ['roman', 'Roman'], ['chris', 'Chris']];
-var TD_PERIODS = [['t', 'Today'], ['y', 'Yesterday'], ['w', 'This week'], ['lw', 'Last week']];
+var TD_PERIODS = [['t', 'Today'], ['y', 'Yesterday'], ['w', 'This week'], ['lw', 'Last week'], ['all', 'All time']];
 var TD_RESULTS = ['Reached', 'Call back', 'No answer', 'Not interested', 'Mail sent', 'Replied', 'Bounced'];
 var TD_MEETING = { 'Meeting arranged': 1, 'Meeting agreed': 1, 'Meeting held': 1 };
 // a reach-out: a Call or Mail row, or a first-contact result logged on CRM (its Reached button stores no channel)
@@ -7328,6 +7321,7 @@ function tdRange(st, today) {
   if (st.per === 'w') return { from: tdMonday(today), to: today };
   if (st.per === 'lw') { var m = tdShift(tdMonday(today), -7); return { from: m, to: tdShift(m, 6) }; }
   if (st.per === 'd' && st.day && st.day <= today) return { from: st.day, to: st.day };
+  if (st.per === 'all') return { from: '2000-01-01', to: today };
   return { from: today, to: today };
 }
 // The period's funnel. Pure on its arguments except the stage rules (p2InFunnel, p2StageOf), which read
@@ -7419,7 +7413,7 @@ function tdPipe(records, who) {
   (records || []).forEach(function(r) {
     if (!r.review_set || (who && tdPerson(r.target_owner) !== who)) return;
     if (!p2InFunnel(r)) { P.approached.push(r.domain); return; }  // approached in Phase 1: the Phase 1 tab
-    // reached out = contacted in Phase 2 (p2Contacted; since 16.12 p2Reached means a person was reached, the CRM tab);
+    // reached out = contacted in Phase 2 (p2Contacted, the CRM tab); reached below = a person was reached;
     // act = set to Call or Mail (p2Entered('actionable') also holds the firms tried without that decision)
     var d = r.domain, enr = p2Entered('enriched', r), act = r.review_decision === 'enrich' && (r.act_decision === 'call' || r.act_decision === 'mail'), crm = p2Contacted(r);
     P.all.push(d);
@@ -7440,13 +7434,13 @@ function tdPipe(records, who) {
   return P;
 }
 // The board (Roman 16./17.12.2026, the Sankey mockup he approved: "I want to see where they fall out and why", "all
-// the different reasons why it falls out should only appear on a hover"): six stage columns, each the stock now (large)
-// and the period's change (small, teal), over one funnel of the firms in it now. One teal node per stage, its height by
+// the different reasons why it falls out should only appear on a hover"; 17.12: the funnel follows the period): six
+// stage columns over one funnel. For a period the funnel holds the firms someone worked on in it (a decision, a call
+// or a mail) and how far each has come by now, so every stage narrows; All time holds every funnel firm. One teal node per stage, its height by
 // the cube root of its firms, so 3 still shows next to 1,710; out of each node: still open (light teal), moved on (a teal
 // flow into the next node, its rate in a pill), fell out (a grey ribbon with its total). Reasons, splits and names are
-// in the hover card only. Broker listings enter Contacted directly. Stock is the team's; the period's changes, the
-// calls and mails and the log follow the person filter. Long list = the funnel firms (Phase 1 firms are not in it).
-var TD_GOALS = { until: '2026-12-18', contacted: [100, 'goal 100 by 18.12'], reached: [8, 'goal 8 owner talks by 18.12'] };  // sprint kickoff deck 08.12 p3; hidden after the end date
+// in the hover card only. Broker listings enter Contacted directly. The sprint goals count the whole sprint (stock).
+var TD_GOALS = { until: '2026-12-18', contacted: [100, '100 by 18.12'], reached: [8, '8 owner talks by 18.12'] };  // sprint kickoff deck 08.12 p3; hidden after the end date
 function tdCard(title, rows) {  // rows: [n, words, kind ('' | 's' grey | 'a' alarm)], ['', text, kind] or '-'
   return '<div class="tt">' + p2Esc(title) + '</div>' + (rows || []).map(function(x) {
     if (x === '-') return '<div class="sep"></div>';
@@ -7455,7 +7449,7 @@ function tdCard(title, rows) {  // rows: [n, words, kind ('' | 's' grey | 'a' al
   }).join('');
 }
 function tdName(d) { var r = p2Rec(d); return (r && p2Nice(r.full_name)) || d; }
-function tdBoard(P, S, k, perTxt, whoLbl, today) {
+function tdBoard(P, k, perTxt, whoLbl, today, stock) {
   var el = document.getElementById('td-fun');
   function n(a) { return a.length; }
   function minus(a, b) { return a.filter(function(d) { return b.indexOf(d) < 0; }); }
@@ -7478,19 +7472,17 @@ function tdBoard(P, S, k, perTxt, whoLbl, today) {
   var goalOn = today <= TD_GOALS.until;
   var calls = k.sub.calls, mails = k.sub.mails;
   var C = [
-    { h: 'Long list', all: P.all, per: S.reviewed.filter(function(d) { return P.all.indexOf(d) >= 0; }), d: function(x) { return faN(x) + ' decided'; } },
-    { h: 'Actionable', all: P.actionable, per: S.actionable },
-    { h: 'Contacted', all: P.reachedOut, per: S.out, goal: 'contacted', tip: tdCard('Contacted ' + perTxt + whoLbl, [[calls, calls === 1 ? 'call' : 'calls'], [mails, mails === 1 ? 'mail' : 'mails']]) },
-    { h: 'Reached', all: P.reached, per: S.reached, goal: 'reached' },
-    { h: 'Meeting', all: P.meeting, per: S.meeting, grey: true },
-    { h: 'Offer or LOI', all: offer, per: [], grey: true }];
+    { h: 'Long list', all: P.all },
+    { h: 'Actionable', all: P.actionable },
+    { h: 'Contacted', all: P.reachedOut, goal: 'contacted', sprint: stock.reachedOut, tip: tdCard('Contacted ' + perTxt + whoLbl, [[calls, calls === 1 ? 'call' : 'calls'], [mails, mails === 1 ? 'mail' : 'mails']]) },
+    { h: 'Reached', all: P.reached, goal: 'reached', sprint: stock.reached },
+    { h: 'Meeting', all: P.meeting, grey: true },
+    { h: 'Offer or LOI', all: offer, grey: true }];
   var hd = C.map(function(c, i) {
     open['a' + i] = [c.all, c.h];
-    open['p' + i] = [c.per, c.h + ' ' + perTxt + whoLbl];
     var g = c.goal && goalOn ? TD_GOALS[c.goal] : null;
-    var gl = g ? '<div class="td-goal"><div class="bar"><i style="width:' + Math.min(100, n(c.all) / g[0] * 100).toFixed(1) + '%"></i></div><div class="t">' + p2Esc(g[1]) + '</div></div>' : '';
-    var d = n(c.per) ? '<button type="button" class="d" data-o="p' + i + '"' + (c.tip ? tipA(c.tip) : '') + '>' + (c.d ? c.d(n(c.per)) : '+' + faN(n(c.per))) + '</button>' : '';
-    return '<div class="' + (c.grey && !n(c.all) ? 'off' : '') + '"><div class="h">' + c.h + '</div><div><button type="button" class="n" data-o="a' + i + '">' + faN(n(c.all)) + '</button>' + d + '</div>' + gl + '</div>';
+    var gl = g ? '<div class="td-goal"><div class="bar"><i style="width:' + Math.min(100, n(c.sprint) / g[0] * 100).toFixed(1) + '%"></i></div><div class="t">' + p2Esc('sprint ' + n(c.sprint) + '/' + g[1]) + '</div></div>' : '';
+    return '<div class="' + (c.grey && !n(c.all) ? 'off' : '') + '"><div class="h">' + c.h + '</div><div><button type="button" class="n" data-o="a' + i + '"' + (c.tip ? tipA(c.tip) : '') + '>' + faN(n(c.all)) + '</button></div>' + gl + '</div>';
   }).join('');
   // the funnel
   var W = Math.max(900, el.clientWidth || 1200), COL = W / 6, NW = 12, YC = 112, HMAX = 184, HS = 300, YO = YC + 118;
@@ -7593,6 +7585,7 @@ function tdBoard(P, S, k, perTxt, whoLbl, today) {
   N.forEach(function(x, i) {
     if (x.h) svg += '<rect x="' + f(x.x) + '" y="' + f(x.top) + '" width="' + NW + '" height="' + f(x.h) + '" rx="3" fill="var(--ci-brand)"' + tipA(tdCard(C[i].h + ' ' + faN(n(C[i].all)))) + ' data-o="a' + i + '"></rect>';
   });
+  if (!n(P.all)) { el.innerHTML = '<div class="td-hd">' + hd + '</div><div class="td-none">No decision, call or mail ' + p2Esc(perTxt + whoLbl) + '.</div>'; return; }
   el.innerHTML = '<div class="td-hd">' + hd + '</div><svg class="td-sk" viewBox="0 0 ' + Math.round(W) + ' ' + HS + '" role="img" aria-label="Funnel: per stage the firms that moved on, are still open, or fell out">' + svg + '</svg>';
   el.querySelectorAll('[data-o]').forEach(function(b) {
     b.onclick = function() { var o = open[b.getAttribute('data-o')]; if (tip) tip.style.display = 'none'; if (o && o[0].length) tdOpen(o[0], o[1]); };
@@ -7634,10 +7627,13 @@ function renderToday() {
   document.getElementById('td-calt').textContent = picked ? p2Date(rg.from).slice(0, 6) : '';
   var k = tdFunnel(DATA.records || [], DATA.contact_log || {}, DATA.funnel_events || {}, rg.from, rg.to, tdSt.who, today), S = tdInFunnel(k.stages, DATA.records);
   var whoLbl = tdSt.who ? ', ' + (TD_WHO.filter(function(w) { return w[0] === tdSt.who; })[0] || [])[1] : '';
-  var perTxt = one ? 'on ' + p2Date(rg.from) : p2Date(rg.from) + ' to ' + p2Date(rg.to);
-  // a person's filter is on what they did in the period (the teal changes, the calls and mails, the log); the stock and
-  // the funnel stay the team's
-  tdBoard(tdPipe(DATA.records || [], ''), S, k, perTxt, whoLbl, today);
+  var all = tdSt.per === 'all', perTxt = all ? 'in all' : one ? 'on ' + p2Date(rg.from) : p2Date(rg.from) + ' to ' + p2Date(rg.to);
+  // the funnel: All time = every funnel firm (by Responsible under a person's filter); a period = the firms worked on in
+  // it (by that person under a filter), each where it stands now
+  var base = {}; Object.keys(S).forEach(function(st) { S[st].forEach(function(d) { base[d] = 1; }); });
+  var stock = tdPipe(DATA.records || [], '');
+  var P = all ? tdPipe(DATA.records || [], tdSt.who) : tdPipe((DATA.records || []).filter(function(r) { return base[r.domain]; }), '');
+  tdBoard(P, k, perTxt, whoLbl, today, stock);
   // the period's log, newest first
   var rows = k.rows, logEl = document.getElementById('td-log');
   logEl.innerHTML = '<h2>Log' + whoLbl + '</h2>' + (!rows.length ? '<div class="td-none">No call or mail logged ' + perTxt + '.</div>' :
@@ -8013,10 +8009,10 @@ if (!phase2On()) appEl.classList.add('panel-open');
   overlay.className = 'wn-overlay';
   overlay.innerHTML = '<div class="wn-modal">' +
     '<button class="wn-close">&times;</button>' +
-    '<h3>Was ist neu — ' + escapeHtml(RELEASE_NOTES.version) + '</h3>' +
+    '<h3>What\'s new in ALLEX ' + escapeHtml(RELEASE_NOTES.version) + '</h3>' +
     '<div class="wn-date">' + escapeHtml(RELEASE_NOTES.date) + '</div>' +
     bodyHtml +
-    '<button class="wn-btn">Verstanden</button></div>';
+    '<button class="wn-btn">Got it</button></div>';
   document.body.appendChild(overlay);
   function dismissWn() {
     localStorage.setItem('allex_seen_version', RELEASE_NOTES.version);

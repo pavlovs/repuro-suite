@@ -737,30 +737,56 @@ def test_related_domain_only_the_firm_name_behind_a_short_prefix():
 
 
 def test_panel_tags_every_phone_and_mail():
-    """Roman 15.12: every phone and mail in the panel says what it is and whether it is confirmed."""
+    """Roman 15.12: every phone and mail in the panel says what it is and whether it is confirmed; 16.12: what it is
+    as a tag, where it comes from on hover."""
     from tests.test_funnel_v2138 import _node
 
     got = _node(
         "function actorLabel(a) { return a === 'roman' ? 'Roman' : a === 'chris' ? 'Chris' : a; }"
         "function p2Translit(x) { return x.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z-]/g, ''); }"
         "var base = { domain: 'x.de', full_name: 'X GmbH', gf_name: 'Eva Roth' };"
-        "function tag(r) { var v = p2View(Object.assign({}, base, r)); return [p2PhoneKind(Object.assign({}, base, r), v), p2MailTag(Object.assign({}, base, r), v)]; }"
+        "function tag(r) { var v = p2View(Object.assign({}, base, r)), x = [p2PhoneInfo(Object.assign({}, base, r), v), p2MailInfo(Object.assign({}, base, r), v)];"
+        " return x.map(function(i) { return i ? i.word + ' | ' + i.src : ''; }); }"
         "console.log(JSON.stringify({"
         " old: tag({ owner_phone: '+49301', owner_phone_kind: 'direct' })[0],"
         " job: tag({ owner_phone: '+49301', owner_phone_kind: 'direct', contact_route: 'Own line' })[0],"
         " sw: tag({ owner_phone: '+49301', owner_phone_kind: 'switchboard' })[0],"
         " typed: tag({ gf_phone: '+49302', contact_prov: { gf_phone: 'roman' } })[0],"
         " imp: tag({ gf_phone: '+49302', contact_prov: { gf_phone: 'vmaster' } })[0],"
-        " info: tag({ gf_email: 'technik@x.de' })[1], firm: tag({ gf_email: 'x@x.de' })[1],"
-        " broken: tag({ gf_email: 'infonospamplease@nospampleasex.de' })[1],"
         " pimp: tag({ gf_email: 'e.roth@x.de', contact_prov: { gf_email: 'vmaster' } })[1],"
-        " pjob: tag({ owner_email: 'e.roth@x.de', contact_confidence: 'found on a page' })[1] }));"
+        " pjob: tag({ owner_email: 'e.roth@x.de', contact_confidence: 'found on a page' })[1],"
+        " pjobinfo: tag({ gf_email: 'info@x.de', owner_email: 'e.roth@x.de', contact_confidence: 'found on a page' })[1] }));"
     )
-    assert "unconfirmed: marked direct by the old check" in got["old"]
-    assert "personal line, beside the name" in got["job"] and "(switchboard)" in got["sw"]
-    assert "entered by Roman" in got["typed"] and "unconfirmed: imported" in got["imp"]
-    assert "function inbox" in got["info"] and "function inbox" in got["firm"] and "do not use" in got["broken"]
-    assert "personal, unconfirmed: imported" in got["pimp"] and "found on the firm" in got["pjob"]
+    assert got["old"] == "unconfirmed | marked direct by the old check, may be wrong"
+    assert got["job"] == "direct line | beside the name on the firm's site" and got["sw"].startswith("switchboard | ")
+    assert got["typed"] == " | entered by Roman" and got["imp"] == "unconfirmed | imported, may be the switchboard"
+    assert got["pimp"] == "personal | imported, unconfirmed" and got["pjob"] == "personal | found on the firm's site"
+    assert got["pjobinfo"] == "personal | found on the firm's site"  # the job's own address behind an imported info@ keeps its source
+
+
+def test_function_inboxes_are_no_mail():
+    """Roman 16.12: "info@ ... This is not a mail. you can ignore info@". The panel shows the personal address
+    (the job's own when only an inbox was imported) or "No personal mail", never info@, technik@ or x@x.de."""
+    from tests.test_funnel_v2138 import TPL, _node
+
+    got = _node(
+        "var base = { domain: 'x.de', full_name: 'X GmbH', gf_name: 'Eva Roth' };"
+        "function mail(r) { return p2View(Object.assign({}, base, r)).email; }"
+        "console.log(JSON.stringify({"
+        " info: mail({ gf_email: 'info@x.de' }), technik: mail({ gf_email: 'technik@x.de' }), firm: mail({ gf_email: 'x@x.de' }),"
+        " broken: mail({ gf_email: 'infonospamplease@nospampleasex.de' }), spaced: mail({ gf_email: ' e.roth@x.de ' }),"
+        " behind: mail({ gf_email: 'info@x.de', owner_email: 'e.roth@x.de' }), typed: mail({ gf_email: 'e.roth@x.de', owner_email: 'm.k@x.de' }),"
+        " flag: p2Flags(p2View(Object.assign({}, base, { gf_email: 'info@x.de' })), true).contact[0] }));"
+    )
+    assert got["info"] is None and got["technik"] is None and got["firm"] is None and got["broken"] is None
+    assert got["behind"] == "e.roth@x.de" and got["typed"] == "e.roth@x.de" and got["spaced"] == "e.roth@x.de"
+    assert got["flag"] == "None"
+    tpl = TPL.read_text(encoding="utf-8")
+    assert "function inbox, not personal" not in tpl and "['Phone', 'Mail', 'None']" in tpl and tpl.count("General inbox only") == 1  # only the map of a kept filter
+    assert "'No personal mail'" in tpl and "p2Ed(r, 'gf_email', v.email ? " in tpl  # the one Contact block of every stage
+    assert "id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt>" in tpl  # the job on Enriched, Actionable, CRM
+    # the edit field starts with the shown address; a click without typing writes nothing (code review 16.12)
+    assert "if (!save || inp.value.trim() === String(span.dataset.raw).trim()) { renderP2Record(); return; }" in tpl
 
 
 def test_relabel_never_overwrites_a_register_rematch_value(tmp_path):
@@ -859,3 +885,50 @@ def test_address_format_from_a_search_for_the_domain(monkeypatch):
     assert cj.format_from_search("muster.de", s) == "f.last"
     assert s.queries == ['"@muster.de"']
     assert cj._shape("max.muster") == "first.last" and cj._shape("info") is None
+
+
+def test_contact_job_on_enriched_actionable_and_crm():
+    # Roman 16.12: the job is started from every section until it ran for the firm, also when an old check
+    # left a switchboard number; CRM shows its button and Best route like Enriched and Actionable
+    from tests.test_funnel_v2138 import TPL
+    tpl = TPL.read_text(encoding="utf-8")
+    assert "if (r.contact_route) return '';" in tpl and "if (r.owner_email || r.owner_phone) return '';" not in tpl
+    # one Contact block on every stage (panel v4): the button on Enriched, Actionable and CRM, never on the Long list
+    assert tpl.count("(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r)") == 1
+    crm = tpl[tpl.index("function p2PanelCrm(r)"):tpl.index("function p2PanelCrm(r)") + 600]
+    assert "p2PanelBody(r, v, id)" in crm and "p2ContactBlk(r, v, id)" in tpl[tpl.index("function p2PanelBody("):][:300]
+    assert "if (k === 'a' && id !== 'longlist')" in tpl
+
+
+def test_research_button_runs_on_the_panel_code():
+    # the button until the job ran, also over an old switchboard; running while requested; back after a failed search
+    from tests.test_funnel_v2138 import TPL, _node
+
+    tpl = TPL.read_text(encoding="utf-8")
+    fns = tpl[tpl.index("function p2Target(v)"):tpl.index("function p2General(mail)")]
+    fns += tpl[tpl.index("function p2ResearchBlock(r, v)"):tpl.index("// Best route (Roman 15.12)")]
+    got = _node(
+        "function actorLabel(a) { return a; }" + fns +
+        "var v = { managing_director: 'Eva Roth' };"
+        "function blk(r) { var h = p2ResearchBlock(Object.assign({ domain: 'x.de' }, r), v); return h.indexOf('pf-research') >= 0 ? 'button' : h.indexOf('running') >= 0 ? 'running' : h; }"
+        "console.log(JSON.stringify({"
+        " old: blk({ owner_phone: '+49221123450', owner_phone_kind: 'switchboard', owner_email: 'e.roth@x.de', contact_checked_at: '2026-12-12T09:00:00' }),"
+        " asked: blk({ contact_research_at: '2026-12-16T10:00:00', contact_checked_at: '2026-12-12T09:00:00' }),"
+        " failed: blk({ contact_research_at: '2026-12-16T10:00:00', contact_checked_at: '2026-12-16T10:05:00' }),"
+        " ran: blk({ contact_route: 'Own email', contact_checked_at: '2026-12-16T10:05:00' }),"
+        " nobody: p2ResearchBlock({ domain: 'x.de' }, {}).indexOf('No owner or managing director known') >= 0 }));"
+    )
+    assert got == {"old": "button", "asked": "running", "failed": "button", "ran": "", "nobody": True}
+
+
+def test_a_failed_search_ends_the_panel_request(tmp_path, monkeypatch):
+    p = _db(tmp_path)
+    monkeypatch.setattr(cj.time, "sleep", lambda s: None)
+    monkeypatch.setattr(cj, "research", lambda row, **k: (_ for _ in ()).throw(RuntimeError("site down")))
+    out = cj.run(p, smtp=False)
+    assert out[0]["status"] == "failed"
+    c = sqlite3.connect(p)
+    c.row_factory = sqlite3.Row
+    r = c.execute("SELECT contact_checked_at, contact_route FROM company_records").fetchone()
+    assert r["contact_checked_at"] and r["contact_route"] is None
+    assert cj.queue_requests(c) == []  # not queued again every round

@@ -1,0 +1,352 @@
+"""The one panel (Roman 16.12.2026, mockup v4 with Codes folded): the stage rule (CRM only once a person is reached),
+the CRM result list as funnel steps with the new statuses, the Long list suggestion, the block order, the keys."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from src.pipeline import approach
+from src.pipeline import db as pipeline_db
+from src.pipeline import review
+from tests.test_funnel_v2138 import _node
+from tests.test_m42_taxo_v2 import csv_file, db, server  # noqa: F401  (fixtures)
+from tests.test_m43_actionable import _post, _review_firm, _row
+
+TPL = (
+    Path(__file__).resolve().parents[1]
+    / "src"
+    / "pipeline"
+    / "templates"
+    / "dashboard_v2.html"
+).read_text(encoding="utf-8")
+
+
+def _js_obj(name: str) -> dict:
+    """a one-line JS object literal of the template ({ a: 1, 'b c': 'x' }) as a dict"""
+    m = re.search(r"^var " + name + r" = (\{.*?\});", TPL, re.M | re.S)
+    assert m, name
+    body = re.sub(r"([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:", r'\1"\2":', m.group(1))
+    return json.loads(body.replace("'", '"'))
+
+
+# --- the stage rule: CRM only once a person is reached (Roman 16.12: "it stays inactionable until we fucking reach it")
+STATUS_STAGE = {
+    "noanswer": "actionable",
+    "callback": "actionable",
+    "mailsent": "actionable",
+    "bounced": "actionable",
+    "contact": "crm",
+    "meetingset": "crm",
+    "meeting": "crm",
+    "nda": "crm",
+    "financials": "crm",
+    "offer": "crm",
+    "loi": "crm",
+    "deal": "crm",
+    "hold": "crm",
+    "declined": "crm",
+}
+
+
+def test_a_firm_reaches_crm_only_when_a_person_was_reached() -> None:
+    recs = [
+        {
+            "domain": f"{st}.de",
+            "review_set": "S",
+            "review_decision": "enrich",
+            "act_decision": "call",
+            "outreach_status": st,
+            "full_name": st,
+        }
+        for st in STATUS_STAGE
+    ]
+    recs.append(
+        {
+            "domain": "broker.de",
+            "review_set": "S",
+            "outreach_status": "mailsent",
+            "full_name": "Broker",
+        }
+    )  # an enquiry, no decision
+    log = {r["domain"]: [{"id": i, "result": "x"}] for i, r in enumerate(recs)}
+    got = _node(
+        "DATA.records = "
+        + json.dumps(recs)
+        + "; DATA.contact_log = "
+        + json.dumps(log)
+        + "; pf.batch = 'S';"
+        "console.log(JSON.stringify({ stage: DATA.records.map(function(r) { return [r.domain, p2StageOf(r)]; }),"
+        " open: p2Tally('actionable'), crm: p2Tally('crm') }));"
+    )
+    stage = dict(got["stage"])
+    for st, want in STATUS_STAGE.items():
+        assert stage[f"{st}.de"] == want, st
+    assert (
+        stage["broker.de"] == "actionable"
+    )  # tried, nobody reached: its next try waits on Actionable
+    assert got["open"] == {"open": 5, "all": len(recs)} and got["crm"] == {
+        "open": 8,
+        "all": 10,
+    }  # Lost and Deal are not to do
+
+
+def test_reached_statuses_are_one_list() -> None:
+    assert set(_js_obj("P2_REACHED")) == set(pipeline_db.REACHED_STATUSES)
+    assert (
+        set(pipeline_db.REACHED_STATUSES)
+        <= set(pipeline_db.OUTREACH_STATUSES)
+        <= approach.CONTACT_STATUSES
+    )
+    assert {"meetingset", "nda", "loi"} <= set(pipeline_db.OUTREACH_STATUSES)
+
+
+# --- the CRM result list: each result is the next step of the funnel and sets the status of the same name
+def test_every_result_of_the_form_sets_its_status() -> None:
+    mirror = _js_obj("P2_RESULT_STATUS")
+    for res, st in mirror.items():
+        assert pipeline_db.CONTACT_RESULT_STATUS[res] == st, res
+    crm = re.search(r"^var P2_CRM_RESULTS = (\[.*?\]);", TPL, re.M).group(1)
+    crm_results = re.findall(r"\['([^']+)', ''\]", crm)
+    assert crm_results == [
+        "Follow-up",
+        "Reached",
+        "Meeting arranged",
+        "Meeting held",
+        "NDA signed",
+        "Financials received",
+        "Offer sent",
+        "LOI signed",
+        "Hold",
+        "Lost",
+    ]
+    for res in crm_results:
+        assert res in pipeline_db.CONTACT_RESULT_STATUS, res
+    assert (
+        pipeline_db.CONTACT_RESULT_STATUS["Follow-up"] is None
+    )  # keeps the status, asks the date
+    assert (
+        pipeline_db.CONTACT_RESULT_STATUS["Meeting held"] == "meeting"
+    )  # the 2025 chain's meeting stays the held one
+    assert (
+        "var P2_RESULT_NEEDS = { 'Follow-up': 'date', 'Hold': 'date', 'Lost': 'note', 'Call back': 'date' };"
+        in TPL
+    )
+    # the funnel table: a booked meeting is no meeting done
+    assert (
+        review._STATUS_STAGE["meetingset"] == 8
+        and review._STATUS_STAGE["meeting"] == 9
+        and review._STATUS_STAGE["loi"] == 12
+    )
+    assert _js_obj("P2_STATUS_STAGE") == review._STATUS_STAGE
+
+
+def test_crm_results_write_the_new_statuses(server: str, db: Path) -> None:  # noqa: F811
+    _review_firm(db)
+    seq = [
+        ("Reached", "contact"),
+        ("Meeting arranged", "meetingset"),
+        ("Meeting held", "meeting"),
+        ("NDA signed", "nda"),
+        ("Follow-up", "nda"),
+        ("Financials received", "financials"),
+        ("Offer sent", "offer"),
+        ("LOI signed", "loi"),
+    ]
+    for res, st in seq:
+        code, body = _post(
+            server,
+            "/api/contact-log",
+            {"domain": "dealer.de", "channel": "Call", "result": res, "note": ""},
+        )
+        assert code == 200 and body["record"]["outreach_status"] == st, (res, body)
+    assert _row(db, "dealer.de")["outreach_status"] == "loi"
+    code, body = _post(
+        server,
+        "/api/contact-log",
+        {"domain": "dealer.de", "channel": "Mail", "result": "Replied"},
+    )
+    assert code == 200 and body["record"]["outreach_status"] == "contact"
+
+
+# --- the Long list suggestion: the rule checked against Roman's decisions, as a line of text
+def _rule(role: str | None, cell: str | None, fit: int | None) -> str:
+    """the reference: rule L of the review of 16.12 (211 of Roman's decisions, 120 matched, 57%)"""
+    if not role or not cell:
+        return "Out"
+    if fit and fit >= 3:
+        return "Enrich"
+    if cell.startswith("1") and fit != 1:
+        return "Enrich"
+    if fit == 1 and role not in ("OEM", "CDM") and not cell.startswith("1"):
+        return "Out"
+    return "Long list"
+
+
+def test_the_long_list_suggestion_follows_the_checked_rule() -> None:
+    cells = [None, "1 Platform", "2 Add-on", "3 Review", "4 Out"]
+    cases = [
+        (role, cell, fit)
+        for role in (None, "DST", "SER", "OEM", "CDM")
+        for cell in cells
+        for fit in (None, 1, 2, 3, 4)
+    ]
+    recs = [
+        {"domain": f"f{i}.de", "klass_role": role, "taxo_cell": cell, "full_name": "F"}
+        for i, (role, cell, fit) in enumerate(cases)
+    ]
+    research = {
+        f"f{i}.de": {"fit": {"fit": fit}}
+        for i, (_, _, fit) in enumerate(cases)
+        if fit is not None
+    }
+    got = _node(
+        "DATA.review_research = "
+        + json.dumps(research)
+        + "; var R = "
+        + json.dumps(recs)
+        + ";"
+        "console.log(JSON.stringify(R.map(function(r) { var s = p2SuggestLl(r, p2View(r)); return [s.act, s.why]; })));"
+    )
+    for (role, cell, fit), (act, why) in zip(cases, got):
+        assert act == _rule(role, cell, fit), (role, cell, fit, act)
+        assert why  # always a reason
+    panel = TPL[
+        TPL.index("function p2PanelLonglist") : TPL.index("function p2PanelEnriched")
+    ]
+    assert (
+        "p2DecRow([['Long list', 'l'], ['Enrich', 'e']], d === 'Out' ? '' : d, '', 'c2')"
+        in panel
+    )  # both white: 57% is under 3 of 4
+    assert (
+        "'<div class=\"sugg\">Suggested: <b>' + p2Esc(s.act) + '</b>, ' + p2Esc(s.why) + '</div>'"
+        in panel
+    )
+
+
+# --- the one panel: blocks, folds, keys, filters
+def test_one_head_one_block_order_codes_folded() -> None:
+    body = TPL[TPL.index("function p2PanelBody(") :][:400]
+    at = [
+        body.index(x)
+        for x in (
+            "p2HistBlk(",
+            "p2ContactBlk(",
+            "p2CompanyBlk(",
+            "p2FinBlk(",
+            "p2CodesBlk(",
+            "p2ResearchBlk(",
+        )
+    ]
+    assert at == sorted(at)  # facts first, research last (Roman 16.12)
+    opened = _js_obj("P2_BLK_OPEN")
+    assert all(
+        "codes" not in v for v in opened.values()
+    )  # Codes folded on every stage ("fold codes")
+    assert opened["actionable"] == {"hist": 1, "contact": 1, "research": 1} and opened[
+        "crm"
+    ] == {"hist": 1, "contact": 1}
+    assert (
+        "return p2Blk('company', 'Company', '', body, true);" in TPL
+        and "return p2Blk('fin', 'Financials', '', body, true);" in TPL
+    )  # always open
+    for name in (
+        "p2PanelLonglist",
+        "p2PanelEnriched",
+        "p2PanelActionable",
+        "p2PanelCrm",
+    ):
+        fn = TPL[TPL.index("function " + name + "(") :][:1200]
+        assert (
+            "p2PanelHead(r, v, id) + p2PanelBody(r, v, id)" in fn
+            and "p2Moves(r, id" in fn
+        ), name
+
+
+def test_one_type_size_and_keys_hidden() -> None:
+    css = TPL[TPL.index("/* ===== THE ONE PANEL") : TPL.index("/* ===== FUNNEL ANALYSIS")]
+    sizes = set(re.findall(r"font-size:\s*(\d+)px", css))
+    assert sizes == {"13", "17"}, sizes
+    weights = set(re.findall(r"font-weight:\s*(\d+)", css))
+    assert weights <= {"400", "700"}, weights
+    assert ".pf:not(.keys-on) .k { display: none; }" in css and "Show shortcut keys" in TPL
+
+
+def test_one_letter_one_meaning() -> None:
+    """Roman 16.12 ("b is bound double"): a result key is no other key on any stage."""
+    results = re.findall(r"\['[^']+', '(\w)'\]", TPL[TPL.index("var P2_RESULTS = ") :].split("\n")[0])
+    keys = TPL[TPL.index("// --- keys (Roman 16.12: one letter") :]
+    keys = keys[: keys.index("\n});") ]
+    handled = set(re.findall(r"k === '(\w)'", keys))  # every letter the handler acts on by itself
+    assert len(results) == len(set(results)) and set(results) == {"r", "n", "b", "i", "s", "y", "x"}
+    assert not set(results) & handled, set(results) & handled
+    assert "if (id === 'enriched' && k === 'p')" in keys  # the Impressum, i is Not interested
+    assert "if (fa && fa !== document.body && fa.id !== 'pf-panel') return;" in keys  # a focused button never logs
+
+
+def test_priority_and_responsible_in_the_head() -> None:
+    got = _node(
+        "function p2Ed(r, f, shown) { return shown; }"
+        "function head(r) { return p2PanelHead(Object.assign({ domain: 'a.de', full_name: 'A GmbH' }, r), p2View(Object.assign({ domain: 'a.de', full_name: 'A GmbH' }, r)), 'enriched'); }"
+        "var h = [head({ prio_v2: '2 Add-on', target_owner: 'chris' }), head({ prio_v2: '4 Out' }), head({ prio_v2: '3 Review', review_decision: 'out' }), head({ ma_count: 3 })];"
+        "console.log(JSON.stringify(h.map(function(x) { return [(x.match(/data-prio-set/g) || []).length, (x.match(/data-who-set/g) || []).length, /class=\"on\" data-prio-set=\"2 Add-on\"/.test(x), /class=\"on\" data-who-set=\"chris\"/.test(x), />4 Out</.test(x), /class=\"bdg bad\" title=\"Under 5 staff/.test(x)]; })));"
+    )
+    assert got[0] == [3, 2, True, True, False, False]
+    assert got[1][0] == 0 and got[1][4] and got[2][0] == 0 and got[2][4]  # Out: 4 Out, no buttons
+    assert got[3][5] is True  # 3 staff breaks an Out rule: a red badge in the head
+
+
+def test_badges_show_the_thesis_fit_at_one_look() -> None:
+    """Roman 16.12 18:55: colored badges on top; red only for a real red flag (PE-owned, a group, an Out rule)."""
+    got = _node(
+        "function p2Ed(r, f, shown) { return shown; }"
+        "function badges(r) { r = Object.assign({ domain: 'a.de', full_name: 'A GmbH' }, r); var h = p2Badges(r, p2View(r), 'enriched');"
+        "  return (h.match(/class=\"bdg[^\"]*\"[^>]*>[^<]*/g) || []).map(function(x) { return x.replace(/class=\"bdg ?([^\"]*)\"[^>]*>/, '$1|'); }); }"
+        "console.log(JSON.stringify([badges({ taxo_cell: '1 Platform', ma_count: 40, gesellschafter_name: 'Hans Meier', gesellschafter_share_pct: 100 }),"
+        "  badges({ taxo_cell: '3 Review', ma_count: 200, is_pe_backed: 1 }), badges({ ma_count: 12 })]));"
+    )
+    fam, pe, small = got
+    assert "good|Thesis 4 of 4" in fam and "good|40 staff, platform size" in fam and "good|Family-owned" in fam
+    assert "|Thesis 2 of 4" in pe and "bad|200 staff, too large" in pe and "bad|PE-owned" in pe
+    assert "|No thesis cell" in small and "good|12 staff, add-on size" in small and "|Ownership unknown" in small
+    assert not any(b.startswith("bad|") for b in fam + small)  # no red without a red flag
+    css = TPL[TPL.index("/* ===== THE ONE PANEL") : TPL.index("/* ===== FUNNEL ANALYSIS")]
+    assert ".pf .flags2 li::marker { color: var(--ink-3); }" in css  # research points, no red bullets
+    assert ".pf .blk { border-top: 1px solid var(--line); padding: 11px 0; }" in css  # more space between blocks
+
+
+def test_four_filters_in_a_row_and_counts_follow_the_selection() -> None:
+    fn = TPL[
+        TPL.index("function renderP2Filters()") : TPL.index("function p2CloseMs()")
+    ]
+    first = fn[fn.index("var first =") : fn.index("var more =")]
+    assert [m for m in re.findall(r"ms\('(\w+)'|flagMs\('(\w+)'", first)] == [
+        ("who", ""),
+        ("tf", ""),
+        ("staff", ""),
+        ("", "own"),
+    ]
+    assert (
+        "function base(k) { return bases[k] || (bases[k] = stageAll.filter(function(r) { return p2Match(r, id, k); })); }"
+        in fn
+    )
+    assert (
+        "if (p2FilterOn()) rows = rows.filter(function(r) { return p2Match(r, id); });"
+        in TPL
+    )  # the tabs count the filtered firms
+    got = _node(
+        "DATA.records = [{ domain: 'a.de', review_set: 'S', target_owner: 'roman', taxo_cell: '1 Platform', full_name: 'A' },"
+        " { domain: 'b.de', review_set: 'S', target_owner: 'chris', taxo_cell: '1 Platform', full_name: 'B' },"
+        " { domain: 'c.de', review_set: 'S', target_owner: 'roman', taxo_cell: '3 Review', full_name: 'C' }]; pf.batch = 'S';"
+        "pf.f = { who: ['roman'] }; var t1 = p2Tally('longlist'); pf.f = {}; var t0 = p2Tally('longlist');"
+        "pf.f = { who: ['roman'], tf: ['4'] }; var skipWho = DATA.records.filter(function(r) { return p2Match(r, 'longlist', 'who'); }).map(function(r) { return r.domain; });"
+        "console.log(JSON.stringify({ t1: t1, t0: t0, skipWho: skipWho }));"
+    )
+    assert (
+        got["t0"]["all"] == 3 and got["t1"]["all"] == 2
+    )  # RD on: the tab counts Roman's firms
+    assert got["skipWho"] == [
+        "a.de",
+        "b.de",
+    ]  # the RD / CS counts follow the thesis-fit filter, not their own

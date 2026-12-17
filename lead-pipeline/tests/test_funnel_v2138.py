@@ -35,12 +35,14 @@ def _block() -> str:
     a = html.index("// ===== PHASE 2 FUNNEL")
     parts = [html[a : html.index("// --- render: the whole funnel view", a)]]
     for start, end in (
-        ("function p2NotesText(r)", "function p2NotesField(v)"),
+        ("function p2NotesText(r)", "// owner first, managing director if the owner is no person"),
         ("function p2General(mail)", "function p2Translit("),
         ("function p2NameTokens(n)", "// firm -> every owner with share and age"),
         ("function p2SizeFlag(n)", "function p2Evidence(r)"),
         ("function p2SameFirm(a, b)", "// opens the Impressum in the website pane"),
-        ("// firm -> every owner with share and age", "function p2History(r) {"),
+        ("// firm -> every owner with share and age", "// size flag: thresholds"),
+        ("// --- the one panel (Roman 16.12", "// History: every logged call"),  # the panel's words and head (16.12)
+        ("// Company: owner (the full owner list on hover)", "function p2CompanyBlk("),
     ):
         parts.append(html[html.index(start) : html.index(end)])
     return "\n".join(parts)
@@ -203,14 +205,16 @@ def test_tabs_count_to_do_of_reached_per_stage() -> None:
 
 
 def test_phase2_contact_makes_a_firm_crm_even_after_phase1() -> None:
+    # Roman 16.12: CRM only once a person is reached; a No answer keeps the firm on Actionable with its next try
     got = _run(
         "DATA.contact_log = { 'p1.de': [{ id: 1, result: 'Reached' }], 'c.de': [{ id: 2, result: 'No answer' }] };"
+        "R['p1.de'].outreach_status = 'contact'; R['c.de'].outreach_status = 'noanswer';"
         "console.log(JSON.stringify({ p1: [p2InFunnel(R['p1.de']), p2StageOf(R['p1.de'])], c: p2StageOf(R['c.de']),"
         " crm: p2Tally('crm'), ac: p2Tally('actionable'), rows: p2StageAll('crm').map(function(r) { return r.domain; }).sort() }));"
     )
-    assert got["p1"] == [True, "crm"] and got["c"] == "crm"
-    assert got["crm"] == {"open": 2, "all": 2} and got["ac"] == {"open": 0, "all": 1}
-    assert got["rows"] == ["c.de", "p1.de"]
+    assert got["p1"] == [True, "crm"] and got["c"] == "actionable"
+    assert got["crm"] == {"open": 1, "all": 1} and got["ac"] == {"open": 1, "all": 2}  # a CRM firm passed Actionable
+    assert got["rows"] == ["p1.de"]
 
 
 def test_not_yet_reviewed_box_lists_open_or_every_firm_of_the_stage() -> None:
@@ -248,9 +252,9 @@ def test_all_batches_filters_and_sort() -> None:
 def test_no_register_match_is_one_state() -> None:
     got = _run(
         "console.log(JSON.stringify([p2RegNoMatch(R['n.de']), p2RegNoMatch(R['a.de']), p2RegNoMatch(R['w.de']), p2Open('enriched', R['n.de']),"
-        " p2FlagRow({ staff: 30, ownership: '', red_flags: [] }, true).indexOf('<span>Ownership</span>Unknown') >= 0,"
-        " p2MdFlag({ managing_director: 'Muster Anna', owner: 'Dr. Anna Muster', owner_is_person: false }),"
-        " p2MdFlag({ managing_director: 'Jan Kurz', owner: 'Eva Lang' })]));"
+        " p2Flags({ staff: 30, ownership: '', red_flags: [] }, true).own[0] === 'Unknown',"
+        " p2MdTag({ managing_director: 'Muster Anna', owner: 'Dr. Anna Muster', owner_is_person: false }),"
+        " p2MdTag({ managing_director: 'Jan Kurz', owner: 'Eva Lang' })]));"
     )
     assert got == [
         True,
@@ -258,7 +262,7 @@ def test_no_register_match_is_one_state() -> None:
         False,
         True,
         True,
-        '<span class="ptag">Name in the owner firm</span>',
+        '<span class="tag2">name in the owner firm</span>',  # a qualifier is a tag (16.12)
         "",
     ]
 
@@ -288,8 +292,8 @@ def test_analysis_is_a_rail_item_and_phase1_holds_the_old_pages() -> None:
     # Roman 12.12 (C6): Funnel, Fit rules, Funnel analysis, Phase 1; no German rail or sub nav; no stored sub page decides the analysis
     tpl = TPL.read_text(encoding="utf-8")
     rail = tpl[tpl.index('<div class="side-modes">') : tpl.index('<div class="side-foot"')]
-    assert len(re.findall(r'class="side-mode(?: active)?" data-mode', rail)) == 4
-    for s in ('data-mode="funnel" title="Funnel"', 'data-mode="rules" title="Fit rules"', 'data-mode="analysis" title="Funnel analysis"', 'data-mode="phase1" title="Phase 1"'):
+    assert len(re.findall(r'class="side-mode(?: active)?" data-mode', rail)) == 5  # Today since v2.1.52
+    for s in ('data-mode="funnel" title="Funnel"', 'data-mode="today" title="Activity log"', 'data-mode="rules" title="Fit rules"', 'data-mode="analysis" title="Funnel analysis"', 'data-mode="phase1" title="Phase 1"'):
         assert s in rail, s
     assert "fanalysis" not in tpl and 'data-mode="review"' not in tpl
     assert "if (mode === 'analysis') { renderFunnelAnalysis(); return; }" in tpl
@@ -307,7 +311,7 @@ def test_batch_dropdown_tabs_and_box_markup() -> None:
     tpl = TPL.read_text(encoding="utf-8")
     assert "> All batches</label>" in tpl and "var P2_ALL = '*';" in tpl
     assert "'<span class=\"w\"> / ' + t.all.toLocaleString('en') + '</span></span></button>'" in tpl and "funnel-total" not in tpl
-    assert "ms('who', 'Responsible'" in tpl and "who.indexOf(r.target_owner || '') < 0" in tpl  # Responsible filter (Roman 12.12)
+    assert "ms('who', 'RD / CS'" in tpl and "who.indexOf(r.target_owner || '') < 0" in tpl  # Responsible filter (Roman 12.12)
     assert "'Not yet reviewed' : 'Not decided or Dig deeper'" in tpl
     for s in (
         "ms('seg', 'Segment'",
@@ -449,11 +453,12 @@ def test_red_flags_stored_as_typed_and_empty_stays_empty(server: str, db: Path) 
 
 def test_actionable_flow_markup_and_crm_next_steps() -> None:
     tpl = TPL.read_text(encoding="utf-8")
-    assert 'data-ch="call"' in tpl and 'data-ch="mail"' in tpl and "['Dig deeper', 'd', 'deeper']" in tpl
+    # the channel switch and the moves (v4, 16.12): Call / Mail on the log form, Back, Dig deeper, Out in one row
+    assert "'data-ch=\"' + c.toLowerCase() + '\"'" in tpl and "' data-t=\"deeper\"'" in tpl
     assert "else if (t === 'deeper' && r)" in tpl
-    assert "noanswer: ['Reached', 'r']" in tpl and "callback: ['Reached', 'r']" in tpl and "contact: ['Meeting agreed', 'm']" in tpl
-    assert "((p2General(v.email) || !v.email || !v.phone) && !(r.owner_email || r.owner_phone) ? '<div class=\"reach-find\">'" in tpl
-    assert "Research verdict" in tpl and "Why it fits" not in tpl
+    assert "contact: 'Meeting arranged', meetingset: 'Meeting held'" in tpl  # the CRM list starts on the next step
+    assert "(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v)" in tpl  # until the job ran (Roman 16.12)
+    assert "Why it fits" not in tpl
     assert "id=\"pf-filter-more\"" in tpl and "ms('reg', 'Register'" in tpl
     assert "Approached in Phase 1 (' + (p2Ui.p1Open" in tpl
     assert "grid-template-columns: repeat(4, 1fr)" in tpl
@@ -487,3 +492,12 @@ def test_phase2_login_edits_red_flags_and_sees_them(server: str, db: Path) -> No
         recs = _json.loads(resp.read())["records"]
     assert [r for r in recs if r["domain"] == "dealer.de"][0]["red_flags"] == "Chris flag"
     assert _patch(server, "dealer.de", {"red_flags": 5})[0] == 400
+
+
+def test_phase1_firm_set_back_to_enrich_is_in_the_funnel_again() -> None:
+    # Roman 14.12: a Phase 1 firm without an answer that is set back to Enrich is called again (MedCare Visions among 30)
+    got = _run(
+        "R['p1.de'].review_decision = 'enrich';"
+        "console.log(JSON.stringify({ p1: [p2InFunnel(R['p1.de']), p2StageOf(R['p1.de'])], m: p2InFunnel(R['m.de']) }));"
+    )
+    assert got["p1"] == [True, "enriched"] and got["m"] is False

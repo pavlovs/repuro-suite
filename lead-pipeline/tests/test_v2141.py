@@ -590,16 +590,14 @@ def test_owner_list_shows_everyone_with_share_and_age() -> None:
         + " } };"
         "var one = { domain: 'b.de', gesellschafter_name: 'Eva Muster', register_info: { id: 'x', owners: [{ name: 'Eva Muster', type: 'person', pct: 100, age: 58 }] } };"
         "function p2Ed(r, f, shown) { return shown; }"
-        "console.log(JSON.stringify({ t: p2OwnerTree(r, p2View(r)).replace(/<[^>]+>/g, '|').replace(/\\|+/g, '|'), listed: p2OwnerListed(r, p2View(r)), one: p2OwnerTree(one, p2View(one)) }));"
+        "console.log(JSON.stringify({ t: p2OwnerTree(r, p2View(r)).replace(/<[^>]+>/g, '|').replace(/\\|+/g, '|'), one: p2OwnerTree(one, p2View(one)) }));"
     )
     assert (
         "51%| Erbengemeinschaft nach Anton Muster|39%| Christian Muster, 62|6%| Muster Beteiligungs GmbH|100%| Eva Muster, 58"
         in got["t"]
     )
     assert "4%| |not listed" in got["t"] and "owner not known" not in got["t"]
-    assert (
-        got["listed"] is True and got["one"] == ""
-    )  # one person with everything: the Owner row says it
+    assert got["one"] == ""  # one person with everything: the Owner row says it
 
 
 def test_same_firm_under_another_spelling() -> None:
@@ -612,34 +610,15 @@ def test_same_firm_under_another_spelling() -> None:
 
 def test_every_row_shows_on_every_enriched_firm() -> None:
     tpl = TPL.read_text(encoding="utf-8")
-    panel = tpl[
-        tpl.index("function p2PanelEnriched(r)") : tpl.index("// --- 3 Actionable")
-    ]
-    assert (
-        "p2RegNoMatch(r) ? ''" not in panel
-    )  # no row is hidden because the register found nothing
-    at = [
-        panel.index(x)
-        for x in ("p2Sec('Company'", "p2Sec('Owner'", "p2Sec('Size'", "p2Sec('Contact'")
-    ]
-    assert at == sorted(at)  # his order: the name, the owner, the size
-    for dt in (
-        "Impressum",
-        "Type",
-        "Owner",
-        "Owner age",
-        "Managing director",
-        "Staff",
-        "Revenue",
-        "EBITDA",
-        "EBITDA band",
-        "Phone",
-        "Mail",
-    ):
-        assert f"<dt>{dt}</dt>" in panel, dt
-    for p in ("p2PanelActionable", "p2PanelCrm"):
-        body = tpl[tpl.index(f"function {p}(r)") :][:6000]
-        assert "p2AddressRow(r, v) + p2RegisterRow(r, v)" in body, p
+    # v4 (16.12): the blocks in one order on every stage, facts first, research last
+    body = tpl[tpl.index("function p2PanelBody(") :][:400]
+    at = [body.index(x) for x in ("p2HistBlk(", "p2ContactBlk(", "p2CompanyBlk(", "p2FinBlk(", "p2CodesBlk(", "p2ResearchBlk(")]
+    assert at == sorted(at)
+    blocks = tpl[tpl.index("// Contact: who, the number") : tpl.index("// Codes (folded on every stage")]
+    assert "p2RegNoMatch(r) ? ''" not in blocks  # no row is hidden because the register found nothing
+    for dt in ("Impressum", "Ownership", "Owner", "Owner age", "Managing dir.", "Staff", "Revenue", "EBITDA", "EBITDA band", "Phone", "Mail"):
+        assert f"<dt>{dt}</dt>" in blocks, dt
+    assert "(id === 'enriched' ? p2RegisterRow(r, v)" in blocks and "p2AddressRow(r, v) : '')" in blocks  # the register entry and address: Enriched
     assert "https://openregister.de/company/' + encodeURIComponent(g.id)" in tpl
 
 
@@ -670,7 +649,7 @@ def test_website_text_can_be_marked_and_copied() -> None:
     )
     assert "user-select:text!important" in html
     tpl = TPL.read_text(encoding="utf-8")
-    keys = tpl[tpl.index("// --- keys: j / k / arrows move") :][:2500]
+    keys = tpl[tpl.index("// --- keys (Roman 16.12: one letter") :][:2500]
     copy_at = keys.index("if (p2CopySite()) e.preventDefault(); return;")
     assert copy_at < keys.index(
         "if (e.altKey || e.ctrlKey || e.metaKey) return;"
@@ -1198,18 +1177,20 @@ def test_lookup_keeps_a_group_and_a_typed_owner(tmp_path: Path, no_http) -> None
 
 
 def test_the_owner_list_folds() -> None:
+    """v4 (16.12): the owner list sits behind the Owner row on hover (Roman 16.12: "in actionable it just says 100% owner
+    but there i cant hover"); a holding nobody looked behind keeps its Look up button there."""
+    tpl = TPL.read_text(encoding="utf-8")
+    assert "var ownerDd = tree ? '<dd class=\"finhov\"><span class=\"hov\">' + ownerHtml + '</span><div class=\"fin-pop\">' + tree + '</div></dd>'" in tpl
     js = """
     var SERVE_MODE = true; function p2Ed(r, f, shown) { return shown; }
     var P = function(n, p) { return { name: n, type: 'person', pct: p }; };
     var long = { domain: 'a.de', gesellschafter_name: 'Anna A', gesellschafter_share_pct: 60, register_info: { owners: [P('Anna A', 60), P('B B', 10), P('C C', 10), P('D D', 10), P('E E', 10)] } };
     var hold = { domain: 'b.de', gesellschafter_name: 'X Holding GmbH', gesellschafter_share_pct: 100, register_info: { owners: [{ name: 'X Holding GmbH', id: 'DE-HRB-1', type: 'company', pct: 100 }] } };
-    function open(r) { return p2TreeOpen(r, p2View(r)); }
-    var a = [open(long), open(hold), /Show all 5/.test(p2OwnerBlock(long, p2View(long), 'HEAD')), /data-lookup="DE-HRB-1"/.test(p2OwnerBlock(hold, p2View(hold), 'HEAD'))];
-    p2Ui.tree['a.de'] = true;
-    a.push(open(long), />Fold</.test(p2OwnerBlock(long, p2View(long), 'HEAD')), /Look up/.test(p2LookupBtn({ name: 'Demant A/S' })), /Look up/.test(p2LookupBtn({ name: 'Frowein & Co. Beteiligungs AG', id: 'DE-HRB-1' })), /Look up/.test(p2LookupBtn({ name: 'Muster AG & Co. KG', id: 'DE-HRA-1' })));
+    var a = [(p2OwnerTree(long, p2View(long)).match(/class="node"/g) || []).length, /data-lookup="DE-HRB-1"/.test(p2OwnerTree(hold, p2View(hold)))];
+    a.push(/Look up/.test(p2LookupBtn({ name: 'Demant A/S' })), /Look up/.test(p2LookupBtn({ name: 'Frowein & Co. Beteiligungs AG', id: 'DE-HRB-1' })), /Look up/.test(p2LookupBtn({ name: 'Muster AG & Co. KG', id: 'DE-HRA-1' })));
     console.log(JSON.stringify(a));
     """
-    assert _node(js) == [False, True, True, True, True, True, False, False, True]
+    assert _node(js) == [5, True, False, False, True]
 
 
 def test_the_server_modules_import_with_the_packages_of_the_server() -> None:

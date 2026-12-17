@@ -12,14 +12,14 @@ RECS = [
     {"domain": "d.de", "review_decision": "enrich", "act_decision": "call", "gesellschafter_name": "Jan Muster", "review_set": "S"},
     {"domain": "e.de", "review_decision": "enrich", "act_decision": "mail", "gesellschafter_name": "Jan Muster", "review_set": "S"},
     {"domain": "f.de", "review_decision": "enrich", "act_decision": "", "gesellschafter_name": "Ute Muster", "review_set": "S"},
-    {"domain": "g.de", "review_decision": "enrich", "outreach_sent_at": "2025-03-01", "master_approached": "Phase 1", "review_set": "S"},
+    {"domain": "g.de", "review_decision": "", "outreach_sent_at": "2025-03-01", "master_approached": "Phase 1", "review_set": "S"},
 ]
 SETUP = "DATA.records = " + json.dumps(RECS) + "; pf.batch = 'S';"
 
 
 def test_tabs_count_to_do_of_reached_and_dig_deeper_is_to_do() -> None:
     got = _node(SETUP + "console.log(JSON.stringify(['longlist', 'enriched', 'actionable', 'crm'].map(p2Tally)));")
-    # g.de (approached in Phase 1, no Phase 2 contact) is in no tab; Long list = every other firm
+    # g.de (approached in Phase 1, no Phase 2 contact, not set back to Enrich) is in no tab; Long list = every other firm
     assert got == [{"open": 1, "all": 6}, {"open": 2, "all": 4}, {"open": 2, "all": 2}, {"open": 0, "all": 0}]
 
 

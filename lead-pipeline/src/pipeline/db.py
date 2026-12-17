@@ -381,6 +381,16 @@ OUTREACH_STATUSES: tuple[str, ...] = (
     "callback",
     "mailsent",
     "bounced",
+    # Phase 2 CRM steps (Roman 16.12): a booked meeting is not a held one ("meeting" stays the held one, as in
+    # the 2025 chain), the NDA, the LOI
+    "meetingset",
+    "nda",
+    "loi",
+)
+# Roman 16.12: a person was reached (a call answered, a reply, a meeting, also a no). Only these statuses put a
+# firm on CRM; No answer, Call back, Mail sent and Bounced keep it on Actionable with its next try
+REACHED_STATUSES: frozenset[str] = frozenset(
+    {"contact", "meetingset", "meeting", "nda", "financials", "offer", "loi", "deal", "hold", "declined"}
 )
 # Enriched panel picks (Roman 11.12): target owner and EBITDA band (NULL = not set)
 TARGET_OWNERS: tuple[str, ...] = ("roman", "chris")
@@ -414,18 +424,23 @@ CONTACT_RESULT_STATUS: dict[str, Optional[str]] = {
     "Call back": "callback",
     "Not interested": "declined",
     "Mail sent": "mailsent",
+    "Replied": "contact",  # a reply to a mail reaches the person (Roman 16.12)
     "Bounced": "bounced",
     # CRM status buttons (the next step of the chain), Hold and Lost
     "Follow-up 1 sent": "followup1",
     "Follow-up 2 sent": "followup2",
     "Contact made": "contact",
     "Back in contact": "contact",
-    "Meeting agreed": "meeting",
+    "Meeting arranged": "meetingset",  # CRM result list (Roman 16.12)
+    "Meeting agreed": "meetingset",
     "Meeting held": "meeting",
+    "NDA signed": "nda",
     "Financials received": "financials",
     "Offer sent": "offer",
+    "LOI signed": "loi",
     "Hold": "hold",
     "Lost": "declined",
+    "Follow-up": None,  # CRM: a follow-up with the person, status unchanged, the next date asked
     "Note": None,  # a plain entry, status unchanged
 }
 
@@ -511,6 +526,26 @@ def contact_log_by_domain(conn: sqlite3.Connection) -> dict[str, list[dict]]:
         "SELECT id, domain, at, by, channel, result, note FROM contact_log ORDER BY at, id"
     ).fetchall():
         out.setdefault(r["domain"], []).append(dict(r))
+    return out
+
+
+FUNNEL_EVENT_FIELDS: tuple[str, ...] = ("review_decision", "act_decision")
+
+
+def funnel_events_by_domain(conn: sqlite3.Connection, days: int = 70) -> dict[str, list[dict]]:
+    """The funnel decisions of the last `days` days from activity_log (Longlist outcome, Call / Mail), by
+    domain, oldest first: {at (UTC as stored), by, field, value}. Read only; the Today view dates the
+    stages with them (Roman 16.12.2026)."""
+    out: dict[str, list[dict]] = {}
+    marks = ", ".join("?" * len(FUNNEL_EVENT_FIELDS))
+    for r in conn.execute(
+        f"SELECT domain, changed_at, actor, field, new_value FROM activity_log WHERE field IN ({marks})"
+        " AND changed_at >= strftime('%Y-%m-%dT%H:%M:%S', 'now', ?) ORDER BY changed_at, id",
+        (*FUNNEL_EVENT_FIELDS, f"-{int(days)} days"),
+    ).fetchall():
+        out.setdefault(r["domain"], []).append(
+            {"at": r["changed_at"], "by": r["actor"], "field": r["field"], "value": r["new_value"]}
+        )
     return out
 
 

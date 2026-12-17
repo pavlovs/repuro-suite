@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 _GUIDE_OUTPUT_PATH = Path(__file__).parent.parent / "config" / "compliment_guide.md"
 
 # Positive outreach statuses (weight these examples higher in the guide)
-_POSITIVE_STATUSES = {"contact", "meeting", "financials", "offer", "deal"}
+_POSITIVE_STATUSES = {"contact", "meetingset", "meeting", "nda", "financials", "offer", "loi", "deal"}
 
 _GUIDE_PROMPT = """You are a German business writing expert. Analyse these Kompliment sentences from M&A outreach letters sent to German Medizintechnik distribution companies.
 

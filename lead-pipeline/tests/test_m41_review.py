@@ -489,8 +489,8 @@ ACCEPTED_TAXONOMY_FEATURES = {
     "four stages with counts": "{ id: 'longlist', label: 'Long list' }, { id: 'enriched', label: 'Enriched' }, { id: 'actionable', label: 'Actionable' }, { id: 'crm', label: 'CRM' }",
     "selected stage in CI teal with a bar": ".pf .funnel button.on::after",
     "rows: name left, codes right, decision word": "'<span class=\"c\">' + p2Esc(codes) + tail + '</span></div>'",
-    "longlist order Category, Segment, Role, Role 2, Customer": "line('Category', cat) + line('Segment', codeRow(T2.segments, 'klass_segment')) + line('Role', codeRow(T2.roles, 'klass_role')) +",
-    "one Notes field above the fit section": "p2NotesField(v) +\n      '<div class=\"fitblock\">' + top + '</div>'",
+    "longlist order Category, Segment, Role, Role 2, Customer": "line('Category', cat) + line('Segment', codeRow(T2.segments, 'klass_segment', true)) + line('Role', codeRow(T2.roles, 'klass_role', true)) +",
+    "one Notes field above the fit section": "var body = '<textarea class=\"pv-text pv-notes\" id=\"pf-notes\" placeholder=\"Notes on this firm\">' + p2Esc(v.notes) + '</textarea>' +",  # first in Research (16.12)
     "not yet reviewed box (Roman 11.12: the list's old toggle)": "'Not yet reviewed' : 'Not decided or Dig deeper'",
     "every site through the proxy (clickable like a browser)": "ifr.src = SERVE_MODE ? p2ProxyUrl(dom) : direct;",
     "copy sandboxed: no scripts, no top navigation": "ifr.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');",
@@ -499,8 +499,8 @@ ACCEPTED_TAXONOMY_FEATURES = {
     "undo (u / Ctrl+Z / button)": "function p2Undo()",
     "j / arrows navigation": "if (k === 'j' || k === 'ArrowDown') { e.preventDefault(); p2Move(1); return; }",
     "segment and role keys 1-5 / 6-0 (no hints on the buttons)": "if (dm && !e.shiftKey && T2_KEY_SEG[dm[1]])",
-    "Phase 1 approach as a flag in the Longlist head": '<span class="fl"><span>Approached in Phase 1</span>',
-    "owner and staff on the card": "ownerLl ? 'owner ' + p2Esc(ownerLl) : ''",
+    "Phase 1 approach as a flag in the Longlist head": "r.appr_phase === '2' ? 'Approached in Phase 2' : 'Approached in Phase 1'",  # the head line (16.12)
+    "owner and staff on the card": "var body = '<dl class=\"kv\"><dt>Owner</dt>' + ownerDd + '<dt>Ownership</dt>",  # Company, always open (16.12)
     "suggestion outlined, never a decision": "(!d && sugg === o[0] ? ' sugg-on' : '')",
     "Dig deeper only when the data is not enough": "var thin = s.act === 'Dig deeper' || d === 'Dig deeper' || noMatch;",
     "contact research button": "Find a direct contact</button>",

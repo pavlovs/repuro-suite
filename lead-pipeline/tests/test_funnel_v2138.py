@@ -205,16 +205,16 @@ def test_tabs_count_to_do_of_reached_per_stage() -> None:
 
 
 def test_phase2_contact_makes_a_firm_crm_even_after_phase1() -> None:
-    # Roman 16.12: CRM only once a person is reached; a No answer keeps the firm on Actionable with its next try
+    # Roman 17.12: "No, when a call was made it should move to CRM": a No answer is CRM too
     got = _run(
         "DATA.contact_log = { 'p1.de': [{ id: 1, result: 'Reached' }], 'c.de': [{ id: 2, result: 'No answer' }] };"
         "R['p1.de'].outreach_status = 'contact'; R['c.de'].outreach_status = 'noanswer';"
         "console.log(JSON.stringify({ p1: [p2InFunnel(R['p1.de']), p2StageOf(R['p1.de'])], c: p2StageOf(R['c.de']),"
         " crm: p2Tally('crm'), ac: p2Tally('actionable'), rows: p2StageAll('crm').map(function(r) { return r.domain; }).sort() }));"
     )
-    assert got["p1"] == [True, "crm"] and got["c"] == "actionable"
-    assert got["crm"] == {"open": 1, "all": 1} and got["ac"] == {"open": 1, "all": 2}  # a CRM firm passed Actionable
-    assert got["rows"] == ["p1.de"]
+    assert got["p1"] == [True, "crm"] and got["c"] == "crm"
+    assert got["crm"] == {"open": 2, "all": 2} and got["ac"] == {"open": 0, "all": 2}  # both passed Actionable
+    assert got["rows"] == ["c.de", "p1.de"]
 
 
 def test_not_yet_reviewed_box_lists_open_or_every_firm_of_the_stage() -> None:

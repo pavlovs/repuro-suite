@@ -2696,11 +2696,6 @@ function p2ApprRows(r) {
 // contacted in Phase 2: a logged call or mail, or a status only a Phase 2 result sets
 var P2_P2_STATUS = { noanswer: 1, callback: 1, mailsent: 1, bounced: 1 };
 function p2Contacted(r) { return p2Log(r).length > 0 || !!P2_P2_STATUS[r.outreach_status || '']; }
-// Roman 16.12, "it stays inactionable until we fucking reach it": CRM holds only firms where a person was reached
-// (a call answered, a reply, a meeting, also a no). No answer, Call back, Mail sent and Bounced stay on Actionable
-// with their next try. = db.REACHED_STATUSES
-var P2_REACHED = { contact: 1, meetingset: 1, meeting: 1, nda: 1, financials: 1, offer: 1, loi: 1, deal: 1, hold: 1, declined: 1 };
-function p2Reached(r) { return p2Contacted(r) && !!P2_REACHED[r.outreach_status || '']; }
 // Firms approached in Phase 1 do not belong in the funnel (Roman 11.12): out before Longlist, in no stage and
 // no count, unless someone contacted them again in Phase 2 or they are set back to Enrich: a firm that never
 // answered is called again (Roman 14.12, recontact marks in approach_manual.csv); its letter shows under Approach
@@ -2927,11 +2922,10 @@ function p2SuggestLl(r, v) {
 
 // --- stages: where a firm sits (live columns). Each firm sits in exactly one stage (Roman 11.12): Longlist
 // holds every firm that did not go to Enrich (open, Long list, Out); Enriched the Enrich firms not yet decided
-// Call or Mail; Actionable the Call / Mail firms and every firm tried but not reached (Roman 16.12); CRM the firms
-// where a person was reached.
+// Call or Mail; Actionable the Call / Mail firms nobody contacted yet; CRM every firm contacted in Phase 2, a call
+// or a mail made, whatever came back (Roman 17.12: "No, when a call was made it should move to CRM").
 function p2StageOf(r) {
-  if (p2Reached(r)) return 'crm';
-  if (p2Contacted(r)) return 'actionable';  // tried, nobody reached yet: the next try (broker enquiries too)
+  if (p2Contacted(r)) return 'crm';  // broker enquiries too
   if (r.review_decision !== 'enrich') return 'longlist';
   if (r.act_decision === 'call' || r.act_decision === 'mail') return 'actionable';
   return 'enriched';
@@ -2943,14 +2937,14 @@ function p2Waiting(r) { return p2StageOf(r) === 'enriched' && !p2RegIn(r); }
 function p2Open(id, r) {
   if (id === 'longlist') return !r.review_decision;
   if (id === 'enriched') return p2RegIn(r) && (!r.act_decision || r.act_decision === 'deeper');
-  if (id === 'actionable') return !p2Reached(r) && r.review_decision !== 'out';
+  if (id === 'actionable') return !p2Contacted(r) && r.review_decision !== 'out';
   return r.outreach_status !== 'declined' && r.outreach_status !== 'deal' && r.review_decision !== 'out';
 }
 function p2Entered(id, r) {  // reached this stage (the firm may sit in a later stage by now): every funnel firm starts on Longlist
   if (id === 'longlist') return true;
   if (id === 'enriched') return r.review_decision === 'enrich';
   if (id === 'actionable') return (r.review_decision === 'enrich' && (r.act_decision === 'call' || r.act_decision === 'mail')) || p2Contacted(r);
-  return p2Reached(r);
+  return p2Contacted(r);
 }
 // the stage tab: "<to do> / <reached the stage>" of the batch (Roman 15.12: Enriched 7 / 129, Longlist adds up to the batch)
 function p2Tally(id) {
@@ -4313,7 +4307,7 @@ function p2Back(r) {
     if (top && top.domain === r.domain && top.log === last.id) { p2Undo(); return; }  // logged this session: the stack knows the status before
     var before = logs.slice(0, -1).reverse().filter(function(l) { return P2_RESULT_STATUS[l.result]; })[0], st0 = before ? P2_RESULT_STATUS[before.result] : null;
     if (!before && (r.outreach_sent_at || r.master_approached === 'Phase 1')) { showToast('2025 letter firm: no stored status from before the result. Undo with u only in the session that logged it', 'info', 3500); return; }
-    p2UndoStack.push({ domain: r.domain, stage: st0 && P2_REACHED[st0] ? 'crm' : 'actionable', log: last.id, prev: { outreach_status: st0, followup1_at: r.followup1_at || null, followup2_at: r.followup2_at || null } });
+    p2UndoStack.push({ domain: r.domain, stage: st0 || logs.length > 1 ? 'crm' : 'actionable', log: last.id, prev: { outreach_status: st0, followup1_at: r.followup1_at || null, followup2_at: r.followup2_at || null } });
     p2Undo();
   }
 }
@@ -7419,7 +7413,7 @@ function tdPipe(records, who) {
   (records || []).forEach(function(r) {
     if (!r.review_set || (who && tdPerson(r.target_owner) !== who)) return;
     if (!p2InFunnel(r)) { P.approached.push(r.domain); return; }  // approached in Phase 1: the Phase 1 tab
-    // reached out = contacted in Phase 2 (p2Contacted; since 16.12 p2Reached means a person was reached, the CRM tab);
+    // reached out = contacted in Phase 2 (p2Contacted, the CRM tab); reached below = a person was reached;
     // act = set to Call or Mail (p2Entered('actionable') also holds the firms tried without that decision)
     var d = r.domain, enr = p2Entered('enriched', r), act = r.review_decision === 'enrich' && (r.act_decision === 'call' || r.act_decision === 'mail'), crm = p2Contacted(r);
     P.all.push(d);

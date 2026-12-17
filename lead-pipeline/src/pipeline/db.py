@@ -387,11 +387,6 @@ OUTREACH_STATUSES: tuple[str, ...] = (
     "nda",
     "loi",
 )
-# Roman 16.12: a person was reached (a call answered, a reply, a meeting, also a no). Only these statuses put a
-# firm on CRM; No answer, Call back, Mail sent and Bounced keep it on Actionable with its next try
-REACHED_STATUSES: frozenset[str] = frozenset(
-    {"contact", "meetingset", "meeting", "nda", "financials", "offer", "loi", "deal", "hold", "declined"}
-)
 # Enriched panel picks (Roman 11.12): target owner and EBITDA band (NULL = not set)
 TARGET_OWNERS: tuple[str, ...] = ("roman", "chris")
 EBITDA_BANDS: tuple[str, ...] = (

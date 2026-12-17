@@ -31,12 +31,13 @@ def _js_obj(name: str) -> dict:
     return json.loads(body.replace("'", '"'))
 
 
-# --- the stage rule: CRM only once a person is reached (Roman 16.12: "it stays inactionable until we fucking reach it")
+# --- the stage rule: any call or mail made moves a firm to CRM (Roman 17.12: "No, when a call was made it should
+# move to CRM"; it reverses the 16.12 rule "it stays inactionable until we fucking reach it")
 STATUS_STAGE = {
-    "noanswer": "actionable",
-    "callback": "actionable",
-    "mailsent": "actionable",
-    "bounced": "actionable",
+    "noanswer": "crm",
+    "callback": "crm",
+    "mailsent": "crm",
+    "bounced": "crm",
     "contact": "crm",
     "meetingset": "crm",
     "meeting": "crm",
@@ -50,7 +51,7 @@ STATUS_STAGE = {
 }
 
 
-def test_a_firm_reaches_crm_only_when_a_person_was_reached() -> None:
+def test_a_firm_reaches_crm_once_a_call_or_mail_was_made() -> None:
     recs = [
         {
             "domain": f"{st}.de",
@@ -83,22 +84,15 @@ def test_a_firm_reaches_crm_only_when_a_person_was_reached() -> None:
     stage = dict(got["stage"])
     for st, want in STATUS_STAGE.items():
         assert stage[f"{st}.de"] == want, st
-    assert (
-        stage["broker.de"] == "actionable"
-    )  # tried, nobody reached: its next try waits on Actionable
-    assert got["open"] == {"open": 5, "all": len(recs)} and got["crm"] == {
-        "open": 8,
-        "all": 10,
-    }  # Lost and Deal are not to do
+    assert stage["broker.de"] == "crm"  # an enquiry made: CRM
+    assert got["open"] == {"open": 0, "all": len(recs)} and got["crm"] == {
+        "open": 13,
+        "all": 15,
+    }  # Lost and Deal are not to do; a contacted firm counts as having passed Actionable
 
 
-def test_reached_statuses_are_one_list() -> None:
-    assert set(_js_obj("P2_REACHED")) == set(pipeline_db.REACHED_STATUSES)
-    assert (
-        set(pipeline_db.REACHED_STATUSES)
-        <= set(pipeline_db.OUTREACH_STATUSES)
-        <= approach.CONTACT_STATUSES
-    )
+def test_the_crm_statuses_are_known_statuses() -> None:
+    assert set(pipeline_db.OUTREACH_STATUSES) <= approach.CONTACT_STATUSES
     assert {"meetingset", "nda", "loi"} <= set(pipeline_db.OUTREACH_STATUSES)
 
 

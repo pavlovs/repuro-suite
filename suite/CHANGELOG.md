@@ -4,6 +4,13 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.53 — 2026-12-17 (built, not deployed)
+
+ALLEX dashboard v2.1.68, on top of v2.1.52. No data change: the stage is computed on the page.
+
+### ALLEX — A call or mail made moves a firm to CRM (Roman 17.12: "No, when a call was made it should move to CRM")
+- Reverses the 16.12 rule ("it stays inactionable until we fucking reach it"): every firm with a logged call or mail, or a Phase 2 status (No answer, Call back, Mail sent, Bounced), sits on CRM, whatever came back; Actionable holds the Call / Mail firms nobody contacted yet. On the live copy of 17.12 01:30: CRM 24 to do of 26 (12 Call back, 8 Mail sent, 3 Reached, 2 Not interested, 1 No answer), Actionable 96 of 122 (was CRM 3 of 5, Actionable 117 of 122). Funnel analysis and the Activity view read the same rule. CRM keeps its sort by status.
+
 ## v2.1.52 — 2026-12-17
 
 ALLEX dashboard v2.1.67, deployed 17.12.2026 as Fly v157 (Roman 17.12: "go deploy once the funnel is fixed and ready to go"). Shipped files hash-checked on the box; data gate on a live copy identical before and after (3 data findings, as on v2.1.50). (v2.1.66 stays free for v2.1.51, broker matching and Phase 1 status), on top of v2.1.50. No new column: the page data gains the funnel decisions of the last 70 days from activity_log (`funnel_events`, read only); `outreach_status` takes three new values (`meetingset`, `nda`, `loi`) written by the CRM results.

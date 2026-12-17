@@ -7500,13 +7500,13 @@ function tdBoard(P, S, k, perTxt, whoLbl, today) {
   var H = [hh(n(P.all)), hh(n(P.actionable)), hh(n(P.reachedOut)), hh(n(P.reached))];
   var conFromAct = n(P.reachedOut) ? H[2] * n(P.fromAct) / n(P.reachedOut) : 0, conDirect = H[2] - conFromAct;
   var N = [
-    { h: H[0], on: Math.min(H[0], H[1]), open: P.undecided, out: P.out },
-    { h: H[1], on: Math.min(H[1], conFromAct), open: P.todo, out: [] },
-    { h: H[2], on: Math.min(H[2], H[3]), open: trying, out: P.lost },
-    { h: H[3], on: 0, open: P.talking, out: declinedAfter }];
-  N.forEach(function(x, i) {
-    var rest = x.h - x.on, t = n(x.open) + n(x.out);
-    x.x = X[i]; x.xh = n(x.out) && t ? Math.max(4, rest * n(x.out) / t) : 0; x.oh = rest - x.xh;
+    { h: H[0], on: Math.min(H[0], H[1]), open: P.undecided, out: P.out, other: n(P.atEnriched) + n(minus(P.direct, P.enriched)) },
+    { h: H[1], on: Math.min(H[1], conFromAct), open: P.todo, out: [], other: 0 },
+    { h: H[2], on: Math.min(H[2], H[3]), open: trying, out: P.lost, other: 0 },
+    { h: H[3], on: 0, open: P.talking, out: declinedAfter, other: n(P.meeting) }];
+  N.forEach(function(x, i) {  // the rest below the moved-on part, shared by firms (other: firms in the node drawn in no part)
+    var rest = x.h - x.on, t = n(x.open) + n(x.out) + x.other;
+    x.x = X[i]; x.xh = n(x.out) && t ? Math.min(rest, Math.max(4, rest * n(x.out) / t)) : 0; x.oh = rest - x.xh;
     x.top = YC - x.h / 2; x.yOn = x.top + x.oh; x.yOut = x.yOn + x.on;
   });
   var svg = '<defs><linearGradient id="tdgOn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--ci-brand)" stop-opacity=".95"/><stop offset="1" style="stop-color:var(--ci-brand)" stop-opacity=".7"/></linearGradient>' +
@@ -7536,7 +7536,7 @@ function tdBoard(P, S, k, perTxt, whoLbl, today) {
   });
   // broker listings straight into Contacted
   if (n(P.direct) && conDirect > 0) {
-    var bx1 = X[2], ba = N[2].top, bx0 = bx1 - 78, by0 = ba - 62, bt = tdCard(faN(n(P.direct)) + ' broker listings contacted directly', [['', 'not from the long list', 's']]);
+    var bx1 = X[2], ba = N[2].top, bx0 = bx1 - 78, by0 = ba - 62, bt = tdCard(faN(n(P.direct)) + ' broker listings contacted directly', [['', 'without a Call or Mail decision', 's']]);
     open.bk = [P.direct, 'Broker listings contacted directly'];
     svg += band(bx0, by0, by0 + conDirect, bx1, ba, ba + conDirect, 'url(#tdgOn)', 'flow', bt, 'bk');
     svg += '<g' + tipA(bt) + ' data-o="bk"><text x="' + f(bx0 - 4) + '" y="' + f(by0 - 8) + '"><tspan font-weight="700">' + faN(n(P.direct)) + '</tspan><tspan class="s"> broker listings</tspan></text></g>';
@@ -7595,11 +7595,12 @@ function tdBoard(P, S, k, perTxt, whoLbl, today) {
   });
   el.innerHTML = '<div class="td-hd">' + hd + '</div><svg class="td-sk" viewBox="0 0 ' + Math.round(W) + ' ' + HS + '" role="img" aria-label="Funnel: per stage the firms that moved on, are still open, or fell out">' + svg + '</svg>';
   el.querySelectorAll('[data-o]').forEach(function(b) {
-    b.onclick = function() { var o = open[b.getAttribute('data-o')]; if (o && o[0].length) tdOpen(o[0], o[1]); };
+    b.onclick = function() { var o = open[b.getAttribute('data-o')]; if (tip) tip.style.display = 'none'; if (o && o[0].length) tdOpen(o[0], o[1]); };
   });
   // the hover card: shown at once next to the cursor
   var tip = document.getElementById('td-tip'), wrap = tip && tip.parentNode, cur = null;
   if (!tip) return;
+  tip.style.display = 'none';
   el.onmousemove = function(ev) {
     var t = ev.target && ev.target.closest ? ev.target.closest('[data-tip]') : null;
     if (t !== cur) { cur = t; if (t) { tip.innerHTML = t.getAttribute('data-tip'); tip.style.display = 'block'; } else tip.style.display = 'none'; }
@@ -7622,6 +7623,7 @@ function renderToday() {
       '<div class="td-fun" id="td-fun"></div><div class="td-log" id="td-log"></div><div class="td-tip" id="td-tip"></div></div></div>';
     document.querySelectorAll('#td-who button').forEach(function(b) { b.onclick = function() { tdSt.who = b.dataset.w; renderToday(); }; });
     document.querySelectorAll('#td-per button').forEach(function(b) { b.onclick = function() { tdSt.per = b.dataset.p; tdSt.day = ''; renderToday(); }; });
+    document.getElementById('td-cal').onclick = function(e) { var d = document.getElementById('td-date'); if (d.showPicker) { e.preventDefault(); try { d.showPicker(); } catch (x) { d.focus(); } } };
     document.getElementById('td-date').onchange = function(e) { var v = e.target.value; tdSt.per = !v || v === tdToday() ? 't' : 'd'; tdSt.day = v; renderToday(); };
   }
   document.querySelectorAll('#td-who button').forEach(function(b) { b.classList.toggle('on', b.dataset.w === tdSt.who); });

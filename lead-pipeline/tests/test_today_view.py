@@ -550,7 +550,7 @@ def _board(records: list[dict], log: dict, events: dict, setup: str, call: str) 
     esc = h[e : h.index("\n}\n", e) + 3].replace("function escapeHtml(s)", "escapeHtml = function(s)", 1) + ";"
     tail = esc + (
         "var html = '', el = { clientWidth: 1200, set innerHTML(v) { html = v; }, get innerHTML() { return html; },"
-        " querySelectorAll: function() { return []; } };"
+        " querySelectorAll: function() { return []; }, style: {} };"
         "document.getElementById = function() { return el; };" + setup + call + "console.log(JSON.stringify({ html: html }));"
     )
     return _node(records, log, events, tail)
@@ -575,6 +575,11 @@ def test_the_board_six_stage_columns_over_one_sankey_with_the_detail_on_hover() 
     # one line per open part on screen; the split only in the hover card
     assert ">" + str(len(P["todo"])) + "</tspan><tspan> to contact" in now and "by call" not in re.sub(r'data-tip="[^"]*"', "", now)
     assert "NaN" not in now and "undefined" not in now
+    # the rates on the flows come from the same sets as the numbers
+    pills = re.findall(r'<text x="[^"]+" y="[^"]+">(\d+%)</text>', now)
+    pc = lambda a, b: f"{round(len(a) / len(b) * 100)}%" if b else "0%"
+    want = [pc(P["actionable"], P["all"]), pc(P["fromAct"], P["actionable"]), pc(P["reached"], P["reachedOut"])]
+    assert pills[: len(want)] == [w for w, a in zip(want, [P["actionable"], P["fromAct"], P["reached"]]) if a][: len(pills)]
 
 
 def test_the_hover_card_escapes_firm_names_and_notes() -> None:

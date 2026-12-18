@@ -25,8 +25,8 @@ def test_the_ids_and_styles_are_its_own() -> None:
     ids = set(re.findall(r"getElementById\('([^']*)'\)", BLK))
     assert ids and all(i.startswith("mk-") or i == "view-market" for i in ids)
     a = TPL.index("/* ===== MARKET (Roman")
-    css = TPL[a : TPL.index("</style>", a)]
-    rules = [r.split("{")[0] for r in css.split("}") if "{" in r and not r.strip().startswith("/*")]
+    css = re.sub(r"/\*.*?\*/", "", TPL[a : TPL.index("</style>", a)], flags=re.S)
+    rules = [r.split("{")[0] for r in css.split("}") if "{" in r]
     assert all(sel.strip().startswith((".mk", "/*")) for r in rules for sel in r.split(",") if sel.strip() and not sel.strip().startswith("/*")), rules
 
 

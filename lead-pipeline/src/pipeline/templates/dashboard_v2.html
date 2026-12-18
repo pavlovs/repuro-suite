@@ -1881,8 +1881,6 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .mk * { box-sizing: border-box; margin: 0; padding: 0; }
 .mk button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
-.mk html, .mk body { height: 100%; background: var(--surface); color: var(--ink); font-family: var(--sans); font-size: 13px; line-height: 1.45;
-  font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
 .mk .wrap { width: 1240px; }
 .mk .top { display: flex; align-items: baseline; gap: 16px; }
 .mk h1 { font-size: 20px; font-weight: 700; }
@@ -1893,7 +1891,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .mk .link { font-size: 12px; color: var(--ci-brand); font-weight: 500; }
 .mk .link:hover { text-decoration: underline; }
 /* matrix: the Funnel analysis look; a picked cell gets the brand frame */
-table.mx { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.mk table.mx { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .mk .mx col.rc { width: 64px; }
 .mk .mx th { font-size: 13px; font-weight: 600; color: var(--ink-3); padding: 6px 4px; text-align: center; }
 .mk .mx th.pick { cursor: pointer; border-radius: var(--r); }
@@ -1914,7 +1912,7 @@ table.mx { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .mk .sw.f3 { background: rgba(8,145,178,.07); border: 1px solid var(--line); }
 .mk .sw.sel { box-shadow: inset 0 0 0 2px var(--ci-brand); }
 /* right: the market headline, then one bar chart per dimension */
-.kpis { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 20px; }
+.mk .kpis { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 20px; }
 .mk .k.hov { cursor: pointer; }
 .mk .k.hov:hover .n { color: var(--ci-brand); }
 .mk .k.prio.on { box-shadow: inset 0 0 0 2px var(--ci-brand); }
@@ -1953,11 +1951,13 @@ table.mx { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .mk .list td { padding: 6px 8px; border-bottom: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
 .mk .list td.n, .mk .list th.n { text-align: right; }
 .mk .list td:first-child { color: var(--ink); font-weight: 600; white-space: normal; }
-.mk .list .src { color: var(--ink-4); }
-.mk-tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: #fff; border-radius: var(--r); padding: 8px 10px; font-size: 12px; line-height: 1.5; max-width: 340px; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+.mk .list .mk-unk { color: var(--ink-4); }
+.mk-tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: #fff; border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.5; max-width: 340px; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
 .mk-tip b { font-weight: 700; }
 .mk-tip .mu { color: #c9c6cd; }
 
+.mk .list tr[data-d] { cursor: pointer; }
+.mk .list tr[data-d]:hover td { background: var(--surface-2); }
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -2388,8 +2388,8 @@ var TITLES = {
   funnel:   ['Funnel',          'Phase 2: Longlist, Enriched, Actionable, CRM'],
   rules:    ['Fit rules',       'How the thesis fit and the research fit are decided'],
   analysis: ['Funnel analysis', 'Stages by role and segment'],
-  today:    ['Activity log',    'How the funnel moved in a day or a week'],
-  market:   ['Market',          'The firms that reached Actionable by cell, size and owner'],  // "Today" renamed (Roman 16.12: "this is more like Activity")
+  today:    ['Activity log',    'How the funnel moved in a day or a week'],  // "Today" renamed (Roman 16.12: "this is more like Activity")
+  market:   ['Market',          'The firms that reached Actionable by cell, size and owner'],
   review:   ['Phase 1',         'The 2025 letter campaign'],
   analyze:  ['Phase 1',         'The 2025 letter campaign'],
   map:      ['Phase 1',         'The 2025 letter campaign'],
@@ -7919,7 +7919,7 @@ function renderList(M) {
   var rows = (showList === 'prio' ? M.filter(isPrio) : M).slice().sort(function(a, z) { return (z.ebm || 0) - (a.ebm || 0) || a.n.localeCompare(z.n); });
   el.innerHTML = '<h2 class="lh">' + (showList === 'prio' ? 'Priority targets' : 'Firms in the market') + ', ' + n(rows.length) + '</h2><table class="list"><tr><th>Firm</th><th>Cell</th><th class="n">Staff</th><th class="n">EBITDA</th><th class="n">Owner age</th><th>Ownership</th><th>City</th><th>Stage</th></tr>' +
     rows.map(function(f) {
-      return '<tr data-d="' + esc(f.d) + '"><td>' + esc(f.n) + '</td><td>' + f.ro + ' ' + f.sg + '</td><td class="n">' + (f.st ? n(f.st) : '<span class="src">Unknown</span>') + '</td><td class="n">' + esc(ebTxt(f)) + '</td><td class="n">' + (f.age || '<span class="src">Unknown</span>') + '</td><td>' + esc(f.own) + '</td><td>' + esc(f.city) + '</td><td>' + (f.stage === 'crm' ? 'CRM' : 'Actionable') + '</td></tr>';
+      return '<tr data-d="' + esc(f.d) + '"><td>' + esc(f.n) + '</td><td>' + f.ro + ' ' + f.sg + '</td><td class="n">' + (f.st ? n(f.st) : '<span class="mk-unk">Unknown</span>') + '</td><td class="n">' + esc(ebTxt(f)) + '</td><td class="n">' + (f.age || '<span class="mk-unk">Unknown</span>') + '</td><td>' + esc(f.own) + '</td><td>' + esc(f.city) + '</td><td>' + (f.stage === 'crm' ? 'CRM' : 'Actionable') + '</td></tr>';
     }).join('') + '</table>';
   el.querySelectorAll('tr[data-d]').forEach(function(tr) { tr.onclick = function() { mkOpen(rows.map(function(f) { return f.d; }), (showList === 'prio' ? 'Priority targets' : 'Firms in the market'), tr.dataset.d); }; });
 }

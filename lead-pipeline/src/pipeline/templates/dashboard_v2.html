@@ -1755,95 +1755,6 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .qfoot { flex: none; border-top: 1px solid var(--line); padding: 10px 16px 12px; }
 .pf .keysw { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
 
-/* ===== MARKET (Roman 17./18.12.2026): the approved mockup _drafts/261217_Repuro_ALLEX market view_mockup.html,
-   copied, scoped to .mk */
-.mk {
-  --ci-brand: #0891B2; --ci-white: #FFFFFF;
-  --ink: #14131a; --ink-2: #4a4750; --ink-3: #6f6c75; --ink-4: #b0acb3; --line: #e5e7eb; --line-2: #d1d5db;
-  --surface: #ffffff; --surface-2: #f3f4f6; --spar-soft: #e0f2f7; --r: 6px;
-  flex: 1; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: auto; padding: 24px 32px 48px;
-  font-family: var(--sans); font-size: 13px; line-height: 1.45; color: var(--ink); background: var(--surface);
-  -webkit-font-smoothing: antialiased; font-feature-settings: "tnum";
-}
-.mk * { box-sizing: border-box; margin: 0; padding: 0; }
-.mk button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
-.mk html, .mk body { height: 100%; background: var(--surface); color: var(--ink); font-family: var(--sans); font-size: 13px; line-height: 1.45;
-  font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
-.mk .wrap { width: 1240px; }
-.mk .top { display: flex; align-items: baseline; gap: 16px; }
-.mk h1 { font-size: 20px; font-weight: 700; }
-.mk .sub { font-size: 12px; color: var(--ink-3); margin: 6px 0 22px; }
-.mk .grid { display: grid; grid-template-columns: 496px minmax(0, 1fr); gap: 40px; align-items: start; }
-.mk h2 { font-size: 13px; font-weight: 700; display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
-.mk h2 .links { margin-left: auto; display: flex; gap: 14px; font-weight: 500; }
-.mk .link { font-size: 12px; color: var(--ci-brand); font-weight: 500; }
-.mk .link:hover { text-decoration: underline; }
-/* matrix: the Funnel analysis look; a picked cell gets the brand frame */
-table.mx { border-collapse: collapse; width: 100%; table-layout: fixed; }
-.mk .mx col.rc { width: 64px; }
-.mk .mx th { font-size: 13px; font-weight: 600; color: var(--ink-3); padding: 6px 4px; text-align: center; }
-.mk .mx th.pick { cursor: pointer; border-radius: var(--r); }
-.mk .mx th.pick:hover { color: var(--ci-brand); }
-.mk .mx th.r { text-align: left; color: var(--ink-2); padding-left: 0; }
-.mk .mx td { text-align: center; height: 56px; vertical-align: middle; font-size: 18px; font-weight: 700; color: var(--ink); border: 2px solid var(--surface); position: relative; }
-.mk .mx td.f4 { background: rgba(8,145,178,.16); }
-.mk .mx td.f3 { background: rgba(8,145,178,.07); }
-.mk .mx td.z { font-size: 14px; color: var(--line-2); font-weight: 400; }
-.mk .mx td.c { cursor: pointer; }
-.mk .mx td.c:hover { outline: 1px solid var(--ci-brand); outline-offset: -3px; }
-.mk .mx td.c.off { color: var(--ink-4); }
-.mk .mx td.c.sel { box-shadow: inset 0 0 0 3px var(--ci-brand); color: var(--ci-brand); }
-.mk .mx td small { display: block; font-size: 11px; font-weight: 400; color: var(--ink-3); margin-top: 1px; height: 14px; }
-.mk .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--ink-3); margin-top: 12px; align-items: center; }
-.mk .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; margin-right: 6px; }
-.mk .sw.f4 { background: rgba(8,145,178,.16); }
-.mk .sw.f3 { background: rgba(8,145,178,.07); border: 1px solid var(--line); }
-.mk .sw.sel { box-shadow: inset 0 0 0 2px var(--ci-brand); }
-/* right: the market headline, then one bar chart per dimension */
-.kpis { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 20px; }
-.mk .k.hov { cursor: pointer; }
-.mk .k.hov:hover .n { color: var(--ci-brand); }
-.mk .k.prio.on { box-shadow: inset 0 0 0 2px var(--ci-brand); }
-.mk .k { padding: 12px 14px; border-right: 1px solid var(--line); }
-.mk .k:last-child { border-right: none; }
-.mk .k .l { font-size: 12px; color: var(--ink-3); font-weight: 500; }
-.mk .k .n { font-size: 26px; font-weight: 700; line-height: 1.2; margin-top: 2px; letter-spacing: -.01em; }
-.mk .k .c { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
-.mk .k.kmain { background: var(--spar-soft); }
-.mk .k.kmain .l { color: var(--ci-brand); font-weight: 700; }
-.mk .chips { min-height: 30px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; font-size: 12px; color: var(--ink-3); }
-.mk .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border: 1px solid var(--ci-brand); color: var(--ci-brand); border-radius: 12px; font-size: 12px; font-weight: 600; }
-.mk .chip .x { font-size: 14px; line-height: 1; color: var(--ci-brand); }
-.mk .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 40px; }
-.mk .card h3 { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: baseline; gap: 8px; }
-.mk .card h3 span { font-size: 12px; font-weight: 400; color: var(--ink-3); }
-.mk .brow { display: grid; grid-template-columns: 150px 1fr 40px; align-items: center; gap: 10px; width: 100%; height: 26px; text-align: left; border-radius: 4px; }
-.mk .brow:hover { background: var(--surface-2); }
-.mk .brow .bl { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mk .brow .tr { height: 14px; position: relative; }
-.mk .brow .fi, .mk .brow .gh { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ci-brand); border-radius: 0 4px 4px 0; min-width: 0; }
-.mk .brow .gh { background: rgba(8,145,178,.14); }
-.mk .brow.unk .fi { background: var(--ink-4); }
-.mk .brow.unk .gh { background: var(--line); }
-.mk .brow .bn { font-size: 13px; font-weight: 700; text-align: right; color: var(--ink); }
-.mk .brow.zero .bn { color: var(--ink-4); font-weight: 400; }
-.mk .card.filt .brow:not(.on) .bl, .mk .card.filt .brow:not(.on) .bn { color: var(--ink-4); }
-.mk .brow.on .bl { color: var(--ci-brand); font-weight: 700; }
-.mk .basis { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
-.mk .go { margin-top: 26px; display: flex; gap: 16px; align-items: center; }
-.mk .btn { height: 32px; padding: 0 14px; border-radius: var(--r); background: var(--ci-brand); color: #fff; font-weight: 600; }
-.mk .go .note { font-size: 12px; color: var(--ink-3); }
-.mk h2.lh { margin: 28px 0 4px; }
-.mk table.list { border-collapse: collapse; width: 100%; font-size: 12px; }
-.mk .list th { text-align: left; font-weight: 600; color: var(--ink-3); padding: 6px 8px; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
-.mk .list td { padding: 6px 8px; border-bottom: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
-.mk .list td.n, .mk .list th.n { text-align: right; }
-.mk .list td:first-child { color: var(--ink); font-weight: 600; white-space: normal; }
-.mk .list .src { color: var(--ink-4); }
-.mk-tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: #fff; border-radius: var(--r); padding: 8px 10px; font-size: 12px; line-height: 1.5; max-width: 340px; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
-.mk-tip b { font-weight: 700; }
-.mk-tip .mu { color: #c9c6cd; }
-
 /* ===== FUNNEL ANALYSIS (Roman 11.12.2026): the approved mock .active/allex-phase2-design/R5/funnel-analysis.html,
    copied 1:1, scoped to .fa. Fixed table geometry: every stage renders the same width and height. */
 .fa {
@@ -1958,6 +1869,95 @@ table.mx { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .fa col.td-f { width: 300px; }
 .fa col.td-s { width: 80px; }
 .fa col.td-r { width: 130px; }
+/* ===== MARKET (Roman 17./18.12.2026): the approved mockup _drafts/261217_Repuro_ALLEX market view_mockup.html,
+   copied, scoped to .mk */
+.mk {
+  --ci-brand: #0891B2; --ci-white: #FFFFFF;
+  --ink: #14131a; --ink-2: #4a4750; --ink-3: #6f6c75; --ink-4: #b0acb3; --line: #e5e7eb; --line-2: #d1d5db;
+  --surface: #ffffff; --surface-2: #f3f4f6; --spar-soft: #e0f2f7; --r: 6px;
+  flex: 1; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: auto; padding: 24px 32px 48px;
+  font-family: var(--sans); font-size: 13px; line-height: 1.45; color: var(--ink); background: var(--surface);
+  -webkit-font-smoothing: antialiased; font-feature-settings: "tnum";
+}
+.mk * { box-sizing: border-box; margin: 0; padding: 0; }
+.mk button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+.mk html, .mk body { height: 100%; background: var(--surface); color: var(--ink); font-family: var(--sans); font-size: 13px; line-height: 1.45;
+  font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
+.mk .wrap { width: 1240px; }
+.mk .top { display: flex; align-items: baseline; gap: 16px; }
+.mk h1 { font-size: 20px; font-weight: 700; }
+.mk .sub { font-size: 12px; color: var(--ink-3); margin: 6px 0 22px; }
+.mk .grid { display: grid; grid-template-columns: 496px minmax(0, 1fr); gap: 40px; align-items: start; }
+.mk h2 { font-size: 13px; font-weight: 700; display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.mk h2 .links { margin-left: auto; display: flex; gap: 14px; font-weight: 500; }
+.mk .link { font-size: 12px; color: var(--ci-brand); font-weight: 500; }
+.mk .link:hover { text-decoration: underline; }
+/* matrix: the Funnel analysis look; a picked cell gets the brand frame */
+table.mx { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.mk .mx col.rc { width: 64px; }
+.mk .mx th { font-size: 13px; font-weight: 600; color: var(--ink-3); padding: 6px 4px; text-align: center; }
+.mk .mx th.pick { cursor: pointer; border-radius: var(--r); }
+.mk .mx th.pick:hover { color: var(--ci-brand); }
+.mk .mx th.r { text-align: left; color: var(--ink-2); padding-left: 0; }
+.mk .mx td { text-align: center; height: 56px; vertical-align: middle; font-size: 18px; font-weight: 700; color: var(--ink); border: 2px solid var(--surface); position: relative; }
+.mk .mx td.f4 { background: rgba(8,145,178,.16); }
+.mk .mx td.f3 { background: rgba(8,145,178,.07); }
+.mk .mx td.z { font-size: 14px; color: var(--line-2); font-weight: 400; }
+.mk .mx td.c { cursor: pointer; }
+.mk .mx td.c:hover { outline: 1px solid var(--ci-brand); outline-offset: -3px; }
+.mk .mx td.c.off { color: var(--ink-4); }
+.mk .mx td.c.sel { box-shadow: inset 0 0 0 3px var(--ci-brand); color: var(--ci-brand); }
+.mk .mx td small { display: block; font-size: 11px; font-weight: 400; color: var(--ink-3); margin-top: 1px; height: 14px; }
+.mk .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--ink-3); margin-top: 12px; align-items: center; }
+.mk .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; margin-right: 6px; }
+.mk .sw.f4 { background: rgba(8,145,178,.16); }
+.mk .sw.f3 { background: rgba(8,145,178,.07); border: 1px solid var(--line); }
+.mk .sw.sel { box-shadow: inset 0 0 0 2px var(--ci-brand); }
+/* right: the market headline, then one bar chart per dimension */
+.kpis { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 20px; }
+.mk .k.hov { cursor: pointer; }
+.mk .k.hov:hover .n { color: var(--ci-brand); }
+.mk .k.prio.on { box-shadow: inset 0 0 0 2px var(--ci-brand); }
+.mk .k { padding: 12px 14px; border-right: 1px solid var(--line); }
+.mk .k:last-child { border-right: none; }
+.mk .k .l { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+.mk .k .n { font-size: 26px; font-weight: 700; line-height: 1.2; margin-top: 2px; letter-spacing: -.01em; }
+.mk .k .c { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.mk .k.kmain { background: var(--spar-soft); }
+.mk .k.kmain .l { color: var(--ci-brand); font-weight: 700; }
+.mk .chips { min-height: 30px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; font-size: 12px; color: var(--ink-3); }
+.mk .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border: 1px solid var(--ci-brand); color: var(--ci-brand); border-radius: 12px; font-size: 12px; font-weight: 600; }
+.mk .chip .x { font-size: 14px; line-height: 1; color: var(--ci-brand); }
+.mk .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 40px; }
+.mk .card h3 { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: baseline; gap: 8px; }
+.mk .card h3 span { font-size: 12px; font-weight: 400; color: var(--ink-3); }
+.mk .brow { display: grid; grid-template-columns: 150px 1fr 40px; align-items: center; gap: 10px; width: 100%; height: 26px; text-align: left; border-radius: 4px; }
+.mk .brow:hover { background: var(--surface-2); }
+.mk .brow .bl { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk .brow .tr { height: 14px; position: relative; }
+.mk .brow .fi, .mk .brow .gh { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ci-brand); border-radius: 0 4px 4px 0; min-width: 0; }
+.mk .brow .gh { background: rgba(8,145,178,.14); }
+.mk .brow.unk .fi { background: var(--ink-4); }
+.mk .brow.unk .gh { background: var(--line); }
+.mk .brow .bn { font-size: 13px; font-weight: 700; text-align: right; color: var(--ink); }
+.mk .brow.zero .bn { color: var(--ink-4); font-weight: 400; }
+.mk .card.filt .brow:not(.on) .bl, .mk .card.filt .brow:not(.on) .bn { color: var(--ink-4); }
+.mk .brow.on .bl { color: var(--ci-brand); font-weight: 700; }
+.mk .basis { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+.mk .go { margin-top: 26px; display: flex; gap: 16px; align-items: center; }
+.mk .btn { height: 32px; padding: 0 14px; border-radius: var(--r); background: var(--ci-brand); color: #fff; font-weight: 600; }
+.mk .go .note { font-size: 12px; color: var(--ink-3); }
+.mk h2.lh { margin: 28px 0 4px; }
+.mk table.list { border-collapse: collapse; width: 100%; font-size: 12px; }
+.mk .list th { text-align: left; font-weight: 600; color: var(--ink-3); padding: 6px 8px; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
+.mk .list td { padding: 6px 8px; border-bottom: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+.mk .list td.n, .mk .list th.n { text-align: right; }
+.mk .list td:first-child { color: var(--ink); font-weight: 600; white-space: normal; }
+.mk .list .src { color: var(--ink-4); }
+.mk-tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: #fff; border-radius: var(--r); padding: 8px 10px; font-size: 12px; line-height: 1.5; max-width: 340px; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+.mk-tip b { font-weight: 700; }
+.mk-tip .mu { color: #c9c6cd; }
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>

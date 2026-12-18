@@ -37,7 +37,7 @@ _USE_V1: bool = False
 _LOOKUP_LOCK = threading.Lock()
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.69"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.70"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:

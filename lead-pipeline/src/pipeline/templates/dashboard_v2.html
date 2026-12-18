@@ -1755,6 +1755,95 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .qfoot { flex: none; border-top: 1px solid var(--line); padding: 10px 16px 12px; }
 .pf .keysw { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
 
+/* ===== MARKET (Roman 17./18.12.2026): the approved mockup _drafts/261217_Repuro_ALLEX market view_mockup.html,
+   copied, scoped to .mk */
+.mk {
+  --ci-brand: #0891B2; --ci-white: #FFFFFF;
+  --ink: #14131a; --ink-2: #4a4750; --ink-3: #6f6c75; --ink-4: #b0acb3; --line: #e5e7eb; --line-2: #d1d5db;
+  --surface: #ffffff; --surface-2: #f3f4f6; --spar-soft: #e0f2f7; --r: 6px;
+  flex: 1; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: auto; padding: 24px 32px 48px;
+  font-family: var(--sans); font-size: 13px; line-height: 1.45; color: var(--ink); background: var(--surface);
+  -webkit-font-smoothing: antialiased; font-feature-settings: "tnum";
+}
+.mk * { box-sizing: border-box; margin: 0; padding: 0; }
+.mk button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+.mk html, .mk body { height: 100%; background: var(--surface); color: var(--ink); font-family: var(--sans); font-size: 13px; line-height: 1.45;
+  font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
+.mk .wrap { width: 1240px; }
+.mk .top { display: flex; align-items: baseline; gap: 16px; }
+.mk h1 { font-size: 20px; font-weight: 700; }
+.mk .sub { font-size: 12px; color: var(--ink-3); margin: 6px 0 22px; }
+.mk .grid { display: grid; grid-template-columns: 496px minmax(0, 1fr); gap: 40px; align-items: start; }
+.mk h2 { font-size: 13px; font-weight: 700; display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.mk h2 .links { margin-left: auto; display: flex; gap: 14px; font-weight: 500; }
+.mk .link { font-size: 12px; color: var(--ci-brand); font-weight: 500; }
+.mk .link:hover { text-decoration: underline; }
+/* matrix: the Funnel analysis look; a picked cell gets the brand frame */
+table.mx { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.mk .mx col.rc { width: 64px; }
+.mk .mx th { font-size: 13px; font-weight: 600; color: var(--ink-3); padding: 6px 4px; text-align: center; }
+.mk .mx th.pick { cursor: pointer; border-radius: var(--r); }
+.mk .mx th.pick:hover { color: var(--ci-brand); }
+.mk .mx th.r { text-align: left; color: var(--ink-2); padding-left: 0; }
+.mk .mx td { text-align: center; height: 56px; vertical-align: middle; font-size: 18px; font-weight: 700; color: var(--ink); border: 2px solid var(--surface); position: relative; }
+.mk .mx td.f4 { background: rgba(8,145,178,.16); }
+.mk .mx td.f3 { background: rgba(8,145,178,.07); }
+.mk .mx td.z { font-size: 14px; color: var(--line-2); font-weight: 400; }
+.mk .mx td.c { cursor: pointer; }
+.mk .mx td.c:hover { outline: 1px solid var(--ci-brand); outline-offset: -3px; }
+.mk .mx td.c.off { color: var(--ink-4); }
+.mk .mx td.c.sel { box-shadow: inset 0 0 0 3px var(--ci-brand); color: var(--ci-brand); }
+.mk .mx td small { display: block; font-size: 11px; font-weight: 400; color: var(--ink-3); margin-top: 1px; height: 14px; }
+.mk .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--ink-3); margin-top: 12px; align-items: center; }
+.mk .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; margin-right: 6px; }
+.mk .sw.f4 { background: rgba(8,145,178,.16); }
+.mk .sw.f3 { background: rgba(8,145,178,.07); border: 1px solid var(--line); }
+.mk .sw.sel { box-shadow: inset 0 0 0 2px var(--ci-brand); }
+/* right: the market headline, then one bar chart per dimension */
+.kpis { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 20px; }
+.mk .k.hov { cursor: pointer; }
+.mk .k.hov:hover .n { color: var(--ci-brand); }
+.mk .k.prio.on { box-shadow: inset 0 0 0 2px var(--ci-brand); }
+.mk .k { padding: 12px 14px; border-right: 1px solid var(--line); }
+.mk .k:last-child { border-right: none; }
+.mk .k .l { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+.mk .k .n { font-size: 26px; font-weight: 700; line-height: 1.2; margin-top: 2px; letter-spacing: -.01em; }
+.mk .k .c { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.mk .k.kmain { background: var(--spar-soft); }
+.mk .k.kmain .l { color: var(--ci-brand); font-weight: 700; }
+.mk .chips { min-height: 30px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; font-size: 12px; color: var(--ink-3); }
+.mk .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border: 1px solid var(--ci-brand); color: var(--ci-brand); border-radius: 12px; font-size: 12px; font-weight: 600; }
+.mk .chip .x { font-size: 14px; line-height: 1; color: var(--ci-brand); }
+.mk .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 40px; }
+.mk .card h3 { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: baseline; gap: 8px; }
+.mk .card h3 span { font-size: 12px; font-weight: 400; color: var(--ink-3); }
+.mk .brow { display: grid; grid-template-columns: 150px 1fr 40px; align-items: center; gap: 10px; width: 100%; height: 26px; text-align: left; border-radius: 4px; }
+.mk .brow:hover { background: var(--surface-2); }
+.mk .brow .bl { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk .brow .tr { height: 14px; position: relative; }
+.mk .brow .fi, .mk .brow .gh { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ci-brand); border-radius: 0 4px 4px 0; min-width: 0; }
+.mk .brow .gh { background: rgba(8,145,178,.14); }
+.mk .brow.unk .fi { background: var(--ink-4); }
+.mk .brow.unk .gh { background: var(--line); }
+.mk .brow .bn { font-size: 13px; font-weight: 700; text-align: right; color: var(--ink); }
+.mk .brow.zero .bn { color: var(--ink-4); font-weight: 400; }
+.mk .card.filt .brow:not(.on) .bl, .mk .card.filt .brow:not(.on) .bn { color: var(--ink-4); }
+.mk .brow.on .bl { color: var(--ci-brand); font-weight: 700; }
+.mk .basis { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+.mk .go { margin-top: 26px; display: flex; gap: 16px; align-items: center; }
+.mk .btn { height: 32px; padding: 0 14px; border-radius: var(--r); background: var(--ci-brand); color: #fff; font-weight: 600; }
+.mk .go .note { font-size: 12px; color: var(--ink-3); }
+.mk h2.lh { margin: 28px 0 4px; }
+.mk table.list { border-collapse: collapse; width: 100%; font-size: 12px; }
+.mk .list th { text-align: left; font-weight: 600; color: var(--ink-3); padding: 6px 8px; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
+.mk .list td { padding: 6px 8px; border-bottom: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+.mk .list td.n, .mk .list th.n { text-align: right; }
+.mk .list td:first-child { color: var(--ink); font-weight: 600; white-space: normal; }
+.mk .list .src { color: var(--ink-4); }
+.mk-tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: #fff; border-radius: var(--r); padding: 8px 10px; font-size: 12px; line-height: 1.5; max-width: 340px; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+.mk-tip b { font-weight: 700; }
+.mk-tip .mu { color: #c9c6cd; }
+
 /* ===== FUNNEL ANALYSIS (Roman 11.12.2026): the approved mock .active/allex-phase2-design/R5/funnel-analysis.html,
    copied 1:1, scoped to .fa. Fixed table geometry: every stage renders the same width and height. */
 .fa {
@@ -1894,6 +1983,10 @@ input, select, textarea { font: inherit; color: inherit; }
         <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-7"/></svg>
         <span class="side-mode-label">Funnel analysis</span>
       </div>
+      <div class="side-mode" data-mode="market" title="Market">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><path d="M5 20v-4M9 20v-6M15 20v-3M19 20v-7"/></svg>
+        <span class="side-mode-label">Market</span>
+      </div>
       <div class="side-mode" data-mode="phase1" title="Phase 1">
         <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
         <span class="side-mode-label">Phase 1</span>
@@ -1920,6 +2013,7 @@ input, select, textarea { font: inherit; color: inherit; }
     <div class="view" id="view-map"></div>
     <div class="view" id="view-analysis"></div>
     <div class="view" id="view-today"></div>
+    <div class="view" id="view-market"></div>
   </main>
 </div>
 
@@ -2294,7 +2388,8 @@ var TITLES = {
   funnel:   ['Funnel',          'Phase 2: Longlist, Enriched, Actionable, CRM'],
   rules:    ['Fit rules',       'How the thesis fit and the research fit are decided'],
   analysis: ['Funnel analysis', 'Stages by role and segment'],
-  today:    ['Activity log',    'How the funnel moved in a day or a week'],  // "Today" renamed (Roman 16.12: "this is more like Activity")
+  today:    ['Activity log',    'How the funnel moved in a day or a week'],
+  market:   ['Market',          'The firms that reached Actionable by cell, size and owner'],  // "Today" renamed (Roman 16.12: "this is more like Activity")
   review:   ['Phase 1',         'The 2025 letter campaign'],
   analyze:  ['Phase 1',         'The 2025 letter campaign'],
   map:      ['Phase 1',         'The 2025 letter campaign'],
@@ -2329,7 +2424,7 @@ var P1_ITEMS = [
   { id: 'bottlenecks',   group: 'analyze', label: 'Bottlenecks',    hint: 'Current blockers' },
   { id: 'batchmap',      group: 'map',     label: 'Map',            hint: 'Firms on the map' },
 ];
-var SUBNAV = { review: P1_ITEMS, analyze: P1_ITEMS, map: P1_ITEMS, funnel: [], rules: [], analysis: [], today: [] };
+var SUBNAV = { review: P1_ITEMS, analyze: P1_ITEMS, map: P1_ITEMS, funnel: [], rules: [], analysis: [], today: [], market: [] };
 function p1Mode(m) { return m === 'review' || m === 'analyze' || m === 'map'; }
 if (PHASE2_ONLY) {  // Phase 2 logins: the funnel, the fit rules and the funnel analysis; no Phase 1 pages
   SUBNAV.review = []; SUBNAV.analyze = []; SUBNAV.map = [];
@@ -2372,7 +2467,7 @@ function toggleMode(m) {
   if (m === 'phase1') m = sub.p1mode || 'review';  // the rail item opens the Phase 1 page last used
   if (PHASE2_ONLY && p1Mode(m)) m = 'funnel';
   // no sub pages: the funnel, the fit rules and the funnel analysis open directly
-  if (m === 'funnel' || m === 'rules' || m === 'analysis' || m === 'today' || PHASE2_ONLY) {
+  if (m === 'funnel' || m === 'rules' || m === 'analysis' || m === 'today' || m === 'market' || PHASE2_ONLY) {
     appEl.classList.remove('panel-open'); showMode(m);
     if (m === 'today') p2RefreshData();  // the other person's calls since the page was loaded (at most once a minute)
     return;
@@ -2390,7 +2485,7 @@ function renderSubnav() {
   var items = SUBNAV[mode];
   var cur = sub[mode];
   if (!panelItemsEl) return;
-  var modeLabels = { review: 'Phase 1', analyze: 'Phase 1', map: 'Phase 1', funnel: 'Funnel', rules: 'Fit rules', analysis: 'Funnel analysis', today: 'Activity log' };
+  var modeLabels = { review: 'Phase 1', analyze: 'Phase 1', map: 'Phase 1', funnel: 'Funnel', rules: 'Fit rules', analysis: 'Funnel analysis', today: 'Activity log', market: 'Market' };
   if (panelHeaderEl) panelHeaderEl.textContent = modeLabels[mode] || mode;
   panelItemsEl.innerHTML = items.map(function(it) {
     return '<button class="panel-item ' + (it.id === cur ? 'active' : '') + '" data-sub="' + it.id + '" data-group="' + (it.group || mode) + '">' +
@@ -2415,6 +2510,7 @@ function renderSubnav() {
 function renderCurrent() {
   if (mode === 'analysis') { renderFunnelAnalysis(); return; }  // a rail item of its own (Roman 12.12), no stored sub page involved
   if (mode === 'today') { renderToday(); return; }
+  if (mode === 'market') { renderMarket(); return; }
   if (PHASE2_ONLY && !phase2On()) mode = 'funnel';
   if (phase2On()) { renderP2List(); return; }
   if (mode === 'review') {
@@ -7649,6 +7745,220 @@ function renderToday() {
   });
 }
 // ===== END TODAY
+
+// ===== MARKET (Roman 17./18.12.2026): the approved mockup, copied; data from the live page =====
+(function() {
+var F = [], SEG = FA_SEG, ROL = FA_ROL, FIT = {}, SEGL = {}, ROLL = {}, STAFFL = {};
+// the population (Roman 17.12): every firm that reached Actionable, all batches, CRM included
+function build() {
+  F = (DATA.records || []).filter(function(r) { return r.review_set && p2InFunnel(r) && (p2InStage('actionable', r) || p2InStage('crm', r)); }).map(function(r) {
+    var v = p2View(r), d = faRow(r), eb = p2Ebitda(r, v), fl = p2Flags(v, true);
+    var age = v.owner_age || (+r.gesellschafter_age ? p2OwnerAge(r) : null);
+    var re = p2Est(r, 'revenue'), rev = v.revenue_m_eur ? +v.revenue_m_eur : re ? re.value / 1e6 : null;
+    return { n: p2Nice(r.full_name) || r.domain, d: r.domain, ro: d.role, sg: d.seg || '(none)', tf: t2ThesisFit(r),
+      st: +(v.staff || v.staff_estimate) || null, sb: p2StaffBracket(r), eb: p2BandOf(r), ebm: eb ? eb.m : null, ebs: eb ? eb.src : null,
+      rev: rev, age: age, person: !!v.owner_is_person, own: fl.own[0], stage: p2StageOf(r), city: v.city || '' };
+  });
+  FIT = {}; FA_ROL.forEach(function(ro) { FIT[ro] = {}; FA_SEG.forEach(function(sg) { FIT[ro][sg] = faFit(ro, sg); }); });
+  SEGL = {}; ROLL = {}; STAFFL = {};
+  ((T2 || {}).segments || []).forEach(function(x) { SEGL[x.code] = x.label; });
+  ((T2 || {}).roles || []).forEach(function(x) { ROLL[x.code] = x.label; });
+  P2_STAFF.forEach(function(x) { STAFFL[x[0]] = x[1]; });
+  ROLL['(none)'] = 'No role set';
+  DIMS.forEach(function(d) { d.rows = d.order.filter(function(v) { return F.some(function(f) { return d.of(f) === v; }); }); });
+}
+function ageB(f) { var a = f.age; return !a ? 'Unknown' : a < 40 ? 'Under 40' : a < 50 ? '40 to 49' : a < 60 ? '50 to 59' : a < 70 ? '60 to 69' : '70 and over'; }
+var DIMS = [
+  { k: 'eb', t: 'EBITDA', of: function(f) { return f.eb === 'Not set' ? 'Unknown' : f.eb; }, order: ['Under 0.5 M€', '0.5 to 1 M€', '1 to 3 M€', '3 to 5 M€', 'Over 5 M€', 'Unknown'] },
+  { k: 'sb', t: 'Staff', of: function(f) { return f.sb === 'none' ? 'Unknown' : STAFFL[f.sb]; }, order: ['Up to 5', '6 to 19', '20 to 50', '51 to 100', '101 to 200', 'Over 200', 'Unknown'] },
+  { k: 'age', t: 'Owner age', of: ageB, order: ['Under 40', '40 to 49', '50 to 59', '60 to 69', '70 and over', 'Unknown'] },
+  { k: 'own', t: 'Ownership', of: function(f) { return f.own; }, order: ['Family', 'Independent', 'No majority', 'Holding (owner unknown)', 'Group', 'PE-owned', 'Unclear', 'Unknown'] }
+];
+// a bar that no firm of the population fills is not drawn (build); a bar empty in the current market stays, so the rows never jump
+
+var sel = {}, flt = { eb: {}, sb: {}, age: {}, own: {} }, showList = false;
+function key(ro, sg) { return ro + '|' + sg; }
+function pickTf4() { sel = {}; ROL.forEach(function(ro) { SEG.forEach(function(sg) { if ((FIT[ro] || {})[sg] === 4) sel[key(ro, sg)] = 1; }); }); }
+function pickAll() { sel = {}; ROL.forEach(function(ro) { SEG.forEach(function(sg) { sel[key(ro, sg)] = 1; }); }); }
+function inSel(f) { return !!sel[key(f.ro, f.sg)]; }
+function on(k) { return Object.keys(flt[k]).length > 0; }
+function pass(f, skip) { return DIMS.every(function(d) { return d.k === skip || !on(d.k) || flt[d.k][d.of(f)]; }); }
+function market() { return F.filter(function(f) { return inSel(f) && pass(f); }); }
+function n(x) { return x.toLocaleString('en'); }
+function m(x) { return (Math.abs(x) >= 10 ? x.toFixed(0) : x.toFixed(1)) + ' M€'; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function ebTxt(f) { if (f.eb === 'Not set' || f.ebm == null) return 'Unknown'; return (f.ebs === 'filed' ? '' : 'about ') + m(f.ebm) + (f.ebs === 'assumed' ? ', assumed' : f.ebs === 'register' ? ', register' : ', filed'); }
+
+function renderMatrix() {
+  var base = F.filter(function(f) { return pass(f); });  // the bar filters, every cell
+  function c(fn) { return base.filter(fn).length; }
+  var h = '<colgroup><col class="rc">' + SEG.map(function() { return '<col>'; }).join('') + '</colgroup>';
+  h += '<tr><th></th>' + SEG.map(function(sg) { return '<th class="pick" data-col="' + sg + '" title="' + esc(SEGL[sg]) + ': pick the column">' + sg + '</th>'; }).join('') + '</tr>';
+  ROL.forEach(function(ro) {
+    if (ro === '(none)' && !F.some(function(f) { return f.ro === ro; })) return;
+    h += '<tr><th class="r pick" data-row="' + ro + '" title="' + esc(ROLL[ro]) + ': pick the row">' + (ro === '(none)' ? 'None' : ro) + '</th>';
+    SEG.forEach(function(sg) {
+      var x = c(function(f) { return f.ro === ro && f.sg === sg; }), fit = (FIT[ro] || {})[sg] || 0, s = !!sel[key(ro, sg)];
+      var cls = (fit === 4 ? 'f4 ' : fit === 3 ? 'f3 ' : '') + (x ? 'c ' : 'z c ') + (s ? 'sel' : Object.keys(sel).length ? 'off' : '');
+      h += '<td class="' + cls + '" data-r="' + ro + '" data-g="' + sg + '">' + n(x) + '</td>';
+    });
+    h += '</tr>';
+  });
+  var el = document.getElementById('mk-mx');
+  el.innerHTML = h;
+  el.querySelectorAll('td[data-r]').forEach(function(td) {
+    td.onclick = function() { var k = key(td.dataset.r, td.dataset.g); if (sel[k]) delete sel[k]; else sel[k] = 1; render(); };
+    td.onmousemove = function(e) {
+      var ro = td.dataset.r, sg = td.dataset.g, fit = (FIT[ro] || {})[sg] || 0;
+      tip(e, '<b>' + esc(ROLL[ro]) + ' × ' + esc(SEGL[sg]) + '</b><br>' + td.textContent + ' firm' + (td.textContent === '1' ? '' : 's') + (on('eb') || on('sb') || on('age') || on('own') ? ' with the bar filters' : '') + '<br><span class="mu">' + (fit ? 'Thesis fit ' + fit : 'No thesis fit') + ', click to ' + (sel[key(ro, sg)] ? 'take it out' : 'add it') + '</span>');
+    };
+    td.onmouseleave = untip;
+  });
+  el.querySelectorAll('th[data-row]').forEach(function(th) { th.onclick = function() { toggleSet(SEG.map(function(sg) { return key(th.dataset.row, sg); })); }; });
+  el.querySelectorAll('th[data-col]').forEach(function(th) { th.onclick = function() { toggleSet(ROL.map(function(ro) { return key(ro, th.dataset.col); })); }; });
+}
+function toggleSet(keys) { var all = keys.every(function(k) { return sel[k]; }); keys.forEach(function(k) { if (all) delete sel[k]; else sel[k] = 1; }); render(); }
+
+// priority target (Roman 18.12): thesis fit 4, EBITDA 0.5 M€ or more, family-owned, owner 60 or older, not yet in CRM
+var BIG = { '0.5 to 1 M€': 1, '1 to 3 M€': 1, '3 to 5 M€': 1, 'Over 5 M€': 1 };
+function isPrio(f) { return (FIT[f.ro] || {})[f.sg] === 4 && BIG[f.eb] && f.own === 'Family' && f.age >= 60 && f.stage !== 'crm'; }
+// revenue of every firm in the market: its figure (filed, typed or register estimate), else staff × 225 k€,
+// else the median of the others, so the total covers all firms
+function revenue(M) {
+  var by = M.map(function(f) { return f.rev ? [f.rev, 'fig'] : f.st ? [f.st * P2_REV_PER_STAFF, 'staff'] : [null, 'med']; });
+  var known = by.filter(function(x) { return x[1] !== 'med'; }).map(function(x) { return x[0]; }).sort(function(a, z) { return a - z; });
+  var med = known.length ? (known.length % 2 ? known[(known.length - 1) / 2] : (known[known.length / 2 - 1] + known[known.length / 2]) / 2) : 0;
+  var cnt = { fig: 0, staff: 0, med: 0 }, sum = 0;
+  by.forEach(function(x) { cnt[x[1]]++; sum += x[1] === 'med' ? med : x[0]; });
+  return { sum: sum, cnt: cnt, med: med };
+}
+function renderKpis(M) {
+  var aged = M.filter(function(f) { return f.age; }), old = aged.filter(function(f) { return f.age >= 60; });
+  var fam = M.filter(function(f) { return f.own === 'Family'; }), P = M.filter(isPrio), R = revenue(M);
+  var rc = [[R.cnt.fig, 'with a figure'], [R.cnt.staff, 'from staff'], [R.cnt.med, 'at the median']].filter(function(x) { return x[0]; }).map(function(x) { return n(x[0]) + ' ' + x[1]; }).join(', ');
+  var el = document.getElementById('mk-kpis');
+  el.innerHTML =
+    '<div class="k kmain"><div class="l">Firms in the market</div><div class="n">' + n(M.length) + '</div><div class="c">of ' + n(F.length) + ' firms, ' + n(fam.length) + ' family-owned</div></div>' +
+    '<div class="k hov prio' + (showList === 'prio' ? ' on' : '') + '" id="mk-k-prio"><div class="l">Priority targets</div><div class="n">' + n(P.length) + '</div><div class="c">Fit 4, EBITDA 0.5 M€+, family, owner 60+, not in CRM</div></div>' +
+    '<div class="k hov" id="mk-k-rev"><div class="l">Revenue of the market</div><div class="n">' + (M.length ? 'about ' + m(R.sum) : '0') + '</div><div class="c">' + (rc || 'no firms') + '</div></div>' +
+    '<div class="k"><div class="l">Owner 60 or older</div><div class="n">' + n(old.length) + '</div><div class="c">of ' + n(aged.length) + ' with a known owner age</div></div>';
+  var kp = document.getElementById('mk-k-prio');
+  kp.onclick = function() { showList = showList === 'prio' ? false : 'prio'; render(); };
+  kp.onmousemove = function(e) { tip(e, names('Priority targets', P) + '<br><span class="mu">Click to ' + (showList === 'prio' ? 'close the list' : 'list them') + '</span>'); };
+  kp.onmouseleave = untip;
+  var kr = document.getElementById('mk-k-rev');
+  kr.onmousemove = function(e) {
+    tip(e, '<b>Revenue of the ' + n(M.length) + ' firms, about ' + m(R.sum) + '</b>' +
+      (R.cnt.fig ? '<br>' + n(R.cnt.fig) + ' with a revenue figure (filed, typed or register estimate)' : '') +
+      (R.cnt.staff ? '<br>' + n(R.cnt.staff) + ' from staff × ' + Math.round(P2_REV_PER_STAFF * 1000) + ' k€ revenue each, assumed' : '') +
+      (R.cnt.med ? '<br>' + n(R.cnt.med) + ' with neither, counted at the median of the others, ' + m(R.med) : ''));
+  };
+  kr.onmouseleave = untip;
+}
+// the names behind a number: top 10 by EBITDA, then "and N more"
+function names(title, fs) {
+  fs = fs.slice().sort(function(a, z) { return (z.ebm || 0) - (a.ebm || 0); });
+  var top = fs.slice(0, 10).map(function(f) { return esc(f.n) + ' <span class="mu">' + f.ro + ' ' + f.sg + (f.st ? ', ' + f.st + ' staff' : '') + '</span>'; });
+  return '<b>' + esc(title) + ', ' + n(fs.length) + ' firm' + (fs.length === 1 ? '' : 's') + '</b>' + (top.length ? '<br>' + top.join('<br>') : '') + (fs.length > 10 ? '<br><span class="mu">and ' + n(fs.length - 10) + ' more</span>' : '');
+}
+
+function renderCharts() {
+  var host = document.getElementById('mk-charts'), h = '';
+  var M = market();
+  DIMS.forEach(function(d) {
+    // the numbers are the firms in the market, so every chart adds up to it; the light bar behind a value
+    // this chart's own filter leaves out shows what a click would add
+    var wide = F.filter(function(f) { return inSel(f) && pass(f, d.k); });
+    var cnt = d.rows.map(function(v) { return M.filter(function(f) { return d.of(f) === v; }).length; });
+    var gh = d.rows.map(function(v) { return wide.filter(function(f) { return d.of(f) === v; }).length; });
+    var max = Math.max.apply(null, gh.concat([1]));
+    h += '<div class="card' + (on(d.k) ? ' filt' : '') + '" data-k="' + d.k + '"><h3>' + d.t + '</h3>';
+    d.rows.forEach(function(v, i) {
+      h += '<button class="brow' + (v === 'Unknown' ? ' unk' : '') + (cnt[i] ? '' : ' zero') + (flt[d.k][v] ? ' on' : '') + '" data-k="' + d.k + '" data-v="' + esc(v) + '">' +
+        '<span class="bl">' + esc(v) + '</span><span class="tr">' + (gh[i] > cnt[i] ? '<span class="gh" data-w="' + (gh[i] / max * 100).toFixed(1) + '"></span>' : '') +
+        '<span class="fi" data-w="' + (cnt[i] / max * 100).toFixed(1) + '"></span></span><span class="bn">' + n(cnt[i]) + '</span></button>';
+    });
+    if (d.k === 'eb') {
+      var b = M.filter(function(f) { return f.eb !== 'Not set'; }), by = function(s) { return b.filter(function(f) { return f.ebs === s; }).length; };
+      h += '<div class="basis">Band from ' + [[by('filed'), 'filed accounts'], [by('register'), 'register estimate'], [by('assumed'), 'assumed (revenue or staff × 8% margin)'], [by(null), 'set by hand']].filter(function(x) { return x[0]; }).map(function(x) { return n(x[0]) + ' ' + x[1]; }).join(', ') + '</div>';
+    }
+    if (d.k === 'age') {
+      var unk = M.filter(function(f) { return !f.age; }), comp = unk.filter(function(f) { return !f.person; }).length;
+      if (unk.length) h += '<div class="basis">Unknown: ' + n(comp) + ' with no person as owner, ' + n(unk.length - comp) + ' with the age missing</div>';
+    }
+    h += '</div>';
+  });
+  host.innerHTML = h;
+  host.querySelectorAll('[data-w]').forEach(function(x) { x.style.width = x.dataset.w + '%'; });
+  host.querySelectorAll('.brow').forEach(function(b) {
+    b.onclick = function() { var k = b.dataset.k, v = b.dataset.v; if (flt[k][v]) delete flt[k][v]; else flt[k][v] = 1; render(); };
+    b.onmousemove = function(e) {
+      var d = DIMS.filter(function(x) { return x.k === b.dataset.k; })[0], v = b.dataset.v, out = on(d.k) && !flt[d.k][v];
+      var fs = F.filter(function(f) { return inSel(f) && pass(f, d.k) && d.of(f) === v; });
+      tip(e, names(d.t + ': ' + v + (out ? ', outside the filter' : ''), fs) + '<br><span class="mu">Click to ' + (flt[d.k][v] ? 'drop the filter' : out ? 'add them' : 'filter the market') + '</span>');
+    };
+    b.onmouseleave = untip;
+  });
+}
+
+function renderChips() {
+  var parts = [];
+  DIMS.forEach(function(d) { Object.keys(flt[d.k]).forEach(function(v) { parts.push('<span class="chip">' + esc(d.t) + ': ' + esc(v) + '<button class="x" data-k="' + d.k + '" data-v="' + esc(v) + '" aria-label="Remove">×</button></span>'); }); });
+  var el = document.getElementById('mk-chips');
+  el.innerHTML = parts.length ? parts.join('') + '<button class="link" id="mk-clr">Clear filters</button>' : '';
+  el.querySelectorAll('.x').forEach(function(x) { x.onclick = function() { delete flt[x.dataset.k][x.dataset.v]; render(); }; });
+  var c = document.getElementById('mk-clr'); if (c) c.onclick = function() { flt = { eb: {}, sb: {}, age: {}, own: {} }; render(); };
+}
+
+function renderList(M) {
+  var b = document.getElementById('mk-golist');
+  b.textContent = (showList === 'all' ? 'Hide the ' : 'List the ') + n(M.length) + ' firm' + (M.length === 1 ? '' : 's');
+  b.onclick = function() { showList = showList === 'all' ? false : 'all'; render(); };
+  var el = document.getElementById('mk-list');
+  if (!showList) { el.innerHTML = ''; return; }
+  var rows = (showList === 'prio' ? M.filter(isPrio) : M).slice().sort(function(a, z) { return (z.ebm || 0) - (a.ebm || 0) || a.n.localeCompare(z.n); });
+  el.innerHTML = '<h2 class="lh">' + (showList === 'prio' ? 'Priority targets' : 'Firms in the market') + ', ' + n(rows.length) + '</h2><table class="list"><tr><th>Firm</th><th>Cell</th><th class="n">Staff</th><th class="n">EBITDA</th><th class="n">Owner age</th><th>Ownership</th><th>City</th><th>Stage</th></tr>' +
+    rows.map(function(f) {
+      return '<tr data-d="' + esc(f.d) + '"><td>' + esc(f.n) + '</td><td>' + f.ro + ' ' + f.sg + '</td><td class="n">' + (f.st ? n(f.st) : '<span class="src">Unknown</span>') + '</td><td class="n">' + esc(ebTxt(f)) + '</td><td class="n">' + (f.age || '<span class="src">Unknown</span>') + '</td><td>' + esc(f.own) + '</td><td>' + esc(f.city) + '</td><td>' + (f.stage === 'crm' ? 'CRM' : 'Actionable') + '</td></tr>';
+    }).join('') + '</table>';
+  el.querySelectorAll('tr[data-d]').forEach(function(tr) { tr.onclick = function() { mkOpen(rows.map(function(f) { return f.d; }), (showList === 'prio' ? 'Priority targets' : 'Firms in the market'), tr.dataset.d); }; });
+}
+
+var tipEl = null;
+function tip(e, html) { tipEl = document.getElementById('mk-tip'); if (!tipEl) return; tipEl.innerHTML = html; tipEl.hidden = false; var x = e.clientX + 14, y = e.clientY + 14, w = tipEl.offsetWidth, h = tipEl.offsetHeight; if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14; tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px'; }
+function untip() { var t = document.getElementById('mk-tip'); if (t) t.hidden = true; }
+
+function render() { untip(); var M = market(); renderMatrix(); renderKpis(M); renderChips(); renderCharts(); renderList(M); }
+function mkOpen(doms, label, first) {  // as a Funnel analysis cell: the firms listed on their stage, the clicked one open
+  var r = p2Rec(first); if (!r) return;
+  pf.only = { from: 'Market', label: label, doms: doms };
+  pf.stage = p2StageOf(r); pf.sel[pf.stage] = r.domain; pf.selPos = pf.selPos || {}; pf.selPos[pf.stage] = 0;
+  p2Keep = {};
+  untip();
+  document.querySelector('.side-mode[data-mode="funnel"]').click();
+}
+var booted = false;
+window.renderMarket = function() {
+  var root = document.getElementById('view-market');
+  if (!root) return;
+  if (!document.getElementById('mk-root')) {
+    root.innerHTML = '<div class="mk" id="mk-root"><div class="wrap"><div class="top"><h1>Market</h1></div><div class="sub" id="mk-sub"></div><div class="kpis" id="mk-kpis"></div>' +
+      '<div class="grid"><section><h2>Pick the cells of the market<span class="links"><button class="link" id="mk-pk-tf4">Thesis fit 4 cells</button><button class="link" id="mk-pk-all">All cells</button><button class="link" id="mk-pk-none">Clear</button></span></h2>' +
+      '<table class="mx" id="mk-mx"></table><div class="legend"><span><span class="sw f4"></span>Thesis fit 4</span><span><span class="sw f3"></span>Thesis fit 3</span><span><span class="sw sel"></span>In the market</span></div></section>' +
+      '<section><div class="chips" id="mk-chips"></div><div class="charts" id="mk-charts"></div><div class="go"><button class="btn" id="mk-golist"></button></div></section></div>' +
+      '<div id="mk-list"></div></div></div><div class="mk-tip" id="mk-tip" hidden></div>';
+    document.getElementById('mk-pk-tf4').onclick = function() { pickTf4(); render(); };
+    document.getElementById('mk-pk-all').onclick = function() { pickAll(); render(); };
+    document.getElementById('mk-pk-none').onclick = function() { sel = {}; render(); };
+  }
+  build();
+  if (!booted) { pickTf4(); booted = true; }
+  var act = F.filter(function(f) { return f.stage !== 'crm'; }).length;
+  document.getElementById('mk-sub').textContent = 'Firms that reached Actionable, all batches: ' + n(F.length) + ' (' + n(act) + ' Actionable, ' + n(F.length - act) + ' already in CRM).';
+  render();
+};
+})();
+// ===== END MARKET
 
 function renderAnalyzeFunnel() {
   var root = document.getElementById('view-analyze');

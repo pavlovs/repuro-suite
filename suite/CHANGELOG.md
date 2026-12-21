@@ -14,6 +14,18 @@ ALLEX dashboard v2.1.70, on top of v2.1.54. Roman 17.12: "something like a DASHB
 - On top: firms in the market, Priority targets (thesis fit 4, EBITDA 0.5 M€ or more, family-owned, owner 60 or older, not yet in CRM), the market's revenue and owners aged 60 or older. Hover shows the names.
 - "List the firms" lists them; a click on a row opens the firm.
 
+Stage filters, Roman 18.12: "I am missing some helpful filtering features across teh stages - e. g. by owner age etc.", then "Build all three". Every option recounted against SQL on the live copy of 20.12 (four stages, 0 mismatches). Contact block, Roman 18.12 on schumacher-med.de: "why is there 2 emails?!"; on the live copy of 20.12, 10 firms showed a contradicting Best route, 4 a false direct line, 27 "#N/A" as the phone.
+
+### ALLEX — Filters
+- Owner age on every stage, in the Market page's brackets (Long list only when ages are known there).
+- Actionable and CRM: Last result (what the last call or mail logged) and Next try (overdue, today, this week, later, no date).
+- On Actionable and CRM the first row is RD / CS, Last result, Next try, Owner age; Thesis fit, Staff and Ownership move under More filters.
+
+### ALLEX — Contact
+- A known personal mail is the route: Best route no longer says "Switchboard only" next to it and shows no guessed second address.
+- "Direct line" only for the number the contact search found as one; an older mark shows as unconfirmed.
+- "#N/A" from the import is no phone number; the next known number shows instead.
+
 ## v2.1.54 — 2026-12-17
 
 ALLEX dashboard v2.1.69, deployed 17.12.2026 as Fly v159; shipped files hash-checked on the box, data gate identical before and after. On top of v2.1.53. Roman 17.12: "Before you start the direct-contact search - I would like to integrate the free version or low cost version of LUSHA incl. its Claude MCP/API tool then go!" Lusha's API (read 17.12): POST https://api.lusha.com/v3/contacts/search-and-enrich, header api_key; 1 credit for the search, 1 per revealed mail, 5 per revealed phone; Free 40 credits a month (API with strict rate limits), Starter 400 ($49.90 a month), Pro 600 ($69.90). Off until the Fly secret LUSHA_API_KEY is set; the month's budget is LUSHA_MONTHLY_CREDITS (default 40), counted in table lusha_calls. A dry run never calls Lusha. The Lusha MCP for Claude (https://mcp.lusha.com, OAuth) is a connector each user adds in Claude, not part of ALLEX.

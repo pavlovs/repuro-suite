@@ -375,6 +375,9 @@ def test_stage_filters_owner_age_last_result_next_try() -> None:
     assert got["enr"] == 2  # Last result and Next try are not shown on Enriched, so they never hide a firm there
     assert got["nores"] == ["b.de"]  # a Phase 1 letter ('sent') has no logged result yet
     assert got["label"] == ["No result yet", "Call back", "Lost"]
+    # code review 21.12: the Next try brackets must not replace the CRM chain map of the same old name
+    chain = _node("console.log(JSON.stringify([P2_NEXT.contact, Array.isArray(P2_NEXT_TRY), P2_NEXT_TRY.length]));")
+    assert chain == ["Meeting arranged", True, 5]
     tpl = TPL
     assert "function ageB(f) { return p2AgeWord(f.age); }" in tpl  # the Market page counts the same brackets
     assert "var moreKeys = ['ebitda', 'act', 'contact', 'rf', 'dec', 'reg', 'seg', 'role', 'flag', 'src'].concat(work ? ['tf', 'staff', 'own'] : []);" in tpl

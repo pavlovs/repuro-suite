@@ -1745,7 +1745,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .pv-dec .logbtn { height: 34px; border-radius: var(--r); background: var(--ci-brand); border: 1px solid var(--ci-brand); color: var(--ci-white); font-weight: 700; display: flex; gap: 6px; align-items: center; justify-content: center; }
 .pf .pv-dec .logbtn .k { color: var(--ci-white); }
 .pf .pv-dec .logbtn[disabled] { opacity: .5; }
-/* left pane: four equal filter buttons, More filters, the key switch at the foot */
+/* left pane: one row of equal filter buttons (four or five), More filters, the key switch at the foot */
 .pf .filters { display: block; }
 .pf .filters .frow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .pf .filters .frow .ms-btn { padding: 0 2px; text-align: center; }
@@ -3119,7 +3119,7 @@ function p2AgeWord(a) { return !a ? 'Unknown' : a < 40 ? 'Under 40' : a < 50 ? '
 function p2AgeBracket(r) { var v = p2View(r); return p2AgeWord(v.owner_age || (+r.gesellschafter_age ? p2OwnerAge(r) : null)); }
 // last result = the status the last logged call or mail set (db.CONTACT_RESULT_STATUS), in the CRM order
 function p2ResLabel(s) { return s === '' ? 'No result yet' : P2_ST[s] || s; }
-var P2_NEXT = [['overdue', 'Overdue'], ['today', 'Today'], ['week', 'This week'], ['later', 'Later'], ['none', 'No date']];
+var P2_NEXT_TRY = [['overdue', 'Overdue'], ['today', 'Today'], ['week', 'This week'], ['later', 'Later'], ['none', 'No date']];
 function p2NextBracket(r) {
   var at = String(r.next_step_at || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(at)) return 'none';
@@ -3132,7 +3132,7 @@ function p2NextBracket(r) {
 }
 function p2WorkStage(id) { return id === 'actionable' || id === 'crm'; }  // where calls and mails happen
 function p2Arr(id) { var v = pf.f[id]; return Array.isArray(v) ? v.map(String) : []; }
-function p2FilterOn() { return P2_FILTER_IDS.some(function(k) { return p2Arr(k).length > 0; }); }
+function p2FilterOn() { var w = p2WorkStage(p2Stage()); return P2_FILTER_IDS.some(function(k) { return (w || (k !== 'res' && k !== 'next')) && p2Arr(k).length > 0; }); }  // Last result and Next try count only where shown
 function p2IsWeb(r) { return r.source === r.review_set; }  // web discovery rows carry the set as their source
 // one firm against the list filters (not the search); skip = the filter whose own options are being counted, so each
 // filter's counts follow every other filter (Roman 16.12: every number counts the current selection)
@@ -3235,8 +3235,8 @@ function renderP2Batch() {
     };
   });
 }
-// the filters (Roman 16.12): the four most used in one row of equal buttons (Responsible, Thesis fit, Staff,
-// Ownership), the other ten and the sort behind More filters. Every count counts the current selection: the firms of
+// the filters (Roman 16.12): the most used in one row of equal buttons (Responsible, Thesis fit, Staff, Ownership,
+// Owner age; on Actionable and CRM Responsible, Last result, Next try, Owner age, Roman 18.12), the rest and the sort behind More filters. Every count counts the current selection: the firms of
 // the stage under every other filter
 function renderP2Filters() {
   var el = document.getElementById('pf-filters');
@@ -3274,7 +3274,7 @@ function renderP2Filters() {
   // Long list only if the data is there: more than the Unknown bracket
   var fAge = id === 'longlist' && !ageOpts.some(function(o) { return o[0] !== 'Unknown'; }) && !p2Arr('age').length ? '' : ms('age', 'Owner age', 'owner ages', ageOpts);
   var fRes = !work ? '' : ms('res', 'Last result', 'results', P2_ST_ORDER.map(function(s) { return [s, p2ResLabel(s), p2ResLabel(s) + ' (' + cnt('res', function(r) { return p2Status(r) === s; }) + ')']; }).filter(keep('res')));
-  var fNext = !work ? '' : ms('next', 'Next try', 'dates', P2_NEXT.map(function(b) { return [b[0], b[1], b[1] + ' (' + cnt('next', function(r) { return p2NextBracket(r) === b[0]; }) + ')']; }).filter(keep('next')));
+  var fNext = !work ? '' : ms('next', 'Next try', 'dates', P2_NEXT_TRY.map(function(b) { return [b[0], b[1], b[1] + ' (' + cnt('next', function(r) { return p2NextBracket(r) === b[0]; }) + ')']; }).filter(keep('next')));
   var fit =
     ms('tf', 'Thesis fit', 'thesis fits', ['4', '3', '2', '1', '0'].map(function(v) { return [v, v === '0' ? 'TF none' : 'TF ' + v, (v === '0' ? 'No thesis fit' : 'Thesis fit ' + v) + ' (' + cnt('tf', function(r) { return String(t2ThesisFit(r)) === v; }) + ')']; }).filter(keep('tf'))) +
     ms('staff', 'Staff', 'staff brackets', P2_STAFF.concat([['none', 'Unknown']]).map(function(b) { return [b[0], b[1], (b[0] === 'none' ? 'Unknown' : b[1]) + ' (' + cnt('staff', function(r) { return p2StaffBracket(r) === b[0]; }) + ')']; }).filter(keep('staff'))) +

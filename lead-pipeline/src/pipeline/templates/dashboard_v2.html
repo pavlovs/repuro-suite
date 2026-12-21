@@ -1745,9 +1745,9 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .pv-dec .logbtn { height: 34px; border-radius: var(--r); background: var(--ci-brand); border: 1px solid var(--ci-brand); color: var(--ci-white); font-weight: 700; display: flex; gap: 6px; align-items: center; justify-content: center; }
 .pf .pv-dec .logbtn .k { color: var(--ci-white); }
 .pf .pv-dec .logbtn[disabled] { opacity: .5; }
-/* left pane: one row of equal filter buttons (four or five), More filters, the key switch at the foot */
+/* left pane: four equal filter buttons, More filters, the key switch at the foot */
 .pf .filters { display: block; }
-.pf .filters .frow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.pf .filters .frow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .pf .filters .frow .ms-btn { padding: 0 2px; text-align: center; }
 .pf .filters .frow .ms-btn::after { content: none; }
 .pf .filters .fmore { display: flex; justify-content: space-between; margin-top: 8px; }
@@ -3235,8 +3235,8 @@ function renderP2Batch() {
     };
   });
 }
-// the filters (Roman 16.12): the most used in one row of equal buttons (Responsible, Thesis fit, Staff, Ownership,
-// Owner age; on Actionable and CRM Responsible, Last result, Next try, Owner age, Roman 18.12), the rest and the sort behind More filters. Every count counts the current selection: the firms of
+// the filters (Roman 16.12): the four most used in one row of equal buttons (Responsible, Thesis fit, Staff, Ownership;
+// on Actionable and CRM Responsible, Last result, Next try, Owner age, Roman 18.12), the rest and the sort behind More filters. Every count counts the current selection: the firms of
 // the stage under every other filter
 function renderP2Filters() {
   var el = document.getElementById('pf-filters');
@@ -3279,10 +3279,11 @@ function renderP2Filters() {
     ms('tf', 'Thesis fit', 'thesis fits', ['4', '3', '2', '1', '0'].map(function(v) { return [v, v === '0' ? 'TF none' : 'TF ' + v, (v === '0' ? 'No thesis fit' : 'Thesis fit ' + v) + ' (' + cnt('tf', function(r) { return String(t2ThesisFit(r)) === v; }) + ')']; }).filter(keep('tf'))) +
     ms('staff', 'Staff', 'staff brackets', P2_STAFF.concat([['none', 'Unknown']]).map(function(b) { return [b[0], b[1], (b[0] === 'none' ? 'Unknown' : b[1]) + ' (' + cnt('staff', function(r) { return p2StaffBracket(r) === b[0]; }) + ')']; }).filter(keep('staff'))) +
     flagMs('own', 'Ownership', 'ownerships', ['Family', 'Independent', 'No majority', 'Holding (owner unknown)', 'Group', 'PE-owned', 'Unclear', 'Unknown']);
-  // Actionable and CRM: Responsible, Last result, Next try, Owner age in front; Thesis fit, Staff, Ownership behind More (Roman 18.12)
-  var first = work ? fWho + fRes + fNext + fAge : fWho + fit + fAge;
-  var moreKeys = ['ebitda', 'act', 'contact', 'rf', 'dec', 'reg', 'seg', 'role', 'flag', 'src'].concat(work ? ['tf', 'staff', 'own'] : []);
-  var more = !pf.fmore ? '' : (work ? fit : '') +
+  // Actionable and CRM: Responsible, Last result, Next try, Owner age in front; Thesis fit, Staff, Ownership behind More (Roman 18.12).
+  // Long list and Enriched keep their four; Owner age is the first behind More there (a fifth button cut every label short)
+  var first = work ? fWho + fRes + fNext + fAge : fWho + fit;
+  var moreKeys = ['ebitda', 'act', 'contact', 'rf', 'dec', 'reg', 'seg', 'role', 'flag', 'src'].concat(work ? ['tf', 'staff', 'own'] : ['age']);
+  var more = !pf.fmore ? '' : (work ? fit : fAge) +
     ms('ebitda', 'EBITDA', 'EBITDA bands', P2_BANDS.slice(1).concat(['Not set']).map(function(b) { var w = b === 'Not set' ? 'Unknown' : b; return [b, w, w + ' (' + cnt('ebitda', function(r) { return p2BandOf(r) === b; }) + ')']; }).filter(keep('ebitda'))) +
     ms('act', 'Call or mail', 'channels', [['call', 'Call'], ['mail', 'Mail'], ['deeper', 'Dig deeper'], ['', 'Not decided']].map(function(x) { return [x[0], x[1], x[1] + ' (' + cnt('act', function(r) { return (r.act_decision || '') === x[0]; }) + ')']; }).filter(keep('act'))) +
     flagMs('contact', 'Contact', 'contacts', ['Phone', 'Mail', 'None']) +

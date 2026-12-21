@@ -17,7 +17,7 @@ ALLEX dashboard v2.1.70, on top of v2.1.54. Roman 17.12: "something like a DASHB
 Stage filters, Roman 18.12: "I am missing some helpful filtering features across teh stages - e. g. by owner age etc.", then "Build all three". Every option recounted against SQL on the live copy of 20.12 (four stages, 0 mismatches). Contact block, Roman 18.12 on schumacher-med.de: "why is there 2 emails?!"; on the live copy of 20.12, 10 firms showed a contradicting Best route, 4 a false direct line, 27 "#N/A" as the phone.
 
 ### ALLEX — Filters
-- Owner age on every stage, in the Market page's brackets (Long list only when ages are known there).
+- Owner age on every stage, in the Market page's brackets; on Long list and Enriched under More filters (Long list only when ages are known there).
 - Actionable and CRM: Last result (what the last call or mail logged) and Next try (overdue, today, this week, later, no date).
 - On Actionable and CRM the first row is RD / CS, Last result, Next try, Owner age; Thesis fit, Staff and Ownership move under More filters.
 

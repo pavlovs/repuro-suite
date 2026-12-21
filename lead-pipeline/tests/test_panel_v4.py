@@ -321,7 +321,7 @@ def test_four_filters_in_a_row_and_counts_follow_the_selection() -> None:
         ("", "own"),
     ]
     # Roman 18.12 stage filters: Actionable and CRM put Responsible, Last result, Next try, Owner age in front
-    assert "var first = work ? fWho + fRes + fNext + fAge : fWho + fit + fAge;" in fn
+    assert "var first = work ? fWho + fRes + fNext + fAge : fWho + fit;" in fn  # four in a row on every stage
     assert (
         "function base(k) { return bases[k] || (bases[k] = stageAll.filter(function(r) { return p2Match(r, id, k); })); }"
         in fn
@@ -380,4 +380,4 @@ def test_stage_filters_owner_age_last_result_next_try() -> None:
     assert chain == ["Meeting arranged", True, 5]
     tpl = TPL
     assert "function ageB(f) { return p2AgeWord(f.age); }" in tpl  # the Market page counts the same brackets
-    assert "var moreKeys = ['ebitda', 'act', 'contact', 'rf', 'dec', 'reg', 'seg', 'role', 'flag', 'src'].concat(work ? ['tf', 'staff', 'own'] : []);" in tpl
+    assert "var moreKeys = ['ebitda', 'act', 'contact', 'rf', 'dec', 'reg', 'seg', 'role', 'flag', 'src'].concat(work ? ['tf', 'staff', 'own'] : ['age']);" in tpl

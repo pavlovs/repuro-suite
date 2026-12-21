@@ -2834,6 +2834,7 @@ function p2OwnerAge(r) {
 // Phone: the GF's from the register data, else the first number in the website text (server: site_phone)
 // the contact job marks a number as direct (beside the person's name) or switchboard (imprint); shown after the number
 function p2Digits(x) { return String(x || '').replace(/\D/g, ''); }
+function p2RouteDetail(r) { try { return JSON.parse(r.contact_route_detail || '{}') || {}; } catch (e) { return {}; } }  // the contact job's findings
 function p2FmtPhone(x) {  // "+499417886215" -> "+49 941 788 6215"; a number someone typed with spaces or a dash stays as typed
   var s = String(x || '').trim(), m = /^\+(\d{2})(\d{6,12})$/.exec(s);
   if (!m) return s;
@@ -2846,7 +2847,7 @@ function p2FmtPhone(x) {  // "+499417886215" -> "+49 941 788 6215"; a number som
 // if unconfirmed we should add that"). Who typed gf_phone comes from the change log (contact_prov)
 function p2ByPerson(a) { return a === 'roman' || a === 'chris' || a === 'team'; }
 function p2Phone(r) {
-  if (r.gf_phone) return String(r.gf_phone);
+  if (/\d/.test(r.gf_phone || '')) return String(r.gf_phone);  // "#N/A" from the master import is no number (90 firms, 20.12)
   if (r.owner_phone) return String(r.owner_phone);  // the contact job's number (direct or switchboard)
   if (r.site_phone) return String(r.site_phone);
   return null;
@@ -3410,17 +3411,19 @@ function p2ResearchBlock(r, v) {
   return '<div class="research">Contact search running since ' + (when === p2Today() ? 'today' : p2Date(when)) + ' (' + p2Esc(actorLabel(r.contact_research_by)) + ')</div>';
 }
 // Best route (Roman 15.12): the contact job's one label per firm, with what backs it. Guesses carry their
-// label ("Guess, not tested"), profiles their source ("from search snippet, not opened"); never shown as found
-function p2Route(r) {
+// label ("Guess, not tested"), profiles their source ("from search snippet, not opened"); never shown as found.
+// A personal mail in the Mail row is the route: no "Switchboard only", no guessed second address (Roman 18.12: "why is there 2 emails?!")
+function p2Route(r, mail) {
   if (!r.contact_route) return '';
-  var d = {}; try { d = JSON.parse(r.contact_route_detail || '{}') || {}; } catch (e) { d = {}; }
+  var d = p2RouteDetail(r), label = mail && /^(Switchboard only|No route found)$/.test(r.contact_route) ? '' : p2Esc(r.contact_route);
   var bits = [];
   if (d.firm_mobile) bits.push('firm mobile ' + p2Esc(p2FmtPhone(d.firm_mobile.phone)));
   if (d.second_email) bits.push(p2Esc(d.second_email.name) + ': ' + p2Esc(d.second_email.email));
   (d.profiles || []).slice(0, 2).forEach(function(p) { if (/^https:\/\//.test(p.url || '')) bits.push('<a href="' + p2Esc(p.url) + '" target="_blank" rel="noopener noreferrer">' + p2Esc(p.label) + '</a>'); });
   if (d.assistant) bits.push(p2Esc(d.assistant.name) + ' (' + p2Esc(d.assistant.role) + ') ' + p2Esc(p2FmtPhone(d.assistant.phone)));
-  if (d.guess) bits.push(p2Esc(d.guess.email) + ' <span class="none">(' + p2Esc(d.guess.label) + ')</span>');
-  return '<dt>Best route</dt><dd>' + p2Esc(r.contact_route) + (bits.length ? '<div class="none">' + bits.join('<br>') + '</div>' : '') + '</dd>';
+  if (d.guess && !mail) bits.push(p2Esc(d.guess.email) + ' <span class="none">(' + p2Esc(d.guess.label) + ')</span>');
+  if (!label && !bits.length) return '';
+  return '<dt>Best route</dt><dd>' + label + (bits.length ? '<div class="none">' + bits.join('<br>') + '</div>' : '') + '</dd>';
 }
 function p2NameTokens(n) {  // lower-case name tokens without titles and legal forms, 3 letters or more
   return String(n || '').toLowerCase().replace(/\b(gmbh|mbh|kg|ag|holding|erbengemeinschaft|besitzgesellschaft|dr|prof|dipl|ing|med|herr|frau)\b\.?/g, ' ')
@@ -3618,7 +3621,8 @@ function p2PhoneInfo(r, v) {
   var d = p2Digits(v.phone), a = (r.contact_prov || {}).gf_phone;
   if (r.gf_phone && d === p2Digits(r.gf_phone)) return p2ByPerson(a) ? { word: '', src: 'entered by ' + actorLabel(a) } : { word: 'unconfirmed', src: 'imported, may be the switchboard' };
   if (r.owner_phone && d === p2Digits(r.owner_phone)) {
-    if (r.owner_phone_kind === 'direct') return r.contact_route ? { word: 'direct line', src: /phone: Lusha/.test(r.contact_source || '') ? 'from Lusha' : "beside the name on the firm's site" } : { word: 'unconfirmed', src: 'marked direct by the old check, may be wrong' };
+    // a direct line only when the contact job found this very number; an earlier check's "direct" stays unconfirmed (Roman 18.12)
+    if (r.owner_phone_kind === 'direct') return r.contact_route && p2RouteDetail(r).phone_kind === 'direct' && p2Digits(p2RouteDetail(r).phone) === d ? { word: 'direct line', src: /phone: Lusha/.test(r.contact_source || '') ? 'from Lusha' : "beside the name on the firm's site" } : { word: 'unconfirmed', src: 'marked direct by the old check, may be wrong' };
     if (r.owner_phone_kind === 'switchboard') return { word: 'switchboard', src: 'found by the contact search' };
     return { word: 'unconfirmed', src: 'kind unknown' };
   }
@@ -3739,10 +3743,10 @@ function p2ContactBlk(r, v, id) {
   var p = p2PhoneInfo(r, v), m = p2MailInfo(r, v);
   var phone = v.phone ? p2Hov(p2Esc(p2FmtPhone(v.phone)), p && !p.word ? p.src : '') : 'Not known';
   var body = '<dl class="kv"><dt>Person</dt><dd>' + (person ? p2Esc(sal + person) + (role ? p2Tag(role) : '') : 'Not known') + '</dd>' +
-    '<dt>Phone</dt><dd>' + p2Ed(r, 'gf_phone', phone, r.gf_phone || v.phone) + (p && p.word ? p2Tag(p.word, p.src) : '') + '</dd>' +
+    '<dt>Phone</dt><dd>' + p2Ed(r, 'gf_phone', phone, v.phone) + (p && p.word ? p2Tag(p.word, p.src) : '') + '</dd>' +
     '<dt>Mail</dt><dd>' + p2Ed(r, 'gf_email', v.email ? '<span class="nw">' + p2Esc(v.email) + '</span>' : 'No personal mail', v.email) + (m ? p2Tag(m.word, m.src) : '') +
       (id === 'actionable' && r.act_decision === 'mail' && v.email ? ' <button type="button" class="lnk" data-t="draft">Draft' + p2K('t') + '</button>' : '') + '</dd>' +
-    (id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r) + '</dl>';  // the contact job on Enriched, Actionable and CRM until it ran (Roman 16.12)
+    (id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r, m) + '</dl>';  // the contact job on Enriched, Actionable and CRM until it ran (Roman 16.12)
   var sum = [p ? (p.word === 'switchboard' ? 'Switchboard' : p.word === 'direct line' ? 'Direct line' : 'Phone') : '', v.email || ''].filter(Boolean).join(', ') || 'No contact known';
   return p2Blk('contact', 'Contact', p2Esc(sum), body);
 }
@@ -7139,7 +7143,7 @@ function renderFollowUpView() {
     var commentVal = r.followup_comment || '';
 
     var emailCell = r.gf_email ? '<a href="mailto:' + escapeHtml(r.gf_email) + '">' + escapeHtml(r.gf_email) + '</a>' : '—';
-    var phoneCell = r.gf_phone ? '<a href="tel:' + escapeHtml(r.gf_phone) + '">' + escapeHtml(r.gf_phone) + '</a>' : '—';
+    var phoneCell = /\d/.test(r.gf_phone || '') ? '<a href="tel:' + escapeHtml(r.gf_phone) + '">' + escapeHtml(r.gf_phone) + '</a>' : '—';
 
     return '<tr data-domain="' + escapeHtml(domain) + '">' +
       '<td class="fu-firma"><a href="#" class="fu-nav" data-domain="' + escapeHtml(domain) + '">' + escapeHtml(r.full_name || domain) + '</a></td>' +

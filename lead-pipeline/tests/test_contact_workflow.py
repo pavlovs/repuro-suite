@@ -749,7 +749,8 @@ def test_panel_tags_every_phone_and_mail():
         " return x.map(function(i) { return i ? i.word + ' | ' + i.src : ''; }); }"
         "console.log(JSON.stringify({"
         " old: tag({ owner_phone: '+49301', owner_phone_kind: 'direct' })[0],"
-        " job: tag({ owner_phone: '+49301', owner_phone_kind: 'direct', contact_route: 'Own line' })[0],"
+        " job: tag({ owner_phone: '+49301', owner_phone_kind: 'direct', contact_route: 'Own line', contact_route_detail: '{\"phone\": \"+49 30 1\", \"phone_kind\": \"direct\"}' })[0],"
+        " stale: tag({ owner_phone: '+49301', owner_phone_kind: 'direct', contact_route: 'Switchboard only', contact_route_detail: '{\"phone\": \"+49309\", \"phone_kind\": \"switchboard\"}' })[0],"
         " sw: tag({ owner_phone: '+49301', owner_phone_kind: 'switchboard' })[0],"
         " typed: tag({ gf_phone: '+49302', contact_prov: { gf_phone: 'roman' } })[0],"
         " imp: tag({ gf_phone: '+49302', contact_prov: { gf_phone: 'vmaster' } })[0],"
@@ -759,6 +760,7 @@ def test_panel_tags_every_phone_and_mail():
     )
     assert got["old"] == "unconfirmed | marked direct by the old check, may be wrong"
     assert got["job"] == "direct line | beside the name on the firm's site" and got["sw"].startswith("switchboard | ")
+    assert got["stale"] == "unconfirmed | marked direct by the old check, may be wrong"  # Roman 18.12: the job found another number
     assert got["typed"] == " | entered by Roman" and got["imp"] == "unconfirmed | imported, may be the switchboard"
     assert got["pimp"] == "personal | imported, unconfirmed" and got["pjob"] == "personal | found on the firm's site"
     assert got["pjobinfo"] == "personal | found on the firm's site"  # the job's own address behind an imported info@ keeps its source
@@ -894,7 +896,7 @@ def test_contact_job_on_enriched_actionable_and_crm():
     tpl = TPL.read_text(encoding="utf-8")
     assert "if (r.contact_route) return '';" in tpl and "if (r.owner_email || r.owner_phone) return '';" not in tpl
     # one Contact block on every stage (panel v4): the button on Enriched, Actionable and CRM, never on the Long list
-    assert tpl.count("(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r)") == 1
+    assert tpl.count("(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r, m)") == 1
     crm = tpl[tpl.index("function p2PanelCrm(r)"):tpl.index("function p2PanelCrm(r)") + 600]
     assert "p2PanelBody(r, v, id)" in crm and "p2ContactBlk(r, v, id)" in tpl[tpl.index("function p2PanelBody("):][:300]
     assert "if (k === 'a' && id !== 'longlist')" in tpl
@@ -932,3 +934,44 @@ def test_a_failed_search_ends_the_panel_request(tmp_path, monkeypatch):
     r = c.execute("SELECT contact_checked_at, contact_route FROM company_records").fetchone()
     assert r["contact_checked_at"] and r["contact_route"] is None
     assert cj.queue_requests(c) == []  # not queued again every round
+
+
+def test_a_known_personal_mail_is_the_route():
+    """Roman 18.12 on schumacher-med.de: "why is there 2 emails?!" A personal mail in the Mail row means Best route
+    never says "Switchboard only" or "No route found" and shows no guessed second address."""
+    from tests.test_funnel_v2138 import TPL, _node
+
+    tpl = TPL.read_text(encoding="utf-8")
+    fns = tpl[tpl.index("// Best route (Roman 15.12)"):tpl.index("function p2NameTokens(n)")]
+    guess = {"guess": {"email": "s.lauterbach@x.de", "label": "Guess, not tested"}}
+    prof = {"profiles": [{"url": "https://linkedin.com/in/x", "label": "LinkedIn"}]}
+    js = lambda d: json.dumps(json.dumps(d))  # the detail column as a JS string literal
+    got = _node(
+        "function p2RouteDetail(r) { return JSON.parse(r.contact_route_detail || '{}'); } function p2FmtPhone(x) { return x; }"
+        + fns +
+        "function route(label, detail, mail) { return p2Route({ contact_route: label, contact_route_detail: detail }, mail); }"
+        "var m = { word: 'personal', src: 'imported, unconfirmed' };"
+        "console.log(JSON.stringify({"
+        f" sw: route('Switchboard only', {js(guess)}, m), none: route('No route found', '{{}}', m),"
+        f" own: route('Own line', {js(guess)}, m), prof: route('Switchboard only', {js(prof)}, m),"
+        f" nomail: route('Switchboard only', {js(guess)}, null) }}));"
+    )
+    assert got["sw"] == "" and got["none"] == ""  # the Mail row carries the route; no second row
+    assert "Own line" in got["own"] and "s.lauterbach" not in got["own"]  # the label stays, the guess goes
+    assert "Switchboard only" not in got["prof"] and "LinkedIn" in got["prof"]  # what else the job found stays
+    assert "Switchboard only" in got["nomail"] and "s.lauterbach@x.de" in got["nomail"]  # without a mail the guess is the lead
+
+
+def test_an_excel_error_is_no_phone_number():
+    """90 firms carry gf_phone "#N/A" from the master import (live copy 20.12); the panel showed "#N/A" as the phone
+    and hid the contact job's line behind it (pmt-wiesenburg.de: Best route "Own line", Phone "#N/A")."""
+    from tests.test_funnel_v2138 import TPL, _node
+
+    got = _node(
+        "var base = { domain: 'x.de', full_name: 'X GmbH', gf_name: 'Eva Roth' };"
+        "function ph(r) { return p2View(Object.assign({}, base, r)).phone; }"
+        "console.log(JSON.stringify({ na: ph({ gf_phone: '#N/A', owner_phone: '+491702110018' }), none: ph({ gf_phone: '#N/A' }),"
+        " typed: ph({ gf_phone: '030 1234', owner_phone: '+491702110018' }) }));"
+    )
+    assert got == {"na": "+491702110018", "none": None, "typed": "030 1234"}
+    assert "var phoneCell = /\\d/.test(r.gf_phone || '')" in TPL.read_text(encoding="utf-8")  # the Phase 1 list too

@@ -314,13 +314,14 @@ def test_four_filters_in_a_row_and_counts_follow_the_selection() -> None:
     fn = TPL[
         TPL.index("function renderP2Filters()") : TPL.index("function p2CloseMs()")
     ]
-    first = fn[fn.index("var first =") : fn.index("var more =")]
-    assert [m for m in re.findall(r"ms\('(\w+)'|flagMs\('(\w+)'", first)] == [
-        ("who", ""),
+    fit = fn[fn.index("var fit =") : fn.index("var first =")]
+    assert [m for m in re.findall(r"ms\('(\w+)'|flagMs\('(\w+)'", fit)] == [
         ("tf", ""),
         ("staff", ""),
         ("", "own"),
     ]
+    # Roman 18.12 stage filters: Actionable and CRM put Responsible, Last result, Next try, Owner age in front
+    assert "var first = work ? fWho + fRes + fNext + fAge : fWho + fit;" in fn  # four in a row on every stage
     assert (
         "function base(k) { return bases[k] || (bases[k] = stageAll.filter(function(r) { return p2Match(r, id, k); })); }"
         in fn
@@ -344,3 +345,39 @@ def test_four_filters_in_a_row_and_counts_follow_the_selection() -> None:
         "a.de",
         "b.de",
     ]  # the RD / CS counts follow the thesis-fit filter, not their own
+
+
+def test_stage_filters_owner_age_last_result_next_try() -> None:
+    """Roman 18.12: "I am missing some helpful filtering features across teh stages - e. g. by owner age etc.", then
+    "Build all three". Owner age on every stage (Long list only with data), Last result and Next try on Actionable and
+    CRM, which also lead the front row there. Age brackets are the Market page's."""
+    got = _node(
+        "function day(n) { var d = new Date(p2Today() + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }"
+        "var sunday = (7 - new Date(p2Today() + 'T12:00:00').getDay()) % 7;"
+        "function nb(at) { return p2NextBracket({ next_step_at: at }); }"
+        "function ab(r) { return p2AgeBracket(Object.assign({ domain: 'x.de', full_name: 'X GmbH' }, r)); }"
+        "var a = { domain: 'a.de', review_set: 'S', full_name: 'A', gesellschafter_name: 'Hans Meier', gesellschafter_age: 66, outreach_status: 'callback', next_step_at: day(-1) };"
+        "var b = { domain: 'b.de', review_set: 'S', full_name: 'B', gesellschafter_name: 'Eva Roth', gesellschafter_age: 45, outreach_status: 'sent' };"
+        "pf.f = { age: ['60 to 69'], res: ['callback'], next: ['overdue'] };"
+        "var act = [a, b].filter(function(r) { return p2Match(r, 'actionable'); }).map(function(r) { return r.domain; });"
+        "pf.f = { res: ['noanswer'], next: ['today'] }; var enr = [a, b].filter(function(r) { return p2Match(r, 'enriched'); }).length;"
+        "pf.f = { res: [''] }; var nores = [a, b].filter(function(r) { return p2Match(r, 'crm'); }).map(function(r) { return r.domain; });"
+        "console.log(JSON.stringify({ over: nb(day(-3)), today: nb(day(0)), week: sunday ? nb(day(sunday)) : 'week', after: nb(day(sunday + 1)),"
+        " none: nb(''), junk: nb('next week'), stamp: nb(day(0) + 'T09:00:00'),"
+        " ages: [ab({ gesellschafter_name: 'Hans Meier', gesellschafter_age: 39 }), ab({ gesellschafter_name: 'Hans Meier', gesellschafter_age: 60 }),"
+        "  ab({ gesellschafter_name: 'Hans Meier', gesellschafter_age: 70 }), ab({ gesellschafter_name: 'Muster Holding GmbH', gesellschafter_age: 70 }), ab({})],"
+        " act: act, enr: enr, nores: nores, label: [p2ResLabel(''), p2ResLabel('callback'), p2ResLabel('declined')] }));"
+    )
+    assert got["over"] == "overdue" and got["today"] == "today" and got["stamp"] == "today"
+    assert got["week"] == "week" and got["after"] == "later" and got["none"] == "none" and got["junk"] == "none"
+    assert got["ages"] == ["Under 40", "60 to 69", "70 and over", "70 and over", "Unknown"]  # the age the panel and Market show
+    assert got["act"] == ["a.de"]  # all three on Actionable
+    assert got["enr"] == 2  # Last result and Next try are not shown on Enriched, so they never hide a firm there
+    assert got["nores"] == ["b.de"]  # a Phase 1 letter ('sent') has no logged result yet
+    assert got["label"] == ["No result yet", "Call back", "Lost"]
+    # code review 21.12: the Next try brackets must not replace the CRM chain map of the same old name
+    chain = _node("console.log(JSON.stringify([P2_NEXT.contact, Array.isArray(P2_NEXT_TRY), P2_NEXT_TRY.length]));")
+    assert chain == ["Meeting arranged", True, 5]
+    tpl = TPL
+    assert "function ageB(f) { return p2AgeWord(f.age); }" in tpl  # the Market page counts the same brackets
+    assert "var moreKeys = ['ebitda', 'act', 'contact', 'rf', 'dec', 'reg', 'seg', 'role', 'flag', 'src'].concat(work ? ['tf', 'staff', 'own'] : ['age']);" in tpl

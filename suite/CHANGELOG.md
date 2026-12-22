@@ -4,6 +4,28 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.55 — 2026-12-22
+
+ALLEX dashboard v2.1.70, deployed 22.12.2026 as Fly v161; shipped files hash-checked on the box, data gate identical before and after. On top of v2.1.54. Roman 17.12: "something like a DASHBOARD that allows us to build and show the "market" (chosen elemetns of the matrix on the left with the amount of firms) and on the right a bar graph e. g. showing how many firms are between x and y EBITDA, x and y staff, owner age brackets etc.", "rest is super good", "BUild it"; 18.12: "Full role and segment only shows once you hover over - shading of the main thesis is good", "numbers of the firms should fit together all together", "EBITDA tie sould fit based on everything - maybe rather assume total revenue of the market?", "A Priority targets tile is good". The approved mockup (_drafts/261217_Repuro_ALLEX market view_mockup.html) copied into ALLEX, data from the live page. Checked against a Python recount on the live copy of 17.12 about 15:00: 122 firms, the thesis fit 4 market 56 (40 family), Priority targets 2, revenue about 285 M€, every chart adding up to the market; with EBITDA 1 to 3 M€ and Family 5 firms, about 94 M€.
+
+### ALLEX — Market
+- A new page on the rail after Funnel analysis: every firm that reached Actionable (CRM included), by role and segment on the left and by EBITDA, staff, owner age and ownership on the right.
+- Pick the cells of the market in the matrix (thesis fit 4 cells to start, a row or column header picks the whole line); click bars to filter. Every number counts the firms in the market, so the charts add up to it.
+- On top: firms in the market, Priority targets (thesis fit 4, EBITDA 0.5 M€ or more, family-owned, owner 60 or older, not yet in CRM), the market's revenue and owners aged 60 or older. Hover shows the names.
+- "List the firms" lists them; a click on a row opens the firm.
+
+Stage filters, Roman 18.12: "I am missing some helpful filtering features across teh stages - e. g. by owner age etc.", then "Build all three". Every option recounted against SQL on the live copy of 20.12 (four stages, 0 mismatches). Contact block, Roman 18.12 on schumacher-med.de: "why is there 2 emails?!"; on the live copy of 20.12, 10 firms showed a contradicting Best route, 4 a false direct line, 27 "#N/A" as the phone.
+
+### ALLEX — Filters
+- Owner age on every stage, in the Market page's brackets; on Long list and Enriched under More filters (Long list only when ages are known there).
+- Actionable and CRM: Last result (what the last call or mail logged) and Next try (overdue, today, this week, later, no date).
+- On Actionable and CRM the first row is RD / CS, Last result, Next try, Owner age; Thesis fit, Staff and Ownership move under More filters.
+
+### ALLEX — Contact
+- A known personal mail is the route: Best route no longer says "Switchboard only" next to it and shows no guessed second address.
+- "Direct line" only for the number the contact search found as one; an older mark shows as unconfirmed.
+- "#N/A" from the import is no phone number; the next known number shows instead.
+
 ## v2.1.54 — 2026-12-17
 
 ALLEX dashboard v2.1.69, deployed 17.12.2026 as Fly v159; shipped files hash-checked on the box, data gate identical before and after. On top of v2.1.53. Roman 17.12: "Before you start the direct-contact search - I would like to integrate the free version or low cost version of LUSHA incl. its Claude MCP/API tool then go!" Lusha's API (read 17.12): POST https://api.lusha.com/v3/contacts/search-and-enrich, header api_key; 1 credit for the search, 1 per revealed mail, 5 per revealed phone; Free 40 credits a month (API with strict rate limits), Starter 400 ($49.90 a month), Pro 600 ($69.90). Off until the Fly secret LUSHA_API_KEY is set; the month's budget is LUSHA_MONTHLY_CREDITS (default 40), counted in table lusha_calls. A dry run never calls Lusha. The Lusha MCP for Claude (https://mcp.lusha.com, OAuth) is a connector each user adds in Claude, not part of ALLEX.

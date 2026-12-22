@@ -99,11 +99,11 @@ def test_rail_and_phase1_pages() -> None:
     tpl = _tpl()
     rail = tpl[tpl.index('<div class="side-modes">') : tpl.index('<div class="side-foot"')]
     assert [m for m in re.findall(r'data-mode="(\w+)" title="([^"]+)"', rail)] == [
-        ("funnel", "Funnel"), ("today", "Activity log"), ("rules", "Fit rules"), ("analysis", "Funnel analysis"), ("phase1", "Phase 1")]  # Today since v2.1.52
+        ("funnel", "Funnel"), ("today", "Activity log"), ("rules", "Fit rules"), ("analysis", "Funnel analysis"), ("market", "Market"), ("phase1", "Phase 1")]  # Today since v2.1.52, Market since v2.1.55
     items = re.findall(r"\{ id: '(\w+)',\s+group: '(\w+)'", tpl[tpl.index("var P1_ITEMS = [") : tpl.index("var SUBNAV = {")])
     assert [i[0] for i in items] == ["leads", "batchoverview", "baprep", "export", "followup", "dropoff", "activity", "funnel", "cohorts", "classes", "bottlenecks", "batchmap"]
     assert "if (m === 'phase1') m = sub.p1mode || 'review';" in tpl and "if (p1Mode(m)) sub.p1mode = m;" in tpl
-    assert "if (m === 'funnel' || m === 'rules' || m === 'analysis' || m === 'today' || PHASE2_ONLY) {\n    appEl.classList.remove('panel-open'); showMode(m);" in tpl
+    assert "if (m === 'funnel' || m === 'rules' || m === 'analysis' || m === 'today' || m === 'market' || PHASE2_ONLY) {\n    appEl.classList.remove('panel-open'); showMode(m);" in tpl
     titles = tpl[tpl.index("var TITLES = {") : tpl.index("var P1_ITEMS = [")]
     assert not re.search(r"[äöüÄÖÜ]|Auswertung|Karte|Review\b", titles.replace("'Letter review'", "")), titles
 

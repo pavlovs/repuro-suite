@@ -2660,7 +2660,7 @@ var P2_ST = { deal: 'Deal', loi: 'LOI signed', offer: 'Offer sent', financials: 
 var P2_ST_ORDER = ['deal', 'loi', 'offer', 'financials', 'nda', 'meeting', 'meetingset', 'contact', 'callback', 'noanswer', 'mailsent', 'hold', 'followup2', 'followup1', '', 'bounced', 'declined'];
 // the results to log on Actionable and CRM: [result as stored, key], what a call or a mail can end with. Roman 23.12
 // ("so many options? does this even make sense?"): the CRM list held six deal steps nobody had logged and no Mail sent,
-// so ten mails of 18.12 went in as Follow-up. Now one list for both stages, the deal steps only once a meeting is set
+// so nine mails of 18.12 went in as Follow-up. Now one list for both stages, the deal steps only once a meeting is set
 var P2_RESULTS = { Call: [['No answer', 'n'], ['Call back', 'b'], ['Reached', 'r'], ['Meeting arranged', 'g'], ['Not interested', 'i']],
   Mail: [['Mail sent', 's'], ['Replied', 'y'], ['Meeting arranged', 'g'], ['Not interested', 'i'], ['Bounced', 'x']] };
 var P2_STEPS = ['Meeting held', 'NDA signed', 'Financials received', 'Offer sent', 'LOI signed'];  // a step, no call or mail of its own
@@ -2682,7 +2682,7 @@ var P2_CONTACT_RANK = { contact: 1, meetingset: 2, meeting: 3, nda: 4, financial
 function p2StatusAfter(cur, result) {
   var st = P2_RESULT_STATUS[result];
   if (!st) return cur || null;
-  if ({ noanswer: 1, callback: 1, mailsent: 1, bounced: 1, contact: 1 }[st] && (P2_CONTACT_RANK[cur] || 0) > (P2_CONTACT_RANK[st] || 0)) return cur;
+  if ({ noanswer: 1, callback: 1, mailsent: 1, bounced: 1, contact: 1, meetingset: 1 }[st] && (P2_CONTACT_RANK[cur] || 0) > (P2_CONTACT_RANK[st] || 0)) return cur;
   return st;
 }
 
@@ -3127,7 +3127,11 @@ var P2_FILTER_IDS = ['staff', 'ebitda', 'act', 'own', 'contact', 'seg', 'role', 
 var P2_AGE = ['Under 40', '40 to 49', '50 to 59', '60 to 69', '70 and over', 'Unknown'];
 function p2AgeWord(a) { return !a ? 'Unknown' : a < 40 ? 'Under 40' : a < 50 ? '40 to 49' : a < 60 ? '50 to 59' : a < 70 ? '60 to 69' : '70 and over'; }
 function p2AgeBracket(r) { var v = p2View(r); return p2AgeWord(v.owner_age || (+r.gesellschafter_age ? p2OwnerAge(r) : null)); }
-// last result = the status the last logged call or mail set (db.CONTACT_RESULT_STATUS), in the CRM order
+// last result = the newest logged result (a firm stays Reached after a No answer, its last result is No answer), in the CRM order
+function p2LastRes(r) {
+  var l = p2Log(r).slice().sort(function(a, b) { return String(b.at || '').localeCompare(String(a.at || '')) || (b.id || 0) - (a.id || 0); }).filter(function(x) { return P2_RESULT_STATUS[x.result]; })[0];
+  return l ? P2_RESULT_STATUS[l.result] : p2Status(r);
+}
 function p2ResLabel(s) { return s === '' ? 'No result yet' : P2_ST[s] || s; }
 var P2_NEXT_TRY = [['overdue', 'Overdue'], ['today', 'Today'], ['week', 'This week'], ['later', 'Later'], ['none', 'No date']];
 function p2NextBracket(r) {
@@ -3151,7 +3155,7 @@ function p2Match(r, id, skip) {
   var staff = A('staff'), ebitda = A('ebitda'), act = A('act'), seg = A('seg'), role = A('role'), tf = A('tf'), rf = A('rf'), flag = A('flag'), dec = A('dec'), src = A('src'), reg = A('reg'), who = A('who'), age = A('age');
   var res = p2WorkStage(id) ? A('res') : [], next = p2WorkStage(id) ? A('next') : [];  // only where they are shown
   if (age.length && age.indexOf(p2AgeBracket(r)) < 0) return false;
-  if (res.length && res.indexOf(p2Status(r)) < 0) return false;
+  if (res.length && res.indexOf(p2LastRes(r)) < 0) return false;
   if (next.length && next.indexOf(p2NextBracket(r)) < 0) return false;
   if (staff.length && staff.indexOf(p2StaffBracket(r)) < 0) return false;
   if (ebitda.length && ebitda.indexOf(p2BandOf(r)) < 0) return false;  // EBITDA band (Roman 15.12)
@@ -3283,7 +3287,7 @@ function renderP2Filters() {
   var ageOpts = P2_AGE.map(function(b) { return [b, b, b + ' (' + cnt('age', function(r) { return p2AgeBracket(r) === b; }) + ')']; }).filter(keep('age'));
   // Long list only if the data is there: more than the Unknown bracket
   var fAge = id === 'longlist' && !ageOpts.some(function(o) { return o[0] !== 'Unknown'; }) && !p2Arr('age').length ? '' : ms('age', 'Owner age', 'owner ages', ageOpts);
-  var fRes = !work ? '' : ms('res', 'Last result', 'results', P2_ST_ORDER.map(function(s) { return [s, p2ResLabel(s), p2ResLabel(s) + ' (' + cnt('res', function(r) { return p2Status(r) === s; }) + ')']; }).filter(keep('res')));
+  var fRes = !work ? '' : ms('res', 'Last result', 'results', P2_ST_ORDER.map(function(s) { return [s, p2ResLabel(s), p2ResLabel(s) + ' (' + cnt('res', function(r) { return p2LastRes(r) === s; }) + ')']; }).filter(keep('res')));
   var fNext = !work ? '' : ms('next', 'Next try', 'dates', P2_NEXT_TRY.map(function(b) { return [b[0], b[1], b[1] + ' (' + cnt('next', function(r) { return p2NextBracket(r) === b[0]; }) + ')']; }).filter(keep('next')));
   var fit =
     ms('tf', 'Thesis fit', 'thesis fits', ['4', '3', '2', '1', '0'].map(function(v) { return [v, v === '0' ? 'TF none' : 'TF ' + v, (v === '0' ? 'No thesis fit' : 'Thesis fit ' + v) + ' (' + cnt('tf', function(r) { return String(t2ThesisFit(r)) === v; }) + ')']; }).filter(keep('tf'))) +
@@ -3772,7 +3776,7 @@ function p2HistBlk(r, v, id) {
   // the date of the next try sits in the form below (Roman 23.12: no fact twice); a next step in words stays here
   var dl = (st && id !== 'actionable' && (!logs.length || P2_RESULT_STATUS[logs[0].result] !== st) ? '<dt>Status</dt><dd>' + p2Esc(P2_ST[st] || st) + '</dd>' : '') +
     (r.next_step && p2WorkStage(id) ? '<dt>Next step</dt><dd>' + p2Ed(r, 'next_step', p2Esc(r.next_step), r.next_step) + '</dd>' : '');
-  var nM = logs.filter(isMail).length, nC = logs.filter(function(l) { return l.channel === 'Call' || (!l.channel && !isMail(l) && P2_STEPS.indexOf(l.result) < 0 && !/^(Meeting arranged|Lost|Hold|Follow-up)$/.test(l.result)); }).length;
+  var nM = logs.filter(function(l) { return tdChannel(l) === 'Mail'; }).length, nC = logs.filter(function(l) { return tdChannel(l) === 'Call'; }).length;  // as the Activity log counts them
   var sum = logs.length ? [nC ? nC + (nC === 1 ? ' call' : ' calls') : '', nM ? nM + (nM === 1 ? ' mail' : ' mails') : '', 'last: ' + logs[0].result].filter(Boolean).join(', ')
     : r.outreach_sent_at ? 'Letter sent ' + p2Date(r.outreach_sent_at) : letter ? 'Phase 1 batch, no send record' : 'No contact logged';
   var body = (rows.length ? '<div class="log2">' + rows.join('') + '</div>' : '') + (dl ? '<dl class="kv">' + dl + '</dl>' : '');
@@ -7298,7 +7302,7 @@ function renderFollowUpView() {
 // ===== FUNNEL ANALYSIS (Roman 11.12.2026, mock R5/funnel-analysis.html) =====
 // Counted with the funnel's own rules (Roman 14.12: "Why is the funnel not mirroring what we see in ALLEX? Long list,
 // Enriched, Actionable, CRM"): every review-set firm, its stage by p2StageOf, its Responsible, its codes. The stages
-// nest: a firm in CRM is also in Actionable, Enriched and Long list. The master import of 11.12 is one line, no stage.
+// nest: a firm in CRM is also in Actionable and Long list, and in Enriched if it was set to Enrich (a broker enquiry was not).
 var FA_SEG = ['POC', 'MIT', 'FIT', 'DEV', 'OTH'], FA_ROL = ['DST', 'SER', 'ASM', 'OEM', 'CDM', '(none)'];
 var FA_STAGES = P2_STAGE_DEFS.map(function(s) { return [s.id === 'longlist' ? 'Long list' : s.label, s.id]; });
 // the CRM statuses inside CRM: Reached, Meeting held and Offer sent nest, Hold and Lost are where a firm stands now
@@ -7394,7 +7398,9 @@ function renderFunnelAnalysis() {
   // one matrix for the selected stage; each cell: count, and how many of the stage before made it
   var idx = all.map(function(s) { return s[0]; }).indexOf(faSt.sel), cur = all[idx], prevS = idx > 0 ? all[idx > FA_STAGES.length ? FA_STAGES.length - 1 : idx - 1] : null;  // a CRM status: of CRM
   var sub = R.filter(function(d) { return faAtLeast(d, cur[1]); }), pre = prevS ? R.filter(function(d) { return faAtLeast(d, prevS[1]); }) : null;
-  function cell(f) { var c = sub.filter(f).length, p = pre ? pre.filter(f).length : null; return { c: c, t: p ? faPct(c, p) + ' of ' + faN(p) : '' }; }
+  // the percentage counts the firms that came through the stage before: a broker enquiry in CRM never was Enriched
+  var via = prevS ? sub.filter(function(d) { return faAtLeast(d, prevS[1]); }) : sub;
+  function cell(f) { var c = sub.filter(f).length, p = pre ? pre.filter(f).length : null; return { c: c, t: p ? faPct(via.filter(f).length, p) + ' of ' + faN(p) : '' }; }
   var body = FA_ROL.map(function(ro) {
     var cells = FA_SEG.map(function(sg) { var x = cell(function(d) { return d.role === ro && d.seg === sg; }), f = faFit(ro, sg);
       return faTd((x.c ? '' : 'z ') + (f === 4 ? 'f4' : f === 3 ? 'f3' : ''), x.c, x.t, ro, sg); }).join('');
@@ -7402,7 +7408,7 @@ function renderFunnelAnalysis() {
     return '<tr><th class="r">' + ro + '</th>' + cells + faTd('t', tt.c, tt.t, ro, '') + '</tr>';
   }).join('');
   var foot = '<tr><th class="r t">Total</th>' + FA_SEG.map(function(sg) { var x = cell(function(d) { return d.seg === sg; }); return faTd('t', x.c, x.t, '', sg); }).join('') +
-    faTd('t', sub.length, pre ? faPct(sub.length, pre.length) + ' of ' + faN(pre.length) : '', '', '') + '</tr>';
+    faTd('t', sub.length, pre ? faPct(via.length, pre.length) + ' of ' + faN(pre.length) : '', '', '') + '</tr>';
   var mats = document.getElementById('fa-mats');
   mats.innerHTML = '<div class="mat"><h2>' + cur[0] + ' by role \u00d7 segment<span></span></h2>' +
     '<table><colgroup><col class="rc">' + FA_SEG.map(function() { return '<col>'; }).join('') + '<col class="tc"></colgroup><tr><th></th>' + FA_SEG.map(function(s) { return '<th>' + s + '</th>'; }).join('') + '<th class="t">Total</th></tr>' + body + foot + '</table></div>';
@@ -7795,6 +7801,7 @@ function build() {
   ((T2 || {}).roles || []).forEach(function(x) { ROLL[x.code] = x.label; });
   P2_STAFF.forEach(function(x) { STAFFL[x[0]] = x[1]; });
   ROLL['(none)'] = 'No role set';
+  SEG = FA_SEG.concat(F.some(function(f) { return f.sg === '(none)'; }) ? ['(none)'] : []); SEGL['(none)'] = 'No segment set';  // so the cells add up to the first tile
   DIMS.forEach(function(d) { d.rows = d.order.filter(function(v) { return F.some(function(f) { return d.of(f) === v; }); }); });
 }
 function ageB(f) { return p2AgeWord(f.age); }  // the stage filter's brackets (p2AgeWord)
@@ -7825,7 +7832,7 @@ function renderMatrix() {
   var base = F.filter(function(f) { return pass(f); });  // the bar filters, every cell
   function c(fn) { return base.filter(fn).length; }
   var h = '<colgroup><col class="rc">' + SEG.map(function() { return '<col>'; }).join('') + '</colgroup>';
-  h += '<tr><th></th>' + SEG.map(function(sg) { return '<th class="pick" data-col="' + sg + '" title="' + esc(SEGL[sg]) + '">' + sg + '</th>'; }).join('') + '</tr>';
+  h += '<tr><th></th>' + SEG.map(function(sg) { return '<th class="pick" data-col="' + sg + '" title="' + esc(SEGL[sg]) + '">' + (sg === '(none)' ? 'None' : sg) + '</th>'; }).join('') + '</tr>';
   ROL.forEach(function(ro) {
     if (ro === '(none)' && !F.some(function(f) { return f.ro === ro; })) return;
     h += '<tr><th class="r pick" data-row="' + ro + '" title="' + esc(ROLL[ro]) + '">' + (ro === '(none)' ? 'None' : ro) + '</th>';

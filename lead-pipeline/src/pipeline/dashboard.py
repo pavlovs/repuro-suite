@@ -1608,7 +1608,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                     self._json_error(403, "Phase 2 view: only firms in a review set")
                     return
                 newest = conn.execute(
-                    "SELECT id, result FROM contact_log WHERE domain = ? ORDER BY at DESC, id DESC LIMIT 1",
+                    "SELECT id, result, at FROM contact_log WHERE domain = ? ORDER BY at DESC, id DESC LIMIT 1",
                     (domain,),
                 ).fetchone()
                 if newest["id"] != row_id:
@@ -1624,6 +1624,18 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 ).fetchone()
                 if row_status is None or now_status is None or now_status[0] != row_status:
                     restore = {}
+                if "outreach_status" in restore:
+                    # the status before this row is the one the activity log holds, not the page's guess: a row
+                    # that changed nothing (Reached on a firm already Reached) restores nothing (review 23.12)
+                    change = conn.execute(
+                        "SELECT old_value, new_value, changed_at FROM activity_log"
+                        " WHERE domain = ? AND field = 'outreach_status' ORDER BY id DESC LIMIT 1",
+                        (domain,),
+                    ).fetchone()
+                    if change and change["new_value"] == row_status and change["changed_at"] >= newest["at"]:
+                        restore["outreach_status"] = change["old_value"]
+                    else:
+                        del restore["outreach_status"]
                 conn.execute("DELETE FROM contact_log WHERE id = ?", (row_id,))
                 log_activity(conn, domain, actor, "contact_log", f"#{row_id}", None)
                 for f, v in restore.items():

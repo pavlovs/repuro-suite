@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import re
+import urllib.request
 from pathlib import Path
 
 from src.pipeline import approach
@@ -167,6 +168,42 @@ def test_a_call_or_mail_never_takes_a_firm_back() -> None:
     assert after("contact", "No answer") is None and after("meetingset", "Mail sent") is None and after("meeting", "Reached") is None
     assert after("callback", "Mail sent") == "mailsent" and after("mailsent", "Reached") == "contact"
     assert after("contact", "Not interested") == "declined" and after("declined", "Reached") == "contact"
+    assert after("nda", "Meeting arranged") is None  # a stale page cannot take an NDA back
+
+
+def test_undo_restores_the_status_the_activity_log_holds(server: str, db: Path) -> None:  # noqa: F811
+    """Review 23.12: a 2025 firm at Reached, No answer (keeps it), Reached (changes nothing), Back: still Reached,
+    whatever the page sends. A row that did change the status goes back to the one before."""
+    _review_firm(db)
+    with pipeline_db.get_connection(db) as conn:
+        conn.execute("UPDATE company_records SET outreach_status = 'contact' WHERE domain = 'dealer.de'")
+
+    def log(result: str) -> int:
+        code, body = _post(server, "/api/contact-log", {"domain": "dealer.de", "channel": "Call", "result": result})
+        assert code == 200, body
+        return body["entry"]["id"]
+
+    def undo(row: int, status: str | None) -> str | None:
+        req = urllib.request.Request(
+            f"{server}/api/contact-log/{row}", method="DELETE", headers={"Content-Type": "application/json"},
+            data=json.dumps({"restore": {"outreach_status": status}}).encode(),
+        )
+        with urllib.request.urlopen(req) as resp:
+            return json.loads(resp.read())["record"]["outreach_status"]
+
+    log("No answer")
+    assert undo(log("Reached"), "noanswer") == "contact"
+    assert undo(log("Meeting arranged"), "noanswer") == "contact"
+    assert _row(db, "dealer.de")["outreach_status"] == "contact"
+
+
+def test_last_result_is_the_newest_logged_one() -> None:
+    got = _node(
+        "DATA.contact_log = { 'a.de': [{ id: 1, at: '2026-12-16T10:00:00', result: 'Reached' }, { id: 2, at: '2026-12-18T10:00:00', result: 'Call back' }],"
+        " 'b.de': [{ id: 3, at: '2026-12-16T10:00:00', result: 'Reached' }, { id: 4, at: '2026-12-18T10:00:00', result: 'Follow-up' }] };"
+        "console.log(JSON.stringify([p2LastRes({ domain: 'a.de', outreach_status: 'contact' }), p2LastRes({ domain: 'b.de', outreach_status: 'contact' }), p2LastRes({ domain: 'c.de' })]));"
+    )
+    assert got == ["callback", "contact", ""]
 
 
 # --- the Long list suggestion: the rule checked against Roman's decisions, as a line of text

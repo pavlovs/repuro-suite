@@ -12,7 +12,8 @@ ALLEX dashboard v2.1.71, on top of v2.1.55. Roman 23.12: "bei CRM in der Dropdow
 - One short list on Actionable and CRM. Call: No answer, Call back, Reached, Meeting arranged, Not interested. Mail: Mail sent, Replied, Meeting arranged, Not interested, Bounced.
 - Meeting held shows once a meeting is arranged; NDA, financials, offer and LOI show once it was held.
 - A call or a mail never moves a firm back: a firm you reached stays Reached after a No answer.
-- The note has three lines and the date is labelled Next try.
+- The note has three lines and the date is labelled Next try. What comes next goes into the note.
+- Last result finds the newest result you logged, also when the firm itself stays Reached.
 
 ### ALLEX — Market
 - Opens on every Actionable firm, the same number as the Funnel with all batches. Click cells or bars to narrow it.

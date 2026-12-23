@@ -445,7 +445,7 @@ _CONTACT_RANK: dict[str, int] = {
         ("contact", "meetingset", "meeting", "nda", "financials", "offer", "loi", "deal"), 1
     )
 }
-_CALL_OR_MAIL = ("noanswer", "callback", "mailsent", "bounced", "contact")
+_CALL_OR_MAIL = ("noanswer", "callback", "mailsent", "bounced", "contact", "meetingset")
 
 
 def status_after(current: Optional[str], result: str) -> Optional[str]:

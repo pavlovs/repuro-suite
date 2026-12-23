@@ -349,7 +349,7 @@ def test_no_helper_sentences_in_the_funnel_screens() -> None:
     assert "Copy of the site without scripts" not in Path(sf.__file__).read_text(
         encoding="utf-8"
     )
-    assert "How the two fits are decided" in tpl  # the fit-rules lookup screen stays
+    assert "<h1>Fit rules</h1>" in tpl and "research prompt" not in tpl  # the lookup screen stays, without its version line (Roman 23.12)
 
 
 # --- undo of a Notes edit puts back exactly the stored value (review finding 1); Phase 1 firms in a cell (finding 2)
@@ -456,7 +456,6 @@ def test_actionable_flow_markup_and_crm_next_steps() -> None:
     # the channel switch and the moves (v4, 16.12): Call / Mail on the log form, Back, Dig deeper, Out in one row
     assert "'data-ch=\"' + c.toLowerCase() + '\"'" in tpl and "' data-t=\"deeper\"'" in tpl
     assert "else if (t === 'deeper' && r)" in tpl
-    assert "contact: 'Meeting arranged', meetingset: 'Meeting held'" in tpl  # the CRM list starts on the next step
     assert "(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v)" in tpl  # until the job ran (Roman 16.12)
     assert "Why it fits" not in tpl
     assert "id=\"pf-filter-more\"" in tpl and "ms('reg', 'Register'" in tpl

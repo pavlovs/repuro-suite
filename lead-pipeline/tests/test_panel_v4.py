@@ -101,32 +101,21 @@ def test_every_result_of_the_form_sets_its_status() -> None:
     mirror = _js_obj("P2_RESULT_STATUS")
     for res, st in mirror.items():
         assert pipeline_db.CONTACT_RESULT_STATUS[res] == st, res
-    crm = re.search(r"^var P2_CRM_RESULTS = (\[.*?\]);", TPL, re.M).group(1)
-    crm_results = re.findall(r"\['([^']+)', ''\]", crm)
-    assert crm_results == [
-        "Follow-up",
-        "Reached",
-        "Meeting arranged",
-        "Meeting held",
-        "NDA signed",
-        "Financials received",
-        "Offer sent",
-        "LOI signed",
-        "Hold",
-        "Lost",
-    ]
-    for res in crm_results:
-        assert res in pipeline_db.CONTACT_RESULT_STATUS, res
-    assert (
-        pipeline_db.CONTACT_RESULT_STATUS["Follow-up"] is None
-    )  # keeps the status, asks the date
-    assert (
-        pipeline_db.CONTACT_RESULT_STATUS["Meeting held"] == "meeting"
-    )  # the 2025 chain's meeting stays the held one
-    assert (
-        "var P2_RESULT_NEEDS = { 'Follow-up': 'date', 'Hold': 'date', 'Lost': 'note', 'Call back': 'date' };"
-        in TPL
+    offered = _node(
+        "function l(st, ch) { return p2ResultList({ domain: 'a.de', outreach_status: st }, ch).map(function(x) { return x[0]; }); }"
+        "console.log(JSON.stringify({ call: l('', 'Call'), mail: l('callback', 'Mail'), reached: l('contact', 'Call'), set: l('meetingset', 'Call'), met: l('meeting', 'Mail'), loi: l('loi', 'Call') }));"
     )
+    # Roman 23.12 ("why ... so many options? does this even make sense?"): what a call or a mail can end with, the deal
+    # steps only once a meeting is set, never more than seven
+    assert offered["call"] == offered["reached"] == ["No answer", "Call back", "Reached", "Meeting arranged", "Not interested"]
+    assert offered["mail"] == ["Mail sent", "Replied", "Meeting arranged", "Not interested", "Bounced"]
+    assert offered["set"] == ["Meeting held", "No answer", "Call back", "Lost"]
+    assert offered["met"] == ["NDA signed", "Financials received", "Offer sent", "LOI signed", "Mail sent", "Replied", "Lost"]
+    assert offered["loi"] == ["No answer", "Call back", "Lost"]
+    for res in {x for lst in offered.values() for x in lst}:
+        assert res in pipeline_db.CONTACT_RESULT_STATUS, res
+    assert pipeline_db.CONTACT_RESULT_STATUS["Meeting held"] == "meeting"  # the 2025 chain's meeting stays the held one
+    assert "var P2_RESULT_NEEDS = { 'Lost': 'note', 'Call back': 'date' };" in TPL
     # the funnel table: a booked meeting is no meeting done
     assert (
         review._STATUS_STAGE["meetingset"] == 8
@@ -161,7 +150,23 @@ def test_crm_results_write_the_new_statuses(server: str, db: Path) -> None:  # n
         "/api/contact-log",
         {"domain": "dealer.de", "channel": "Mail", "result": "Replied"},
     )
-    assert code == 200 and body["record"]["outreach_status"] == "contact"
+    assert code == 200 and body["record"]["outreach_status"] == "loi"  # a reply never takes a firm back
+
+
+def test_a_call_or_mail_never_takes_a_firm_back() -> None:
+    """Roman 23.12: No answer, Call back and Mail sent are on the CRM list now; server and page share the rule."""
+    sts = [None, "noanswer", "callback", "mailsent", "followup1", "bounced", "declined", "hold", *pipeline_db._CONTACT_RANK]
+    cases = [(st, res) for st in sts for res in pipeline_db.CONTACT_RESULT_STATUS]
+    page = _node(
+        "console.log(JSON.stringify(" + json.dumps(cases) + ".map(function(c) { return p2StatusAfter(c[0], c[1]); })));"
+    )
+    server = [pipeline_db.status_after(st, res) or st for st, res in cases]
+    mirrored = set(_js_obj("P2_RESULT_STATUS")) | {"Follow-up", "Note"}
+    assert [x for c, x in zip(cases, page) if c[1] in mirrored] == [x for c, x in zip(cases, server) if c[1] in mirrored]
+    after = pipeline_db.status_after
+    assert after("contact", "No answer") is None and after("meetingset", "Mail sent") is None and after("meeting", "Reached") is None
+    assert after("callback", "Mail sent") == "mailsent" and after("mailsent", "Reached") == "contact"
+    assert after("contact", "Not interested") == "declined" and after("declined", "Reached") == "contact"
 
 
 # --- the Long list suggestion: the rule checked against Roman's decisions, as a line of text
@@ -269,11 +274,14 @@ def test_one_type_size_and_keys_hidden() -> None:
 
 def test_one_letter_one_meaning() -> None:
     """Roman 16.12 ("b is bound double"): a result key is no other key on any stage."""
-    results = re.findall(r"\['[^']+', '(\w)'\]", TPL[TPL.index("var P2_RESULTS = ") :].split("\n")[0])
+    lists = TPL[TPL.index("var P2_RESULTS = ") : TPL.index("var P2_STEPS = ")]
+    named = dict((k, v) for v, k in re.findall(r"\['([^']+)', '(\w)'\]", lists))
+    assert len({v: k for k, v in named.items()}) == len(named)  # one result, one letter, on calls and mails
+    results = list(named)
     keys = TPL[TPL.index("// --- keys (Roman 16.12: one letter") :]
     keys = keys[: keys.index("\n});") ]
     handled = set(re.findall(r"k === '(\w)'", keys))  # every letter the handler acts on by itself
-    assert len(results) == len(set(results)) and set(results) == {"r", "n", "b", "i", "s", "y", "x"}
+    assert len(results) == len(set(results)) and set(results) == {"r", "n", "b", "i", "s", "y", "x", "g"}
     assert not set(results) & handled, set(results) & handled
     assert "if (id === 'enriched' && k === 'p')" in keys  # the Impressum, i is Not interested
     assert "if (fa && fa !== document.body && fa.id !== 'pf-panel') return;" in keys  # a focused button never logs
@@ -375,9 +383,6 @@ def test_stage_filters_owner_age_last_result_next_try() -> None:
     assert got["enr"] == 2  # Last result and Next try are not shown on Enriched, so they never hide a firm there
     assert got["nores"] == ["b.de"]  # a Phase 1 letter ('sent') has no logged result yet
     assert got["label"] == ["No result yet", "Call back", "Lost"]
-    # code review 21.12: the Next try brackets must not replace the CRM chain map of the same old name
-    chain = _node("console.log(JSON.stringify([P2_NEXT.contact, Array.isArray(P2_NEXT_TRY), P2_NEXT_TRY.length]));")
-    assert chain == ["Meeting arranged", True, 5]
     tpl = TPL
     assert "function ageB(f) { return p2AgeWord(f.age); }" in tpl  # the Market page counts the same brackets
     assert "var moreKeys = ['ebitda', 'act', 'contact', 'rf', 'dec', 'reg', 'seg', 'role', 'flag', 'src'].concat(work ? ['tf', 'staff', 'own'] : ['age']);" in tpl

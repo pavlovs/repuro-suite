@@ -34,7 +34,6 @@ def test_funnel_screen_has_one_type_scale() -> None:
     assert ".pf .facts dd.big { font-weight: 700; }" in css and ".pf .reach-name { font-size: 13px;" in css
     assert "-webkit-line-clamp: 2" in css[css.index(".pf .sugg {") : css.index(".pf .sugg b")]  # the suggestion is never cut after four words
     assert ".pf .row.c2 { grid-template-columns: repeat(2, 1fr); }" in css
-    assert "Mail: [['Mail sent', 's'], ['Replied', 'y'], ['Bounced', 'x']]" in tpl  # one letter, one meaning: b Call back, x Bounced, k moves up (16.12)
     assert "'s2'" not in tpl[tpl.index("function p2PanelLonglist") : tpl.index("var P2_PANELS")]
 
 
@@ -42,8 +41,8 @@ def test_funnel_screen_has_one_type_scale() -> None:
 def test_every_panel_has_a_way_back_and_the_key() -> None:
     tpl = _tpl()
     panels = tpl[tpl.index("function p2PanelLonglist") : tpl.index("var P2_PANELS")]
-    # v4 (16.12): Back, Dig deeper and Out in the same three places on every stage, Undo in the head
-    assert panels.count("p2Moves(r, id") == 4 and "' data-t=\"back\"' : ' disabled'" in tpl and 'class="undo" data-t="undo">Undo' in tpl
+    # Back, Dig deeper and Out in one row, only those that can apply on the stage (23.12), Undo in the head
+    assert panels.count("p2Moves(r, id") == 4 and "(id !== 'longlist' ? '<button type=\"button\" class=\"mv\" data-t=\"back\">Back'" in tpl and 'class="undo" data-t="undo">Undo' in tpl
     assert "(pf.site === false ? '<button type=\"button\" class=\"undo\" data-t=\"site\">Show site'" in tpl and 'id="pf-hide">Hide site' in tpl  # Hide site sits in the website bar
     assert "function p2Back(r)" in tpl and "if (k === 'Backspace' && id !== 'longlist') { e.preventDefault(); p2Tool('back'); return; }" in tpl
     assert "p2SetFields(r, { review_decision: '', act_decision: '' });" in tpl  # Enriched to Longlist: the decision opens again
@@ -117,7 +116,7 @@ def test_count_lines_copy_and_no_match_grid() -> None:
     for gone in ("Out reason, optional", "Next step, by whom", "owner behind it unknown", "Holding, behind it unknown", "s own mail and phone", "Not pulled yet",
                  "No phone or mail: find a contact", "The register lists no owner: who owns it?", "Research running for", "Target owner <select"):
         assert gone not in tpl, gone
-    for here in ("Find a direct contact</button>", "Holding (owner unknown)", '<option value="">Out reason</option>', "placeholder=\"' + (crm ? 'Next step' : 'Next try')",
+    for here in ("Find a direct contact</button>", "Holding (owner unknown)", '<option value="">Out reason</option>', "<label for=\"pf-nextat\">Next try</label>",
                  "function p2PanelName(r)", "function p2PhoneInfo(r, v)"):
         assert here in tpl, here
     got = _node(

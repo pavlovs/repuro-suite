@@ -250,9 +250,8 @@ def test_view_funnel_markers() -> None:
         "var P2_PANELS = { longlist: p2PanelLonglist, enriched: p2PanelEnriched, actionable: p2PanelActionable, crm: p2PanelCrm };",
         "p2DecRow([['Long list', 'l'], ['Enrich', 'e']], d === 'Out' ? '' : d, '', 'c2')",  # one width per row (Roman 12.12); Out with the moves (16.12)
         "p2DecRow([['Call', 'c'], ['Mail', 'm']], d === 'Call' || d === 'Mail' ? d : '', d ? '' : s.act, 'c2')",
-        "Call: [['Reached', 'r'], ['No answer', 'n'], ['Call back', 'b'], ['Not interested', 'i']], Mail: [['Mail sent', 's'], ['Replied', 'y'], ['Bounced', 'x']]",
-        "var P2_CRM_RESULTS = [['Follow-up', ''], ['Reached', ''], ['Meeting arranged', ''], ['Meeting held', ''], ['NDA signed', '']",
-        "id=\"pf-nextat\" placeholder=\"' + (crm ? 'Next step' : 'Next try')",
+        "Call: [['No answer', 'n'], ['Call back', 'b'], ['Reached', 'r'], ['Meeting arranged', 'g'], ['Not interested', 'i']]",
+        "id=\"pf-nextat\" placeholder=\"dd.mm.yyyy\"",
         "fetch('api/contact-log?actor='",
         "fetch('api/contact-log/' + u.log",  # undo of a logged result
         "p2SetFields(r, { contact_research_at: 'now' })",

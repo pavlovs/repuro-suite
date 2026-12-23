@@ -37,7 +37,7 @@ _USE_V1: bool = False
 _LOOKUP_LOCK = threading.Lock()
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.70"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.71"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -2303,7 +2303,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         """POST /api/contact-log {domain, channel, result, note, by} (Roman 11.12, funnel screen).
 
         Writes one contact_log row and, in the same transaction, the outreach_status the result stands
-        for (db.CONTACT_RESULT_STATUS; "Note" keeps the status) plus the follow-up date for a
+        for (db.status_after; "Note" keeps the status) plus the follow-up date for a
         follow-up result. An Actionable result therefore moves the firm to CRM. Review-set firms only
         for a Phase 2 login. by = who made the call (the screen's Roman / Chris toggle), else the login.
         """
@@ -2354,7 +2354,6 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         if self._scope() == "phase2" and not self._in_review_set(domain, exact=True):
             self._json_error(403, "Phase 2 view: only firms in a review set")
             return
-        status = pipeline_db.CONTACT_RESULT_STATUS[result]
         today = date.today().isoformat()
         try:
             with get_connection(self.__class__._db_path) as conn:
@@ -2391,6 +2390,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                     idem_key=idem_key,
                 )
                 upd: dict = {}
+                status = pipeline_db.status_after(cur["outreach_status"], result)
                 if status and status != cur["outreach_status"]:
                     upd["outreach_status"] = status
                 if result == "Follow-up 1 sent" and not cur["followup1_at"]:

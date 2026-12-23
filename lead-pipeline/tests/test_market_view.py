@@ -33,3 +33,14 @@ def test_the_ids_and_styles_are_its_own() -> None:
 def test_revenue_uses_the_page_constant_and_rows_open_the_firm() -> None:
     assert "[f.st * P2_REV_PER_STAFF, 'staff']" in BLK and "0.225" not in BLK
     assert "pf.only = { from: 'Market', label: label, doms: doms };" in BLK
+
+
+def test_the_page_opens_on_every_actionable_firm_and_says_nothing_twice() -> None:
+    """Roman 23.12: "Why does the market and the funnel show different numbers?", "What does in the market even mean?",
+    "everything subcommented with these lines - not necessary", "literally "about 285" in the calling card"."""
+    assert "function inSel(f) { return !picked() || !!sel[key(f.ro, f.sg)]; }" in BLK  # nothing picked = all, as the Funnel tab
+    boot = BLK[BLK.index("window.renderMarket = function()") :]
+    assert "pickTf4()" in boot and boot.count("pickTf4()") == 1  # only behind its link
+    for gone in ("in the market", "of the market", "'about ", "about ' +", "mk-sub", 'class="basis"', 'class="c"', "Click to", "click to", "Band from", "assumed'"):
+        assert gone not in BLK.split("var DIMS")[0].split("function build()")[1] + BLK[BLK.index("var sel = {}") :], gone
+    assert "t === '-0.0' ? '0.0' : t" in BLK

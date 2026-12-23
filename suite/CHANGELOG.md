@@ -4,6 +4,24 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.56 — 2026-12-23 (built, not deployed)
+
+ALLEX dashboard v2.1.71, on top of v2.1.55. Roman 23.12: "bei CRM in der Dropdown liste in the result so many options? does this even make sense? It all seems very pressed in the bottom", "One line of room for the Note as well?", "Why is there Call mail Log mail date etc.", "Why does the market and the funnel show different numbers?", "What does in the market even mean?", "everything subcommented with these lines - not necessary", "literally "about 285" in the fucking calling card". Found in the log: the CRM list had no Mail sent, so Chris logged the mails of 18.12 as Follow-up; no deal step was ever logged. Status rule on the server: db.status_after (page mirror p2StatusAfter).
+
+### ALLEX — Logging a call or a mail
+- One short list on Actionable and CRM. Call: No answer, Call back, Reached, Meeting arranged, Not interested. Mail: Mail sent, Replied, Meeting arranged, Not interested, Bounced.
+- Meeting held shows once a meeting is arranged; NDA, financials, offer and LOI show once it was held.
+- A call or a mail never moves a firm back: a firm you reached stays Reached after a No answer.
+- The note has three lines and the date is labelled Next try.
+
+### ALLEX — Market
+- Opens on every Actionable firm, the same number as the Funnel with all batches. Click cells or bars to narrow it.
+- The lines under the numbers are gone; hover a number for the firms behind it.
+
+### ALLEX — Numbers and texts
+- Estimates read ~0.5 M€ everywhere; hover shows how they were estimated.
+- Funnel analysis counts Enriched as the Funnel does (broker enquiries never were Enriched).
+
 ## v2.1.55 — 2026-12-22
 
 ALLEX dashboard v2.1.70, deployed 22.12.2026 as Fly v161; shipped files hash-checked on the box, data gate identical before and after. On top of v2.1.54. Roman 17.12: "something like a DASHBOARD that allows us to build and show the "market" (chosen elemetns of the matrix on the left with the amount of firms) and on the right a bar graph e. g. showing how many firms are between x and y EBITDA, x and y staff, owner age brackets etc.", "rest is super good", "BUild it"; 18.12: "Full role and segment only shows once you hover over - shading of the main thesis is good", "numbers of the firms should fit together all together", "EBITDA tie sould fit based on everything - maybe rather assume total revenue of the market?", "A Priority targets tile is good". The approved mockup (_drafts/261217_Repuro_ALLEX market view_mockup.html) copied into ALLEX, data from the live page. Checked against a Python recount on the live copy of 17.12 about 15:00: 122 firms, the thesis fit 4 market 56 (40 family), Priority targets 2, revenue about 285 M€, every chart adding up to the market; with EBITDA 1 to 3 M€ and Family 5 firms, about 94 M€.

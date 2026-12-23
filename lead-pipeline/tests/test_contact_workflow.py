@@ -896,7 +896,7 @@ def test_contact_job_on_enriched_actionable_and_crm():
     tpl = TPL.read_text(encoding="utf-8")
     assert "if (r.contact_route) return '';" in tpl and "if (r.owner_email || r.owner_phone) return '';" not in tpl
     # one Contact block on every stage (panel v4): the button on Enriched, Actionable and CRM, never on the Long list
-    assert tpl.count("(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r, m)") == 1
+    assert tpl.count("(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r, m, p)") == 1
     crm = tpl[tpl.index("function p2PanelCrm(r)"):tpl.index("function p2PanelCrm(r)") + 600]
     assert "p2PanelBody(r, v, id)" in crm and "p2ContactBlk(r, v, id)" in tpl[tpl.index("function p2PanelBody("):][:300]
     assert "if (k === 'a' && id !== 'longlist')" in tpl

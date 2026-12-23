@@ -324,7 +324,7 @@ def test_page_counts_follow_the_funnel_rules(setup: tuple[Path, Path]) -> None:
     # Long list = in the funnel and not Out: alpha, beta, gamma, epsilon, extra; alpha and beta are Enrich, beta is Call
     assert (k["cnt"]["Long list"], k["cnt"]["Enriched"], k["cnt"]["Actionable"], k["cnt"]["CRM"]) == (5, 2, 1, 0)
     assert k["waiting"] == 1  # alpha: no register pull yet
-    assert k["master"] == "Master 11.12: 7 firms, 3 Long list, 1 Reviewed, 1 Enriched, 0 Actionable"  # the master's own stage numbers
+    assert "master" not in k and "Master 11.12" not in _build_html({"records": []}, serve_mode=False)  # no snapshot line under the table (Roman 23.12)
     assert _fa_counts(list(_rows(db).values()), "chris")["all"] == 3  # beta keeps the owner picked in ALLEX (roman)
 
 
@@ -369,4 +369,3 @@ def test_counts_on_the_demo_copy_match_the_master_kpi_summary(tmp_path: Path) ->
         ]
     k = _fa_counts(recs)
     assert k["all"] == 1850  # 1,755 master rows and 95 review firms outside the master
-    assert k["master"] == "Master 11.12: 1,755 firms, 772 Long list, 139 Reviewed, 23 Enriched, 15 Actionable"  # the master's KPI summary as the snapshot line

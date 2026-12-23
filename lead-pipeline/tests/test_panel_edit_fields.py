@@ -70,8 +70,8 @@ def test_out_on_actionable() -> None:
 
 
 def test_revenue_and_ebitda_hover_and_thesis_fit_line() -> None:
-    """Roman 15.12: hover on Revenue and EBITDA shows the filed years, the estimate or the calculation; the thesis fit
-    leads the codes line on every stage."""
+    """Roman 15.12: hover on Revenue and EBITDA shows the filed years, the estimate or the calculation. Roman
+    23.12: an estimate reads ~0.5 M€, and the thesis fit stands once, as the first badge."""
     pop = _fn("p2FinPop")
     assert (
         "p2Years(r)" in pop
@@ -80,4 +80,5 @@ def test_revenue_and_ebitda_hover_and_thesis_fit_line() -> None:
     )
     fin = _fn("p2FinBlk")
     assert "dd('revenue'," in fin and "dd('ebitda'," in fin and "var pop = p2FinPop(r, v, what);" in fin
-    assert "tf ? 'Thesis ' + tf + ' of 4' : 'Thesis fit unknown'" in _fn("p2CodesBlk")
+    assert "'About '" not in fin and ", assumed'" not in fin and "'~' + p2Eur(" in fin
+    assert "Thesis" not in _fn("p2CodesBlk") and "Thesis" not in _fn("p2ResearchBlk") and "'Thesis ' + tf + ' of 4'" in _fn("p2Badges")

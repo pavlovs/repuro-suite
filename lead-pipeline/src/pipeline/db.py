@@ -435,9 +435,29 @@ CONTACT_RESULT_STATUS: dict[str, Optional[str]] = {
     "LOI signed": "loi",
     "Hold": "hold",
     "Lost": "declined",
-    "Follow-up": None,  # CRM: a follow-up with the person, status unchanged, the next date asked
+    "Follow-up": None,  # rows of v2.1.52 to v2.1.55, status unchanged; no longer offered (Roman 23.12)
     "Note": None,  # a plain entry, status unchanged
 }
+# how far a contact got; a status that is not here has reached nobody yet
+_CONTACT_RANK: dict[str, int] = {
+    s: i
+    for i, s in enumerate(
+        ("contact", "meetingset", "meeting", "nda", "financials", "offer", "loi", "deal"), 1
+    )
+}
+_CALL_OR_MAIL = ("noanswer", "callback", "mailsent", "bounced", "contact")
+
+
+def status_after(current: Optional[str], result: str) -> Optional[str]:
+    """outreach_status once `result` is logged on a firm with `current`; None = leave it as it is.
+
+    A call or a mail never takes a firm back: Reached stays Reached after a No answer, a booked
+    meeting stays booked after a reminder mail (Mirror: p2StatusAfter in dashboard_v2.html).
+    """
+    status = CONTACT_RESULT_STATUS[result]
+    if status in _CALL_OR_MAIL and _CONTACT_RANK.get(current or "", 0) > _CONTACT_RANK.get(status, 0):
+        return None
+    return status
 
 _CREATE_CONTACT_LOG = """
 CREATE TABLE IF NOT EXISTS contact_log (

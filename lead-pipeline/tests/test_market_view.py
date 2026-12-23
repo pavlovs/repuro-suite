@@ -41,6 +41,6 @@ def test_the_page_opens_on_every_actionable_firm_and_says_nothing_twice() -> Non
     assert "function inSel(f) { return !picked() || !!sel[key(f.ro, f.sg)]; }" in BLK  # nothing picked = all, as the Funnel tab
     boot = BLK[BLK.index("window.renderMarket = function()") :]
     assert "pickTf4()" in boot and boot.count("pickTf4()") == 1  # only behind its link
-    for gone in ("in the market", "of the market", "'about ", "about ' +", "mk-sub", 'class="basis"', 'class="c"', "Click to", "click to", "Band from", "assumed'"):
+    for gone in ("in the market", "of the market", "'about ", "about ' +", "mk-sub", 'class="basis"', 'class="c"', "Click to", "click to", "Band from", ", assumed"):
         assert gone not in BLK.split("var DIMS")[0].split("function build()")[1] + BLK[BLK.index("var sel = {}") :], gone
     assert "t === '-0.0' ? '0.0' : t" in BLK

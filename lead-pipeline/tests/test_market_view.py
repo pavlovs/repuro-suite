@@ -45,4 +45,3 @@ def test_the_page_opens_on_every_actionable_firm_and_says_nothing_twice() -> Non
         assert gone not in BLK.split("var DIMS")[0].split("function build()")[1] + BLK[BLK.index("var sel = {}") :], gone
     assert "t === '-0.0' ? '0.0' : t" in BLK
     assert "SEG = FA_SEG.concat(" in BLK  # a firm without a segment has a cell too, so the matrix adds up
-    assert "faPct(via.filter(f).length, p)" in TPL and "faPct(via.length, pre.length)" in TPL  # never above 100%

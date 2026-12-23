@@ -3048,7 +3048,7 @@ function p2Open(id, r) {
 }
 function p2Entered(id, r) {  // reached this stage (the firm may sit in a later stage by now): every funnel firm starts on Longlist
   if (id === 'longlist') return true;
-  if (id === 'enriched') return r.review_decision === 'enrich';
+  if (id === 'enriched') return r.review_decision === 'enrich' || p2Contacted(r);  // a broker enquiry in CRM is past Enriched, as it is past Actionable: 160 here and on Funnel analysis (Roman 23.12)
   if (id === 'actionable') return (r.review_decision === 'enrich' && (r.act_decision === 'call' || r.act_decision === 'mail')) || p2Contacted(r);
   return p2Contacted(r);
 }
@@ -7302,7 +7302,7 @@ function renderFollowUpView() {
 // ===== FUNNEL ANALYSIS (Roman 11.12.2026, mock R5/funnel-analysis.html) =====
 // Counted with the funnel's own rules (Roman 14.12: "Why is the funnel not mirroring what we see in ALLEX? Long list,
 // Enriched, Actionable, CRM"): every review-set firm, its stage by p2StageOf, its Responsible, its codes. The stages
-// nest: a firm in CRM is also in Actionable and Long list, and in Enriched if it was set to Enrich (a broker enquiry was not).
+// nest: a firm in CRM is also in Actionable, Enriched and Long list.
 var FA_SEG = ['POC', 'MIT', 'FIT', 'DEV', 'OTH'], FA_ROL = ['DST', 'SER', 'ASM', 'OEM', 'CDM', '(none)'];
 var FA_STAGES = P2_STAGE_DEFS.map(function(s) { return [s.id === 'longlist' ? 'Long list' : s.label, s.id]; });
 // the CRM statuses inside CRM: Reached, Meeting held and Offer sent nest, Hold and Lost are where a firm stands now
@@ -7318,7 +7318,6 @@ function faRow(r) {
 function faRank(id) { return P2_STAGE_DEFS.map(function(s) { return s.id; }).indexOf(id); }
 function faAtLeast(d, n) {
   if (!d.funnel || (d.dec === 'out' && d.stage !== 'crm')) return false;
-  if (n === 'enriched' && d.dec !== 'enrich') return false;  // a broker enquiry logged straight on CRM never was Enriched: 153 as on the tab, not 160 (Roman 23.12)
   if (faRank(n) >= 0) return faRank(d.stage) >= faRank(n);
   if (d.stage !== 'crm') return false;
   return typeof n === 'number' ? (P2_STATUS_STAGE[d.status] || 0) >= n : d.status === n;
@@ -7398,9 +7397,7 @@ function renderFunnelAnalysis() {
   // one matrix for the selected stage; each cell: count, and how many of the stage before made it
   var idx = all.map(function(s) { return s[0]; }).indexOf(faSt.sel), cur = all[idx], prevS = idx > 0 ? all[idx > FA_STAGES.length ? FA_STAGES.length - 1 : idx - 1] : null;  // a CRM status: of CRM
   var sub = R.filter(function(d) { return faAtLeast(d, cur[1]); }), pre = prevS ? R.filter(function(d) { return faAtLeast(d, prevS[1]); }) : null;
-  // the percentage counts the firms that came through the stage before: a broker enquiry in CRM never was Enriched
-  var via = prevS ? sub.filter(function(d) { return faAtLeast(d, prevS[1]); }) : sub;
-  function cell(f) { var c = sub.filter(f).length, p = pre ? pre.filter(f).length : null; return { c: c, t: p ? faPct(via.filter(f).length, p) + ' of ' + faN(p) : '' }; }
+  function cell(f) { var c = sub.filter(f).length, p = pre ? pre.filter(f).length : null; return { c: c, t: p ? faPct(c, p) + ' of ' + faN(p) : '' }; }
   var body = FA_ROL.map(function(ro) {
     var cells = FA_SEG.map(function(sg) { var x = cell(function(d) { return d.role === ro && d.seg === sg; }), f = faFit(ro, sg);
       return faTd((x.c ? '' : 'z ') + (f === 4 ? 'f4' : f === 3 ? 'f3' : ''), x.c, x.t, ro, sg); }).join('');
@@ -7408,7 +7405,7 @@ function renderFunnelAnalysis() {
     return '<tr><th class="r">' + ro + '</th>' + cells + faTd('t', tt.c, tt.t, ro, '') + '</tr>';
   }).join('');
   var foot = '<tr><th class="r t">Total</th>' + FA_SEG.map(function(sg) { var x = cell(function(d) { return d.seg === sg; }); return faTd('t', x.c, x.t, '', sg); }).join('') +
-    faTd('t', sub.length, pre ? faPct(via.length, pre.length) + ' of ' + faN(pre.length) : '', '', '') + '</tr>';
+    faTd('t', sub.length, pre ? faPct(sub.length, pre.length) + ' of ' + faN(pre.length) : '', '', '') + '</tr>';
   var mats = document.getElementById('fa-mats');
   mats.innerHTML = '<div class="mat"><h2>' + cur[0] + ' by role \u00d7 segment<span></span></h2>' +
     '<table><colgroup><col class="rc">' + FA_SEG.map(function() { return '<col>'; }).join('') + '<col class="tc"></colgroup><tr><th></th>' + FA_SEG.map(function(s) { return '<th>' + s + '</th>'; }).join('') + '<th class="t">Total</th></tr>' + body + foot + '</table></div>';
@@ -7547,7 +7544,7 @@ function tdPipe(records, who) {
     if (!p2InFunnel(r)) { P.approached.push(r.domain); return; }  // approached in Phase 1: the Phase 1 tab
     // reached out = contacted in Phase 2 (p2Contacted, the CRM tab); reached below = a person was reached;
     // act = set to Call or Mail (p2Entered('actionable') also holds the firms tried without that decision)
-    var d = r.domain, enr = p2Entered('enriched', r), act = r.review_decision === 'enrich' && (r.act_decision === 'call' || r.act_decision === 'mail'), crm = p2Contacted(r);
+    var d = r.domain, enr = r.review_decision === 'enrich', act = r.review_decision === 'enrich' && (r.act_decision === 'call' || r.act_decision === 'mail'), crm = p2Contacted(r);
     P.all.push(d);
     if (crm && !act) P.direct.push(d);
     if (enr) { P.enriched.push(d); if (!act && !crm) P.atEnriched.push(d); }

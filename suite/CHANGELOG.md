@@ -21,7 +21,7 @@ ALLEX dashboard v2.1.71, on top of v2.1.55. Roman 23.12: "bei CRM in der Dropdow
 
 ### ALLEX — Numbers and texts
 - Estimates read ~0.5 M€ everywhere; hover shows how they were estimated.
-- Funnel analysis counts Enriched as the Funnel does (broker enquiries never were Enriched).
+- Enriched shows the same number on the Funnel and on Funnel analysis.
 
 ## v2.1.55 — 2026-12-22
 

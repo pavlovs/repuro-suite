@@ -261,7 +261,7 @@ def test_view_funnel_markers() -> None:
         "'<dt>Address</dt>",
         "'<dt>Register</dt>",
         "'</span><span>Register: '",  # the register's events in History (16.12)
-        "'name in the owner firm'",
+        "'same name as the owner firm'",
         "o.out_reason = 'Group or PE-owned'",  # known group preselects the reason
         ".pf .green { font-weight: 700; }",  # 12.12: one accent, the fact reads as text
         "--ink-3: #6f6c75;",
@@ -303,18 +303,18 @@ def _rec(**kw: object) -> dict:
 
 SUGGEST_CASES = [
     # (record, ownership, owner_age, suggestion act, suggestion why)
-    # Roman 12.12: reasons read in brackets after the act; a missing contact is the contact job's problem, never a suggestion
-    (_rec(gesellschafter_name="ASKER GERMANY HOLDING GMBH", ma_count=205), "Group", None, "Out", "owned by Asker, listed buy-and-build"),
-    (_rec(gesellschafter_name="MR FRANK MIERSCH", gesellschafter_age=62, ma_count=8), "Family", 62, "Call", "owner aged 62, family-owned, no contact yet"),
+    # Roman 24.12: a reason only when it decides, never what the badges say already; a missing contact is the contact job's problem, never a suggestion
+    (_rec(gesellschafter_name="ASKER GERMANY HOLDING GMBH", ma_count=205), "Group", None, "Out", "belongs to Asker, listed buy-and-build"),
+    (_rec(gesellschafter_name="MR FRANK MIERSCH", gesellschafter_age=62, ma_count=8), "Family", 62, "Call", "number still missing"),
     (_rec(gesellschafter_name="U2 HOLDING GMBH", gesellschafter_age=61, gf_email="info@u2.de"), "Holding", None, "Dig deeper", "owner is a holding"),
-    (_rec(gesellschafter_name="ERBENGEMEINSCHAFT AHNFELDT", gf_email="c.ahnfeldt@p.de"), "Family", None, "Mail", "family-owned, no phone"),
-    (_rec(gesellschafter_name="ERBENGEMEINSCHAFT AHNFELDT", gf_email="info@p.de"), "Family", None, "Call", "family-owned, no contact yet"),  # info@ is no mail (Roman 16.12)
-    (_rec(gesellschafter_name="Anna Müller", gesellschafter_age=64, gf_phone="030 1"), "Family", 64, "Call", "owner aged 64, family-owned, phone known"),
+    (_rec(gesellschafter_name="ERBENGEMEINSCHAFT AHNFELDT", gf_email="c.ahnfeldt@p.de"), "Family", None, "Mail", "no phone number"),
+    (_rec(gesellschafter_name="ERBENGEMEINSCHAFT AHNFELDT", gf_email="info@p.de"), "Family", None, "Call", "number still missing"),  # info@ is no mail (Roman 16.12)
+    (_rec(gesellschafter_name="Anna Müller", gesellschafter_age=64, gf_phone="030 1"), "Family", 64, "Call", ""),
     (_rec(gesellschafter_name="Müller Besitz- und Verwaltungs GmbH", gf_phone="030 1"), "Holding", None, "Dig deeper", "owner is a holding"),
     (_rec(gesellschafter_name="Anna Muster", ma_count=3), "Family", None, "Out", "3 staff"),
-    (_rec(gesellschafter_name="", ma_count=20), "", None, "Dig deeper", "no owner in the register"),
+    (_rec(gesellschafter_name="", ma_count=20), "", None, "Dig deeper", "owner unknown"),
     (_rec(gesellschafter_name="Anna Muster", is_pe_backed=1, gf_phone="1"), "PE", None, "Out", "PE-owned"),
-    (_rec(gesellschafter_name="Anna Muster", gesellschafter_age=126, site_phone="040 5"), "Family", None, "Call", "family-owned, phone known"),
+    (_rec(gesellschafter_name="Anna Muster", gesellschafter_age=126, site_phone="040 5"), "Family", None, "Call", ""),
 ]
 
 
@@ -327,7 +327,7 @@ def test_suggestion_and_ownership_rules_in_node() -> None:
         "var R = " + json.dumps(recs, ensure_ascii=False) + ";"
         "console.log(JSON.stringify(R.map(function(r) { var v = p2View(r); return [v.ownership, v.owner_age, v.suggestion.act, v.suggestion.why]; })));"
     )
-    want = [[c[1], c[2], c[3], c[4]] for c in SUGGEST_CASES] + [["Family", None, "Out", "research fit 1 of 4"]]
+    want = [[c[1], c[2], c[3], c[4]] for c in SUGGEST_CASES] + [["Family", None, "Out", "research fit 1"]]
     assert got == want
 
 

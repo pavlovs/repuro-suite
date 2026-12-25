@@ -483,9 +483,10 @@ def test_outcome_keeps_imported_prio(server: str, db: Path, tmp_path: Path) -> N
     assert _row(db, "dealer.de")["prio_v2"] == "3 Review"  # an axis change applies the matrix
 
 
-def test_view_defaults_to_vmaster() -> None:
+def test_view_opens_on_every_batch() -> None:
+    """25.12: one default for every page, so the Funnel, the analysis and the Activity page open on the same firms."""
     tpl = (Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html").read_text(encoding="utf-8")
-    assert "return /^vMaster/i.test(x);" in tpl
+    assert "return picked.length ? picked : P2_ALL;" in tpl
 
 
 def test_ingests_never_touch_roman_decisions(db: Path, csv_file: Path, tmp_path: Path) -> None:

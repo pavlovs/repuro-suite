@@ -482,16 +482,16 @@ def test_ingest_never_steals_from_other_set_unless_move(
 # Taxonomy build): every feature he accepted stays in the template. A rework that drops one fails here.
 ACCEPTED_TAXONOMY_FEATURES = {
     "funnel is the landing page": "var mode = 'funnel';",
-    "rail: Funnel, then (i) fit rules": 'data-mode="funnel" title="Funnel"',
-    "fit rules screen behind (i)": 'data-mode="rules" title="Fit rules"',
+    "rail: Funnel first": '<div class="side-mode active" data-mode="funnel">',
+    "fit rules screen behind (i)": '<div class="side-mode" data-mode="rules">',
     "list | website | 420 px panel": "grid-template-columns: 330px 1fr 420px",
     "batch dropdown on top": '<div class="batch ms" id="pf-batch"></div>',
     "four stages with counts": "{ id: 'longlist', label: 'Long list' }, { id: 'enriched', label: 'Enriched' }, { id: 'actionable', label: 'Actionable' }, { id: 'crm', label: 'CRM' }",
     "selected stage in CI teal with a bar": ".pf .funnel button.on::after",
     "rows: name left, codes right, decision word": "'<span class=\"c\">' + p2Esc(codes) + tail + '</span></div>'",
     "longlist order Category, Segment, Role, Role 2, Customer": "line('Category', cat) + line('Segment', codeRow(T2.segments, 'klass_segment', true)) + line('Role', codeRow(T2.roles, 'klass_role', true)) +",
-    "one Notes field above the fit section": "var body = '<textarea class=\"pv-text pv-notes\" id=\"pf-notes\" placeholder=\"Notes on this firm\">' + p2Esc(v.notes) + '</textarea>' +",  # first in Research (16.12)
-    "not yet reviewed box (Roman 11.12: the list's old toggle)": "'Not yet reviewed' : 'Not decided or Dig deeper'",
+    "one Notes field above the fit section": "var body = '<textarea class=\"pv-text pv-notes\" id=\"pf-notes\" placeholder=\"Notes\">' + p2Esc(v.notes) + '</textarea>' +",  # first in Research (16.12)
+    "not yet reviewed box (Roman 11.12: the list's old toggle)": "'To do only (' + p2Tally(id).open",
     "every site through the proxy (clickable like a browser)": "ifr.src = SERVE_MODE ? p2ProxyUrl(dom) : direct;",
     "copy sandboxed: no scripts, no top navigation": "ifr.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');",
     "back arrow and path in the site bar": "function p2SiteBack()",

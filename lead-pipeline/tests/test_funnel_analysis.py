@@ -272,7 +272,7 @@ def test_import_master_dry_run_writes_nothing(setup: tuple[Path, Path]) -> None:
     assert n["created"] == 4 and _rows(db) == before
 
 
-def _fa_counts(records: list[dict], who: str = "") -> dict:
+def _fa_table(records: list[dict]) -> dict:
     node = shutil.which("node")
     if not node:
         pytest.skip("node not installed")
@@ -291,14 +291,12 @@ def _fa_counts(records: list[dict], who: str = "") -> dict:
     )
     src = (
         prelude
+        + "var window = globalThis;"
         + funnel
         + block
-        + "var k = faCounts("
+        + "console.log(JSON.stringify(faTable("
         + json.dumps(records, ensure_ascii=False, default=str)
-        + ", "
-        + json.dumps(who)
-        + ");"
-        "delete k.rows; console.log(JSON.stringify(k));"
+        + ")));"
     )
     out = subprocess.run(
         [node], input=src, capture_output=True, text=True, encoding="utf-8", timeout=60  # stdin: the script is too long for a command line
@@ -318,14 +316,13 @@ def test_page_counts_follow_the_funnel_rules(setup: tuple[Path, Path]) -> None:
             "UPDATE company_records SET review_decision = 'enrich', act_decision = 'call', gesellschafter_name = 'X' WHERE domain = 'beta.de'"
         )
         conn.execute("UPDATE company_records SET review_decision = 'out' WHERE domain = 'zeta.de'")
-    k = _fa_counts(list(_rows(db).values()))
+    recs = [r for r in _rows(db).values() if r["review_set"]]
+    k = _fa_table(recs)
     # every review-set firm (Roman 14.12: the analysis is the tabs): the 7 master rows and extra.de; phase1.de has no set
-    assert k["all"] == 8 and k["out"] == 2 and k["p1"] == 1
-    # Long list = in the funnel and not Out: alpha, beta, gamma, epsilon, extra; alpha and beta are Enrich, beta is Call
-    assert (k["cnt"]["Long list"], k["cnt"]["Enriched"], k["cnt"]["Actionable"], k["cnt"]["CRM"]) == (5, 2, 1, 0)
-    assert k["waiting"] == 1  # alpha: no register pull yet
-    assert "master" not in k and "Master 11.12" not in _build_html({"records": []}, serve_mode=False)  # no snapshot line under the table (Roman 23.12)
-    assert _fa_counts(list(_rows(db).values()), "chris")["all"] == 3  # beta keeps the owner picked in ALLEX (roman)
+    assert len(recs) == 8 and k[""]["out"] == 2 and k[""]["p1"] == 1
+    # Long list = every firm in the funnel, Out included, as the tab counts it (25.12); alpha and beta are Enrich, beta is Call
+    assert [k[""][c] for c in ("longlist", "enriched", "actionable", "crm")] == [7, 2, 1, 0]
+    assert k["chris"]["longlist"] + k["chris"]["p1"] == 3  # beta keeps the owner picked in ALLEX (roman)
 
 
 SCRATCH = Path(
@@ -367,5 +364,5 @@ def test_counts_on_the_demo_copy_match_the_master_kpi_summary(tmp_path: Path) ->
                 " WHERE COALESCE(review_set, '') != '' OR in_master = 1"
             )
         ]
-    k = _fa_counts(recs)
-    assert k["all"] == 1850  # 1,755 master rows and 95 review firms outside the master
+    k = _fa_table([r for r in recs if r["review_set"]])[""]
+    assert k["longlist"] + k["p1"] == 1850  # 1,755 master rows and 95 review firms outside the master

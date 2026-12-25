@@ -758,17 +758,17 @@ def test_panel_tags_every_phone_and_mail():
         " pjob: tag({ owner_email: 'e.roth@x.de', contact_confidence: 'found on a page' })[1],"
         " pjobinfo: tag({ gf_email: 'info@x.de', owner_email: 'e.roth@x.de', contact_confidence: 'found on a page' })[1] }));"
     )
-    assert got["old"] == "unconfirmed | marked direct by the old check, may be wrong"
-    assert got["job"] == "direct line | beside the name on the firm's site" and got["sw"].startswith("switchboard | ")
-    assert got["stale"] == "unconfirmed | marked direct by the old check, may be wrong"  # Roman 18.12: the job found another number
-    assert got["typed"] == " | entered by Roman" and got["imp"] == "unconfirmed | imported, may be the switchboard"
-    assert got["pimp"] == "personal | imported, unconfirmed" and got["pjob"] == "personal | found on the firm's site"
-    assert got["pjobinfo"] == "personal | found on the firm's site"  # the job's own address behind an imported info@ keeps its source
+    # 24.12: a tag and a hover only where the number or address is in doubt; a confirmed one stands alone
+    assert got["old"] == got["stale"] == "unconfirmed | Marked as a direct line earlier, may be wrong"  # stale: the job found another number (Roman 18.12)
+    assert got["job"] == "direct line | " and got["sw"] == "switchboard | "
+    assert got["typed"] == " | " and got["imp"] == "unconfirmed | From the import, may be the switchboard"
+    assert got["pimp"] == "unconfirmed | From the import, nobody checked it"
+    assert got["pjob"] == got["pjobinfo"] == " | "
 
 
 def test_function_inboxes_are_no_mail():
     """Roman 16.12: "info@ ... This is not a mail. you can ignore info@". The panel shows the personal address
-    (the job's own when only an inbox was imported) or "No personal mail", never info@, technik@ or x@x.de."""
+    (the job's own when only an inbox was imported) or Unknown, never info@, technik@ or x@x.de."""
     from tests.test_funnel_v2138 import TPL, _node
 
     got = _node(
@@ -784,8 +784,8 @@ def test_function_inboxes_are_no_mail():
     assert got["behind"] == "e.roth@x.de" and got["typed"] == "e.roth@x.de" and got["spaced"] == "e.roth@x.de"
     assert got["flag"] == "None"
     tpl = TPL.read_text(encoding="utf-8")
-    assert "function inbox, not personal" not in tpl and "['Phone', 'Mail', 'None']" in tpl and tpl.count("General inbox only") == 1  # only the map of a kept filter
-    assert "'No personal mail'" in tpl and "p2Ed(r, 'gf_email', v.email ? " in tpl  # the one Contact block of every stage
+    assert "function inbox, not personal" not in tpl and "['Mail', 'Mail only']" in tpl and tpl.count("General inbox only") == 1  # only the map of a kept filter
+    assert "p2Ed(r, 'gf_email', v.email ? " in tpl  # the one Contact block of every stage
     assert "id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt>" in tpl  # the job on Enriched, Actionable, CRM
     # the edit field starts with the shown address; a click without typing writes nothing (code review 16.12)
     assert "if (!save || inp.value.trim() === String(span.dataset.raw).trim()) { renderP2Record(); return; }" in tpl
@@ -891,12 +891,12 @@ def test_address_format_from_a_search_for_the_domain(monkeypatch):
 
 def test_contact_job_on_enriched_actionable_and_crm():
     # Roman 16.12: the job is started from every section until it ran for the firm, also when an old check
-    # left a switchboard number; CRM shows its button and Best route like Enriched and Actionable
+    # left a switchboard number; CRM shows its button like Enriched and Actionable
     from tests.test_funnel_v2138 import TPL
     tpl = TPL.read_text(encoding="utf-8")
     assert "if (r.contact_route) return '';" in tpl and "if (r.owner_email || r.owner_phone) return '';" not in tpl
     # one Contact block on every stage (panel v4): the button on Enriched, Actionable and CRM, never on the Long list
-    assert tpl.count("(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r, m, p)") == 1
+    assert tpl.count("(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r)") == 1
     crm = tpl[tpl.index("function p2PanelCrm(r)"):tpl.index("function p2PanelCrm(r)") + 600]
     assert "p2PanelBody(r, v, id)" in crm and "p2ContactBlk(r, v, id)" in tpl[tpl.index("function p2PanelBody("):][:300]
     assert "if (k === 'a' && id !== 'longlist')" in tpl
@@ -908,7 +908,7 @@ def test_research_button_runs_on_the_panel_code():
 
     tpl = TPL.read_text(encoding="utf-8")
     fns = tpl[tpl.index("function p2Target(v)"):tpl.index("function p2General(mail)")]
-    fns += tpl[tpl.index("function p2ResearchBlock(r, v)"):tpl.index("// Best route (Roman 15.12)")]
+    fns += tpl[tpl.index("function p2ResearchBlock(r, v)"):tpl.index("// what else the contact job found")]
     got = _node(
         "function actorLabel(a) { return a; }" + fns +
         "var v = { managing_director: 'Eva Roth' };"
@@ -936,30 +936,32 @@ def test_a_failed_search_ends_the_panel_request(tmp_path, monkeypatch):
     assert cj.queue_requests(c) == []  # not queued again every round
 
 
-def test_a_known_personal_mail_is_the_route():
-    """Roman 18.12 on schumacher-med.de: "why is there 2 emails?!" A personal mail in the Mail row means Best route
-    never says "Switchboard only" or "No route found" and shows no guessed second address."""
+def test_one_mail_row_and_a_guess_never_looks_found():
+    """Roman 18.12 on schumacher-med.de: "why is there 2 emails?!"; 24.12: "Best route: Own email" repeated the rows above
+    it. The Mail row holds the one address: the known one, else the guess with its tag, else Unknown. The row Also only
+    names what else the search found."""
     from tests.test_funnel_v2138 import TPL, _node
 
     tpl = TPL.read_text(encoding="utf-8")
-    fns = tpl[tpl.index("// Best route (Roman 15.12)"):tpl.index("function p2NameTokens(n)")]
-    guess = {"guess": {"email": "s.lauterbach@x.de", "label": "Guess, not tested"}}
-    prof = {"profiles": [{"url": "https://linkedin.com/in/x", "label": "LinkedIn"}]}
-    js = lambda d: json.dumps(json.dumps(d))  # the detail column as a JS string literal
+    fns = tpl[tpl.index("function p2Tag(t, tip, bad)"):tpl.index("// what a phone number is: the tag")]
+    fns += tpl[tpl.index("// what else the contact job found"):tpl.index("function p2NameTokens(n)")]
+    fns += tpl[tpl.index("// Contact: who, the number, the address"):tpl.index("// Talking points (Roman 17.12")]
+    guess = {"guess": {"email": "s.lauterbach@x.de", "label": "Guess, not verifiable (catch-all)"}}
+    prof = {"profiles": [{"url": "https://linkedin.com/in/x", "label": "LinkedIn"}], "firm_mobile": {"phone": "+491701"}}
     got = _node(
-        "function p2RouteDetail(r) { return JSON.parse(r.contact_route_detail || '{}'); } function p2FmtPhone(x) { return x; }"
+        "function actorLabel(a) { return a; } function p2Translit(x) { return x.toLowerCase(); } function p2Target() { return null; } function p2ResearchBlock() { return ''; }"
+        "function p2PhoneInfo() { return null; } function p2MailInfo(r, v) { return v.email ? { word: '', src: '' } : null; }"
+        "function p2Ed(r, f, shown) { return shown; } function p2Blk(k, t, s, b) { return b; }"
         + fns +
-        "function route(label, detail, mail) { return p2Route({ contact_route: label, contact_route_detail: detail }, mail); }"
-        "var m = { word: 'personal', src: 'imported, unconfirmed' };"
-        "console.log(JSON.stringify({"
-        f" sw: route('Switchboard only', {js(guess)}, m), none: route('No route found', '{{}}', m),"
-        f" own: route('Own line', {js(guess)}, m), prof: route('Switchboard only', {js(prof)}, m),"
-        f" nomail: route('Switchboard only', {js(guess)}, null) }}));"
+        "function blk(detail, mail) { var r = { domain: 'x.de', contact_route: 'Switchboard only', contact_route_detail: JSON.stringify(detail) };"
+        " return p2ContactBlk(r, { email: mail, phone: null, managing_director: 'S. Lauterbach' }, 'crm').replace(/<[^>]+>/g, '|').replace(/[|]+/g, '|'); }"
+        f"console.log(JSON.stringify({{ known: blk({json.dumps(guess)}, 'sl@x.de'), guess: blk({json.dumps(guess)}, null), none: blk({{}}, null), also: blk({json.dumps(prof)}, 'sl@x.de') }}));"
     )
-    assert got["sw"] == "" and got["none"] == ""  # the Mail row carries the route; no second row
-    assert "Own line" in got["own"] and "s.lauterbach" not in got["own"]  # the label stays, the guess goes
-    assert "Switchboard only" not in got["prof"] and "LinkedIn" in got["prof"]  # what else the job found stays
-    assert "Switchboard only" in got["nomail"] and "s.lauterbach@x.de" in got["nomail"]  # without a mail the guess is the lead
+    assert "|Mail|sl@x.de|" in got["known"] and "s.lauterbach" not in got["known"] and "Also" not in got["known"]
+    assert "|Mail|s.lauterbach@x.de|guess|" in got["guess"]
+    assert "|Mail|Unknown|" in got["none"] and "Switchboard only" not in "".join(got.values())
+    assert "|Also|+491701|firm mobile|LinkedIn|" in got["also"]
+    assert "Best route" not in tpl[tpl.index("function p2ContactBlk(r, v, id)"):tpl.index("function p2TalkBlk(r)")]
 
 
 def test_an_excel_error_is_no_phone_number():

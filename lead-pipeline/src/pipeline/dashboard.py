@@ -686,6 +686,8 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
         "last_edited_domain": last_edited_domain,
         # M41: research.db evidence for review-set records (read-only; {} when research.db is absent)
         "review_research": _review_research(records),
+        # Roman 17.12: hook, problem and solution per firm for the call (talking_points.json next to pipeline.db)
+        "talking_points": _talking_points(records),
         # Roman 11.12: register sidecar (owners, people behind a holding, financials) for review-set firms
         "review_register": _review_register(records),
     }
@@ -747,7 +749,7 @@ def _approach_block(conn: sqlite3.Connection, domain: str, updates: dict, safe: 
         return None
     return (
         f"{cur.get('full_name') or domain} was already approached: {a.short(safe=safe, n=2)}. "
-        "It goes to Enrich, Call or Mail only with Roman's recontact mark (approach master)."
+        "Only Roman can clear it for another try."
     )
 
 
@@ -1113,6 +1115,9 @@ def _phase2_payload(data: dict) -> dict:
         "review_register": {
             d: v for d, v in (data.get("review_register") or {}).items() if d in doms
         },
+        "talking_points": {
+            d: v for d, v in (data.get("talking_points") or {}).items() if d in doms
+        },
         "contact_log": {
             d: v for d, v in (data.get("contact_log") or {}).items() if d in doms
         },
@@ -1198,6 +1203,16 @@ def _review_register(records: list[dict]) -> dict:
         return load_review_register(doms) if doms else {}
     except Exception as exc:  # a read-only extra; never break the dashboard
         logger.warning("review register lookup failed: %s", exc)
+        return {}
+
+
+def _talking_points(records: list[dict]) -> dict:
+    from src.pipeline.review import load_talking_points
+
+    try:
+        return load_talking_points([r["domain"] for r in records if r.get("review_set") and r.get("domain")])
+    except Exception as exc:  # a read-only extra; never break the dashboard
+        logger.warning("talking points lookup failed: %s", exc)
         return {}
 
 
@@ -1599,7 +1614,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                     "SELECT domain FROM contact_log WHERE id = ?", (row_id,)
                 ).fetchone()
                 if row is None:
-                    self._json_error(404, "log entry not found")
+                    self._json_error(404, "This entry is gone already")
                     return
                 domain = row["domain"]
                 if self._scope() == "phase2" and not self._in_review_set(
@@ -1613,7 +1628,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 ).fetchone()
                 if newest["id"] != row_id:
                     self._json_error(
-                        409, "only the newest entry of a firm can be undone"
+                        409, "Only the newest entry of a firm can be undone"
                     )
                     return
                 # restore only while the firm still has the status this row set; a later change by
@@ -1694,7 +1709,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 self._json_error(409, str(exc))
                 return
             except register_job.DryRunMiss:
-                self._json_error(503, "The server has no OpenRegister key yet")
+                self._json_error(503, "OpenRegister is not connected on this server yet")
                 return
             except sqlite3.Error as exc:
                 logger.warning("owner look-up failed for %s: %s", domain, exc)

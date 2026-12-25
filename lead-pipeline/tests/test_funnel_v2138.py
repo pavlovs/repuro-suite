@@ -231,7 +231,7 @@ def test_not_yet_reviewed_box_lists_open_or_every_firm_of_the_stage() -> None:
         "",
         "Out",
     ]  # Enrich firms sit in Enriched, not here
-    assert sorted(got["en"]) == ["a.de:", "n.de:No match", "tag.de:"]
+    assert sorted(got["en"]) == ["a.de:", "n.de:Not in register", "tag.de:"]
     assert sorted(got["enAll"]) == ["a.de", "n.de", "tag.de"]
     assert got["box"] == [False, False]
 
@@ -262,7 +262,7 @@ def test_no_register_match_is_one_state() -> None:
         False,
         True,
         True,
-        '<span class="tag2">name in the owner firm</span>',  # a qualifier is a tag (16.12)
+        '<span class="tag2">same name as the owner firm</span>',  # a qualifier is a tag (16.12)
         "",
     ]
 
@@ -292,9 +292,8 @@ def test_analysis_is_a_rail_item_and_phase1_holds_the_old_pages() -> None:
     # Roman 12.12 (C6): Funnel, Fit rules, Funnel analysis, Phase 1; no German rail or sub nav; no stored sub page decides the analysis
     tpl = TPL.read_text(encoding="utf-8")
     rail = tpl[tpl.index('<div class="side-modes">') : tpl.index('<div class="side-foot"')]
-    assert len(re.findall(r'class="side-mode(?: active)?" data-mode', rail)) == 6  # Today since v2.1.52, Market since v2.1.55
-    for s in ('data-mode="funnel" title="Funnel"', 'data-mode="today" title="Activity log"', 'data-mode="rules" title="Fit rules"', 'data-mode="analysis" title="Funnel analysis"', 'data-mode="phase1" title="Phase 1"'):
-        assert s in rail, s
+    assert len(re.findall(r'class="side-mode(?: active)?" data-mode', rail)) == 5  # Today since v2.1.52; Market is part of the analysis since v2.1.57
+    assert re.findall(r'data-mode="(\w+)"', rail) == ["funnel", "today", "analysis", "rules", "phase1"]
     assert "fanalysis" not in tpl and 'data-mode="review"' not in tpl
     assert "if (mode === 'analysis') { renderFunnelAnalysis(); return; }" in tpl
     assert "if (el.dataset.mode === 'phase1') el.style.display = 'none';" in tpl  # Phase 2 logins: no Phase 1 item
@@ -311,19 +310,10 @@ def test_batch_dropdown_tabs_and_box_markup() -> None:
     tpl = TPL.read_text(encoding="utf-8")
     assert "> All batches</label>" in tpl and "var P2_ALL = '*';" in tpl
     assert "'<span class=\"w\"> / ' + t.all.toLocaleString('en') + '</span></span></button>'" in tpl and "funnel-total" not in tpl
-    assert "ms('who', 'RD / CS'" in tpl and "who.indexOf(r.target_owner || '') < 0" in tpl  # Responsible filter (Roman 12.12)
-    assert "'Not yet reviewed' : 'Not decided or Dig deeper'" in tpl
-    for s in (
-        "ms('seg', 'Segment'",
-        "ms('role', 'Role'",
-        "ms('tf', 'Thesis fit'",
-        "ms('rf', 'Research fit'",
-        "ms('flag', 'Site flags'",
-        "ms('dec', 'Outcome'",
-        "ms('src', 'Source'",
-        "'priority, then thesis fit' : 'thesis fit, then research fit'",  # Enriched and Actionable : Long list (14.12)
-    ):
-        assert s in tpl, s
+    defs = tpl[tpl.index("function p2FilterDefs()") : tpl.index("function p2CloseMs()")]
+    for s in ("who: ['RD / CS'", "seg: ['Segment'", "role: ['Role'", "tf: ['Thesis fit'", "rf: ['Research fit'", "flag: ['Website notes'", "dec: ['Decision'", "src: ['Source'"):
+        assert s in defs, s
+    assert "who: function(r) { return [r.target_owner || '']; }" in tpl  # Responsible filter (Roman 12.12)
 
 
 def test_no_helper_sentences_in_the_funnel_screens() -> None:
@@ -412,7 +402,7 @@ def test_manual_work_marks_and_register_filter() -> None:
         "console.log(JSON.stringify({ states: states, words: words, rows: rows }));"
     )
     assert got["states"] == ["holding", "found", "nomatch", "waiting"]
-    assert got["words"] == ["Holding", "", "No match"]
+    assert got["words"] == ["Holding", "", "Not in register"]
     assert got["rows"] == ["h.de", "n.de"]
 
 
@@ -427,7 +417,7 @@ def test_phase1_firms_listed_on_request_and_several_batches() -> None:
     )
     assert got["before"] == ["b.de"] and got["after"] == ["b.de", "m.de", "p1.de"] and got["p1"] == ["m.de", "p1.de"]
     assert got["two"] == len(RECS) and got["label"] == "S, T"
-    assert got["fallback"] == "T"  # the newest set when the stored one is gone (no vMaster set in the test data)
+    assert got["fallback"] == "All batches"  # a stored batch that is gone: every firm, as when nobody picked one
 
 
 def test_red_flags_edited_list_wins_and_group_rule_from_the_website() -> None:
@@ -438,8 +428,8 @@ def test_red_flags_edited_list_wins_and_group_rule_from_the_website() -> None:
         "var vg = p2View(g), ve = p2View(e);"
         "console.log(JSON.stringify({ gown: vg.ownership, ggroup: vg.group, gsugg: vg.suggestion, eflags: ve.red_flags }));"
     )
-    assert got["gown"] == "Group" and got["ggroup"] == "a group (per the website)"
-    assert got["gsugg"] == {"act": "Out", "why": "group-owned per the website"}
+    assert got["gown"] == "Group" and got["ggroup"] == "a group"
+    assert got["gsugg"] == {"act": "Out", "why": "belongs to a group"}
     assert got["eflags"] == ["Mine 1", "Mine 2"]
 
 
@@ -458,7 +448,7 @@ def test_actionable_flow_markup_and_crm_next_steps() -> None:
     assert "else if (t === 'deeper' && r)" in tpl
     assert "(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v)" in tpl  # until the job ran (Roman 16.12)
     assert "Why it fits" not in tpl
-    assert "id=\"pf-filter-more\"" in tpl and "ms('reg', 'Register'" in tpl
+    assert "id=\"pf-filter-more\"" in tpl and "reg: ['Register', [" in tpl
     assert "Approached in Phase 1 (' + (p2Ui.p1Open" in tpl
     assert "grid-template-columns: repeat(4, 1fr)" in tpl
     assert "Then three caps apply" not in tpl and "Hard rules first" not in tpl

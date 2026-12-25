@@ -270,6 +270,66 @@ def load_review_register(domains: list[str]) -> dict[str, dict]:
     return out
 
 
+def talking_points_path() -> Path:
+    """The talking points per firm, next to pipeline.db (on Fly /data/talking_points.json)."""
+    return Path(settings.PIPELINE_DB_PATH).parent / "talking_points.json"
+
+
+def load_talking_points(domains: list[str]) -> dict[str, dict]:
+    """{domain: {hook, problem, loesung, sources}} for these domains; {} when the file is absent or unreadable."""
+    import json
+
+    path = talking_points_path()
+    if not path.exists():
+        return {}
+    try:
+        snap = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        logger.warning("talking points unreadable (%s): %s", path, exc)
+        return {}
+    if not isinstance(snap, dict):
+        return {}
+    return {
+        d: snap[normalize_domain(d)]
+        for d in domains
+        if isinstance(snap.get(normalize_domain(d)), dict)
+    }
+
+
+def write_talking_points(out_path: Path, research_db: Optional[Path] = None) -> int:
+    """The talking points of research.db (table talking_points, Roman's go of 17.12.2026) as the JSON the dashboard
+    reads. The newest prompt version of a firm counts, and only when it fits, carries no flag and every quote was found
+    on the firm's website. Returns firms written."""
+    import json
+
+    db = research_db or settings.RESEARCH_DB_PATH
+    conn = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute("SELECT * FROM talking_points").fetchall()
+    finally:
+        conn.close()
+    newest: dict[str, sqlite3.Row] = {}
+    for row in rows:
+        key = normalize_domain(row["domain"])
+        if key not in newest or _version_key(row["prompt_version"]) > _version_key(newest[key]["prompt_version"]):
+            newest[key] = row
+    snap = {}
+    for key, row in newest.items():
+        if row["fit"] != "yes" or not row["quotes_verified"] or json.loads(row["flags"] or "[]"):
+            continue
+        snap[key] = {
+            "hook": json.loads(row["hook"] or "[]"),
+            "problem": [{"text": x["text"], "quote": x.get("quote") or ""} for x in json.loads(row["problem"] or "[]")],
+            "loesung": json.loads(row["loesung"] or "[]"),
+            "sources": json.loads(row["sources"] or "[]"),
+        }
+    tmp = out_path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(out_path)
+    return len(snap)
+
+
 def load_review_research(
     domains: list[str],
     research_db: Optional[Path] = None,

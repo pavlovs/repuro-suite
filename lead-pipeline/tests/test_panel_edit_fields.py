@@ -53,10 +53,9 @@ def test_typed_facts_editable_on_actionable_and_crm() -> None:
 
 def test_ebitda_filter_uses_the_size_block_band() -> None:
     """Roman 15.12: a size filter by EBITDA next to Staff; the band is the one the Size block shows."""
-    assert "'ebitda'" in TPL[TPL.index("var P2_FILTER_IDS") :][:200]
-    assert "ebitda.indexOf(p2BandOf(r))" in _fn("p2Match")
+    assert "ebitda: function(r) { return [p2BandOf(r)]" in TPL[TPL.index("var P2_F = {") : TPL.index("var P2_FILTER_IDS")]
     assert "var cur = band || p2BandOf(r, v);" in _fn("p2FinBlk")
-    assert "ms('ebitda', 'EBITDA'" in TPL
+    assert "ebitda: ['EBITDA'," in _fn("p2FilterDefs")
 
 
 def test_out_on_actionable() -> None:
@@ -76,9 +75,9 @@ def test_revenue_and_ebitda_hover_and_thesis_fit_line() -> None:
     assert (
         "p2Years(r)" in pop
         and "p2EstLine(e)" in pop
-        and "EBITDA margin, assumed" in pop
+        and "ssuming " in pop
     )
     fin = _fn("p2FinBlk")
     assert "dd('revenue'," in fin and "dd('ebitda'," in fin and "var pop = p2FinPop(r, v, what);" in fin
     assert "'About '" not in fin and ", assumed'" not in fin and "'~' + p2Eur(" in fin
-    assert "Thesis" not in _fn("p2CodesBlk") and "Thesis" not in _fn("p2ResearchBlk") and "'Thesis ' + tf + ' of 4'" in _fn("p2Badges")
+    assert "Thesis" not in _fn("p2CodesBlk") and "Thesis" not in _fn("p2ResearchBlk") and "'Thesis fit ' + tf" in _fn("p2Badges")

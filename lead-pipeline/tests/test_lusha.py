@@ -82,8 +82,8 @@ def test_the_panel_names_lusha_as_the_source() -> None:
     from pathlib import Path
 
     tpl = (Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html").read_text(encoding="utf-8")
-    assert "/^found in Lusha/.test(r.contact_confidence || '') ? 'from Lusha'" in tpl
-    assert "/phone: Lusha/.test(r.contact_source || '') ? 'from Lusha'" in tpl
+    assert "/^found in Lusha/.test(r.contact_confidence || '') ? 'From Lusha'" in tpl
+    assert "/phone: Lusha/.test(r.contact_source || '') ? 'From Lusha'" in tpl
 
 
 def test_research_asks_lusha_last_and_labels_the_route(monkeypatch) -> None:

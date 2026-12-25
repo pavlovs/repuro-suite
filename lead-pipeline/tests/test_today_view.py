@@ -58,7 +58,7 @@ def _node(records: list[dict], log: dict, events: dict, tail: str) -> dict:
         "function URLSearchParams() { return { get: function() { return null; } }; }"
         "var mode = 'today', activeIdx = 0; function getActor() { return 'roman'; } function persistViewState() {}"
         "var clicked = [], toasts = []; function showToast(m) { toasts.push(m); }"
-        "var document = { querySelector: function(s) { return { click: function() { clicked.push(s); } }; } };"
+        "var document = { getElementById: function() { return null; }, querySelector: function(s) { return { click: function() { clicked.push(s); } }; } };"
     )
     src = (
         prelude
@@ -354,15 +354,15 @@ def test_a_click_opens_the_firms_in_the_funnel() -> None:
     )
     a = out["a"]
     assert a["only"] == {
-        "from": "Activity log",
         "label": "Reached out on 16.12.2026",
         "doms": ["c.de", "r1.de"],
+        "f": {},  # his own filters wait here while the list shows
     }
     assert (a["stage"], a["sel"]) == ("crm", "c.de") and a["clicked"] == [  # a Call back is on CRM (Roman 17.12)
         '.side-mode[data-mode="funnel"]'
     ]
     # r5 left out says where it is; a click on r5 alone opens nothing
-    assert out["toasts"] == ["1 already approached: on the Phase 1 tab", "Not in the funnel"] and out["clicks"] == 1
+    assert out["toasts"] == ["1 more was approached in Phase 1", "Not in the funnel"] and out["clicks"] == 1
 
 
 def test_today_refresh_save_and_list_note_wiring() -> None:
@@ -373,9 +373,7 @@ def test_today_refresh_save_and_list_note_wiring() -> None:
         in html
     )
     assert "if (m === 'today') p2RefreshData();" in html
-    assert (
-        "p2Esc(pf.only.from || 'Funnel analysis') + ': '" in html
-    )  # the Funnel analysis cells keep their note
+    assert "p2Esc(pf.only.label) + ', ' + faN(pf.only.doms.length)" in html and "Back to all firms" in html  # what the list holds, and the way back
     # a save, an undo and a reload under way keep the decision events (review 16.12)
     assert "p2Remember(r.domain, Object.assign({}, changed, (resp && resp.record) || {}), null, p2FunnelEvents(r.domain, before, live));" in html
     assert "p2FunnelEvents(r.domain, before, r)); p2Rerender();" in html and "    p2AddEvents(x.domain, x.ev);" in html
@@ -568,7 +566,8 @@ def test_the_board_six_stage_columns_over_one_sankey_with_the_detail_on_hover() 
     heads = re.findall(r'<div class="h">([^<]+)</div>', now)
     assert heads == ["Long list", "Actionable", "Contacted", "Reached", "Meeting", "Offer or LOI"]
     nums = re.findall(r'class="n" data-o="a\d"[^>]*>([^<]+)</button>', now)
-    assert nums == [str(len(P["all"])), str(len(P["actionable"])), str(len(P["reachedOut"])), str(len(P["reached"])), str(len(P["meeting"])), "0"]
+    act = P["actionable"] + P["direct"]  # broker listings count from Actionable on, as on the Funnel (25.12)
+    assert nums == [str(len(P["all"])), str(len(act)), str(len(P["reachedOut"])), str(len(P["reached"])), str(len(P["meeting"])), "0"]
     assert '<svg class="td-sk"' in now and 'class="flow"' in now and "data-tip=" in now
     # no legend, no sub line, no step chart; the sprint goals only until their end date
     assert "td-key" not in now and "td-shape" not in now and "100 by 18.12" in now and "100 by 18.12" not in after
@@ -578,8 +577,8 @@ def test_the_board_six_stage_columns_over_one_sankey_with_the_detail_on_hover() 
     # the rates on the flows come from the same sets as the numbers
     pills = re.findall(r'<text x="[^"]+" y="[^"]+">(\d+%)</text>', now)
     pc = lambda a, b: f"{round(len(a) / len(b) * 100)}%" if b else "0%"
-    want = [pc(P["actionable"], P["all"]), pc(P["fromAct"], P["actionable"]), pc(P["reached"], P["reachedOut"])]
-    assert pills[: len(want)] == [w for w, a in zip(want, [P["actionable"], P["fromAct"], P["reached"]]) if a][: len(pills)]
+    want = [pc(P["actionable"], P["all"]), pc(P["reachedOut"], act), pc(P["reached"], P["reachedOut"])]
+    assert pills[: len(want)] == [w for w, a in zip(want, [P["actionable"], P["reachedOut"], P["reached"]]) if a][: len(pills)]
 
 
 def test_the_hover_card_escapes_firm_names_and_notes() -> None:

@@ -247,7 +247,7 @@ def test_the_long_list_suggestion_follows_the_checked_rule() -> None:
     )
     for (role, cell, fit), (act, why) in zip(cases, got):
         assert act == _rule(role, cell, fit), (role, cell, fit, act)
-        assert why  # always a reason
+        assert "of 4" not in why and (why or act == "Enrich"), (role, cell, fit, why)  # the badges show the fits; a reason only when it decides
     panel = TPL[
         TPL.index("function p2PanelLonglist") : TPL.index("function p2PanelEnriched")
     ]
@@ -255,10 +255,7 @@ def test_the_long_list_suggestion_follows_the_checked_rule() -> None:
         "p2DecRow([['Long list', 'l'], ['Enrich', 'e']], d === 'Out' ? '' : d, '', 'c2')"
         in panel
     )  # both white: 57% is under 3 of 4
-    assert (
-        "'<div class=\"sugg\">Suggested: <b>' + p2Esc(s.act) + '</b>, ' + p2Esc(s.why) + '</div>'"
-        in panel
-    )
+    assert ": p2SuggLine(s);" in panel
 
 
 # --- the one panel: blocks, folds, keys, filters
@@ -269,6 +266,7 @@ def test_one_head_one_block_order_codes_folded() -> None:
         for x in (
             "p2HistBlk(",
             "p2ContactBlk(",
+            "p2TalkBlk(",
             "p2CompanyBlk(",
             "p2FinBlk(",
             "p2CodesBlk(",
@@ -280,9 +278,8 @@ def test_one_head_one_block_order_codes_folded() -> None:
     assert all(
         "codes" not in v for v in opened.values()
     )  # Codes folded on every stage ("fold codes")
-    assert opened["actionable"] == {"hist": 1, "contact": 1, "research": 1} and opened[
-        "crm"
-    ] == {"hist": 1, "contact": 1}
+    assert opened["actionable"] == {"hist": 1, "contact": 1, "talk": 1, "research": 1}
+    assert opened["crm"] == {"hist": 1, "contact": 1, "talk": 1}
     assert (
         "return p2Blk('company', 'Company', '', body, true);" in TPL
         and "return p2Blk('fin', 'Financials', '', body, true);" in TPL
@@ -301,7 +298,7 @@ def test_one_head_one_block_order_codes_folded() -> None:
 
 
 def test_one_type_size_and_keys_hidden() -> None:
-    css = TPL[TPL.index("/* ===== THE ONE PANEL") : TPL.index("/* ===== FUNNEL ANALYSIS")]
+    css = TPL[TPL.index("/* ===== THE ONE PANEL") : TPL.index("/* ===== ACTIVITY")]
     sizes = set(re.findall(r"font-size:\s*(\d+)px", css))
     assert sizes == {"13", "17"}, sizes
     weights = set(re.findall(r"font-weight:\s*(\d+)", css))
@@ -329,7 +326,7 @@ def test_priority_and_responsible_in_the_head() -> None:
         "function p2Ed(r, f, shown) { return shown; }"
         "function head(r) { return p2PanelHead(Object.assign({ domain: 'a.de', full_name: 'A GmbH' }, r), p2View(Object.assign({ domain: 'a.de', full_name: 'A GmbH' }, r)), 'enriched'); }"
         "var h = [head({ prio_v2: '2 Add-on', target_owner: 'chris' }), head({ prio_v2: '4 Out' }), head({ prio_v2: '3 Review', review_decision: 'out' }), head({ ma_count: 3 })];"
-        "console.log(JSON.stringify(h.map(function(x) { return [(x.match(/data-prio-set/g) || []).length, (x.match(/data-who-set/g) || []).length, /class=\"on\" data-prio-set=\"2 Add-on\"/.test(x), /class=\"on\" data-who-set=\"chris\"/.test(x), />4 Out</.test(x), /class=\"bdg bad\" title=\"Under 5 staff/.test(x)]; })));"
+        "console.log(JSON.stringify(h.map(function(x) { return [(x.match(/data-prio-set/g) || []).length, (x.match(/data-who-set/g) || []).length, /class=\"on\" data-prio-set=\"2 Add-on\"/.test(x), /class=\"on\" data-who-set=\"chris\"/.test(x), />4 Out</.test(x), /class=\"bdg bad\">3 staff, too small/.test(x)]; })));"
     )
     assert got[0] == [3, 2, True, True, False, False]
     assert got[1][0] == 0 and got[1][4] and got[2][0] == 0 and got[2][4]  # Out: 4 Out, no buttons
@@ -341,16 +338,16 @@ def test_badges_show_the_thesis_fit_at_one_look() -> None:
     got = _node(
         "function p2Ed(r, f, shown) { return shown; }"
         "function badges(r) { r = Object.assign({ domain: 'a.de', full_name: 'A GmbH' }, r); var h = p2Badges(r, p2View(r), 'enriched');"
-        "  return (h.match(/class=\"bdg[^\"]*\"[^>]*>[^<]*/g) || []).map(function(x) { return x.replace(/class=\"bdg ?([^\"]*)\"[^>]*>/, '$1|'); }); }"
+        "  return (h.match(/class=\"bdg(?: [^\"]*)?\"[^>]*>[^<]*/g) || []).map(function(x) { return x.replace(/class=\"bdg ?([^\"]*)\"[^>]*>/, '$1|'); }); }"
         "console.log(JSON.stringify([badges({ taxo_cell: '1 Platform', ma_count: 40, gesellschafter_name: 'Hans Meier', gesellschafter_share_pct: 100 }),"
         "  badges({ taxo_cell: '3 Review', ma_count: 200, is_pe_backed: 1 }), badges({ ma_count: 12 })]));"
     )
     fam, pe, small = got
-    assert "good|Thesis 4 of 4" in fam and "good|40 staff, platform size" in fam and "good|Family-owned" in fam
-    assert "|Thesis 2 of 4" in pe and "bad|200 staff, too large" in pe and "bad|PE-owned" in pe
-    assert "|No thesis cell" in small and "good|12 staff, add-on size" in small and "|Ownership unknown" in small
+    assert fam == ["good|Thesis fit 4", "good|40 staff", "good|Family-owned"]
+    assert pe == ["|Thesis fit 2", "bad|200 staff, too large", "bad|PE-owned"]
+    assert small == ["|No thesis fit", "good|12 staff"]  # what is not known gets no badge (Roman 24.12)
     assert not any(b.startswith("bad|") for b in fam + small)  # no red without a red flag
-    css = TPL[TPL.index("/* ===== THE ONE PANEL") : TPL.index("/* ===== FUNNEL ANALYSIS")]
+    css = TPL[TPL.index("/* ===== THE ONE PANEL") : TPL.index("/* ===== ACTIVITY")]
     assert ".pf .flags2 li::marker { color: var(--ink-3); }" in css  # research points, no red bullets
     assert ".pf .blk { border-top: 1px solid var(--line); padding: 11px 0; }" in css  # more space between blocks
 
@@ -359,18 +356,11 @@ def test_four_filters_in_a_row_and_counts_follow_the_selection() -> None:
     fn = TPL[
         TPL.index("function renderP2Filters()") : TPL.index("function p2CloseMs()")
     ]
-    fit = fn[fn.index("var fit =") : fn.index("var first =")]
-    assert [m for m in re.findall(r"ms\('(\w+)'|flagMs\('(\w+)'", fit)] == [
-        ("tf", ""),
-        ("staff", ""),
-        ("", "own"),
-    ]
+    fronts = _js_obj("P2_FRONT")
     # Roman 18.12 stage filters: Actionable and CRM put Responsible, Last result, Next try, Owner age in front
-    assert "var first = work ? fWho + fRes + fNext + fAge : fWho + fit;" in fn  # four in a row on every stage
-    assert (
-        "function base(k) { return bases[k] || (bases[k] = stageAll.filter(function(r) { return p2Match(r, id, k); })); }"
-        in fn
-    )
+    assert fronts["crm"][:4] == ["who", "res", "next", "age"] and fronts["longlist"] == fronts["enriched"] == ["who", "tf", "staff", "own"]
+    assert "P2_FRONT[id].filter(useful).slice(0, 4)" in fn  # four in a row on every stage, only those that can cut the list
+    assert "base = stageAll.filter(function(r) { return p2Match(r, id, k); })" in fn
     assert (
         "if (p2FilterOn()) rows = rows.filter(function(r) { return p2Match(r, id); });"
         in TPL
@@ -419,7 +409,6 @@ def test_stage_filters_owner_age_last_result_next_try() -> None:
     assert got["act"] == ["a.de"]  # all three on Actionable
     assert got["enr"] == 2  # Last result and Next try are not shown on Enriched, so they never hide a firm there
     assert got["nores"] == ["b.de"]  # a Phase 1 letter ('sent') has no logged result yet
-    assert got["label"] == ["No result yet", "Call back", "Lost"]
+    assert got["label"] == ["None", "Call back", "Lost"]
     tpl = TPL
-    assert "function ageB(f) { return p2AgeWord(f.age); }" in tpl  # the Market page counts the same brackets
-    assert "var moreKeys = ['ebitda', 'act', 'contact', 'rf', 'dec', 'reg', 'seg', 'role', 'flag', 'src'].concat(work ? ['tf', 'staff', 'own'] : ['age']);" in tpl
+    assert "of: function(f) { return p2AgeWord(f.age); }, order: P2_AGE }" in tpl  # the analysis counts the same brackets

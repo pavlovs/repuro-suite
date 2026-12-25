@@ -42,7 +42,7 @@ def test_every_panel_has_a_way_back_and_the_key() -> None:
     tpl = _tpl()
     panels = tpl[tpl.index("function p2PanelLonglist") : tpl.index("var P2_PANELS")]
     # Back, Dig deeper and Out in one row, only those that can apply on the stage (23.12), Undo in the head
-    assert panels.count("p2Moves(r, id") == 4 and "(id !== 'longlist' ? '<button type=\"button\" class=\"mv\" data-t=\"back\">Back'" in tpl and 'class="undo" data-t="undo">Undo' in tpl
+    assert panels.count("p2Moves(r, id") == 4 and "(id !== 'longlist' ? '<button type=\"button\" class=\"mv\" data-t=\"back\">Back'" in tpl and 'class="undo" data-t="undo" title=' in tpl
     assert "(pf.site === false ? '<button type=\"button\" class=\"undo\" data-t=\"site\">Show site'" in tpl and 'id="pf-hide">Hide site' in tpl  # Hide site sits in the website bar
     assert "function p2Back(r)" in tpl and "if (k === 'Backspace' && id !== 'longlist') { e.preventDefault(); p2Tool('back'); return; }" in tpl
     assert "p2SetFields(r, { review_decision: '', act_decision: '' });" in tpl  # Enriched to Longlist: the decision opens again

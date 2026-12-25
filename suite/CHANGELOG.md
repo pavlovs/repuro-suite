@@ -4,24 +4,22 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
-## v2.1.56 — 2026-12-23 (built, not deployed)
+## v2.1.57 — 2026-12-25 (built, not deployed)
 
-ALLEX dashboard v2.1.71, on top of v2.1.55. Roman 23.12: "bei CRM in der Dropdown liste in the result so many options? does this even make sense? It all seems very pressed in the bottom", "One line of room for the Note as well?", "Why is there Call mail Log mail date etc.", "Why does the market and the funnel show different numbers?", "What does in the market even mean?", "everything subcommented with these lines - not necessary", "literally "about 285" in the fucking calling card". Found in the log: the CRM list had no Mail sent, so Chris logged the mails of 18.12 as Follow-up; no deal step was ever logged. Status rule on the server: db.status_after (page mirror p2StatusAfter).
+ALLEX dashboard v2.1.72, on top of v2.1.55; holds v2.1.56 (23.12.2026), which was never deployed. Roman 24.12: "Think about everything that you said look and think about how Chris and I will use the tool from every stage. Also the "Market" - why is this not combined with the funnel analysis? - which stage does it show - how can we uitlitze this for the best analysis? We should be able to filter it and regarding the ai-isms i feel like you corrected the ones I mentioned but did not look at the "style of the mistake" so similar things around the whole tool. Review, spec and then implement the next version". Roman 23.12: "bei CRM in der Dropdown liste in the result so many options? does this even make sense? It all seems very pressed in the bottom", "One line of room for the Note as well?", "Why does the market and the funnel show different numbers?". Spec: CLAUDE_COWORK/_drafts/261225_Repuro_ALLEX next version_review and spec.md. Every count recounted in SQL on the live copy of 25.12 (four batch choices, RD / CS / not set, ten columns: 0 differences; 259 bars against the Funnel's own filters: 0 differences; Activity against both: 0 differences). New file on the volume: talking_points.json (127 firms, written by review.write_talking_points from research.db); without it the panel shows no talking points. The log and undo answers of /api/contact-log now carry next_step_at, so a date somebody else set meanwhile stays; Undo takes back only what this save changed. CRM results: Call has No answer, Call back, Reached, Meeting arranged, Not interested; Mail has Mail sent, Replied, Meeting arranged, Not interested, Bounced; the deal steps show once a meeting is arranged or held. Status rule on the server: db.status_after (page mirror p2StatusAfter).
 
-### ALLEX — Logging a call or a mail
-- One short list on Actionable and CRM. Call: No answer, Call back, Reached, Meeting arranged, Not interested. Mail: Mail sent, Replied, Meeting arranged, Not interested, Bounced.
-- Meeting held shows once a meeting is arranged; NDA, financials, offer and LOI show once it was held.
-- A call or a mail never moves a firm back: a firm you reached stays Reached after a No answer.
-- The note has three lines and the date is labelled Next try. What comes next goes into the note.
-- Last result finds the newest result you logged, also when the firm itself stays Reached.
+### ALLEX — Funnel analysis
+- Market is part of this page now. Click a number in the table to see those firms.
+- Funnel, Funnel analysis and Activity show the same numbers, for the batch you pick on any of them.
+- Out firms count in the Long list. Hide Out takes them away.
 
-### ALLEX — Market
-- Opens on every Actionable firm, the same number as the Funnel with all batches. Click cells or bars to narrow it.
-- The lines under the numbers are gone; hover a number for the firms behind it.
+### ALLEX — CRM
+- The list starts with what is overdue. Every row shows RD or CS.
+- Logging a call or mail clears the old date. Undo brings both back.
+- Shorter result lists for calls and mails.
 
-### ALLEX — Numbers and texts
-- Estimates read ~0.5 M€ everywhere; hover shows how they were estimated.
-- Enriched shows the same number on the Funnel and on Funnel analysis.
+### ALLEX — Firm panel
+- Talking points for 127 firms, under the contact.
 
 ## v2.1.55 — 2026-12-22
 

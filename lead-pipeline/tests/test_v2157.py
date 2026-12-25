@@ -11,9 +11,71 @@ import pytest
 from src.pipeline import review
 from src.pipeline.dashboard import _phase2_payload
 from tests.test_funnel_v2138 import _node
+from tests.test_today_view import _board, _r
 
 TPL = (Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html").read_text(encoding="utf-8")
 DAY = "function day(n) { var d = new Date(p2Today() + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }"
+
+
+def _fns(*names: str) -> str:
+    out = []
+    for n in names:
+        a = TPL.index(f"\nfunction {n}(") + 1
+        out.append(TPL[a : TPL.index("\n}\n", a) + 3] if "\n" in TPL[a : TPL.index("}\n", a)] else TPL[a : TPL.index("\n", a) + 1])
+    return "\n".join(out)
+
+
+# the page's own save, log and undo code against a small stand-in for the server: `db` is the stored record
+SAVES = (
+    DAY + "var SERVE_MODE = true, p2LogBusy = false, toasts = [], down = false, F = {}, db = { domain: 'a.de', review_set: 'S', review_decision: 'enrich', act_decision: 'call', next_step_at: null, outreach_status: null, target_owner: null, manual_note: null };"
+    "function showToast(t) { toasts.push(t); } function p2Rerender() {} function renderP2Queue() {} function p2LogButtons() {} function p2LogKey() { return 'k'; } function p2FunnelEvents() { return []; }"
+    "var document = { getElementById: function(id) { return id in F ? { value: F[id], focus: function() {} } : null; } };"
+    "function store(u) { if (down) return Promise.reject(new Error('down')); Object.keys(u).forEach(function(f) { if (f in db) db[f] = u[f] === '' ? null : u[f]; }); return Promise.resolve({ record: Object.assign({}, db) }); }"
+    "function patchCompany(d, u) { return store(u); }"
+    "function fetch(url, o) { var b = JSON.parse(o.body), del = o.method === 'DELETE'; if (down) return Promise.resolve({ ok: false, text: function() { return Promise.resolve('down'); }, json: function() { return Promise.resolve({ ok: false, error: 'down' }); } });"
+    " db.outreach_status = del ? b.restore.outreach_status : P2_RESULT_STATUS[b.result]; var rec = { outreach_status: db.outreach_status, next_step_at: db.next_step_at };"
+    " return Promise.resolve({ ok: true, json: function() { return Promise.resolve({ ok: true, entry: { id: 7, result: b.result, channel: b.channel, at: '2026-12-25' }, record: rec }); } }); }"
+    "function wait() { return new Promise(function(ok) { setTimeout(ok, 5); }); }"
+    "var r; function load() { r = Object.assign({}, db); DATA.records = [r]; DATA.contact_log = {}; p2UndoStack = []; p2Ui.nextWas = null; pf.batch = P2_ALL; }"
+    "function type(d) { p2Ui.nextWas = p2Ui.nextWas || { d: 'a.de', at: r.next_step_at || '' }; p2SetFields(r, { next_step_at: d }, true); F['pf-nextat'] = d; return wait(); }"
+    "function log(res) { pf.stage = p2StageOf(r); F['pf-res'] = res; F['pf-callnote'] = 'note'; p2LogNow(r); return wait(); }"
+    "function undo() { p2Undo(); return wait(); }"
+    "function same() { return ['next_step_at', 'outreach_status', 'target_owner', 'manual_note'].every(function(f) { return (r[f] || null) === (db[f] || null); }); }"
+)
+
+
+def _saves(js: str) -> object:
+    code = TPL[TPL.index("var P2_UNDO_FIELDS = [") : TPL.index("// a code button: Segment / Role")] + _fns("p2Who", "p2LogCh", "p2LastCh")
+    return _node(code + SAVES + "(async function() { " + js + " })().catch(function(e) { console.error(e); process.exit(1); });")
+
+
+def test_one_undo_takes_back_the_result_and_its_date() -> None:
+    got = _saves(
+        "var o = []; db.next_step_at = day(-3); load(); F['pf-nextat'] = ''; await log('No answer'); o.push([db.outreach_status, db.next_step_at, same()]); await undo(); o.push([db.outreach_status, db.next_step_at === day(-3), same()]);"
+        "db.next_step_at = null; load(); await type(day(5)); await log('Not interested'); o.push([db.outreach_status, db.next_step_at, same()]); await undo(); o.push([db.outreach_status, db.next_step_at, same(), p2UndoStack.length]);"
+        "db.next_step_at = null; load(); await type(day(5)); await log('Call back'); o.push([db.outreach_status, db.next_step_at === day(5), same()]); await undo(); o.push([db.outreach_status, db.next_step_at, same()]);"
+        "console.log(JSON.stringify(o));"
+    )
+    assert got == [["noanswer", None, True], [None, True, True], ["declined", None, True], [None, None, True, 0], ["callback", True, True], [None, None, True]]
+
+
+def test_a_date_someone_else_set_since_stays() -> None:
+    got = _saves(
+        "var o = []; db.next_step_at = day(-3); load(); F['pf-nextat'] = ''; db.next_step_at = day(12); await log('No answer'); o.push([db.next_step_at === day(12), same()]); await undo(); o.push([db.next_step_at === day(12), same()]);"
+        "db.next_step_at = day(-3); load(); F['pf-nextat'] = ''; await log('No answer'); db.next_step_at = day(12); await undo(); o.push([db.next_step_at === day(12), same()]);"
+        "db.manual_note = 'old'; load(); await p2SetFields(r, { manual_note: 'new' }); await wait(); db.target_owner = 'roman'; r.target_owner = 'roman'; await undo(); o.push([db.manual_note, db.target_owner, same()]);"
+        "console.log(JSON.stringify(o));"
+    )
+    assert got == [[True, True], [True, True], [True, True], ["old", "roman", True]]
+
+
+def test_a_failed_save_or_undo_leaves_the_screen_as_the_database() -> None:
+    got = _saves(
+        "var o = []; db.manual_note = 'old'; load(); await p2SetFields(r, { manual_note: 'new' }); await wait(); down = true; await undo(); o.push([r.manual_note, db.manual_note, p2UndoStack.length]);"
+        "down = false; await undo(); o.push([r.manual_note, db.manual_note, p2UndoStack.length]); down = true; await p2SetFields(r, { manual_note: 'x' }); await wait(); o.push([r.manual_note, db.manual_note, p2UndoStack.length]);"
+        "down = false; await log('Reached'); down = true; await undo(); o.push([r.outreach_status, db.outreach_status, p2UndoStack.length]); console.log(JSON.stringify(o));"
+    )
+    assert got == [["new", "new", 1], ["old", "old", 0], ["old", "old", 0], ["contact", "contact", 1]]
 
 
 # --- CRM: whom to call next
@@ -29,15 +91,14 @@ def test_crm_lists_what_is_due_first() -> None:
 
 
 def test_a_logged_call_uses_up_its_date() -> None:
+    """The date in the form is the date that gets logged: a due one is not filled in again (cold read of 25.12: "Next try" stood on a day nine days ago)."""
     got = _node(
-        DAY + "console.log(JSON.stringify([p2NextAfter(day(-3), day(-3), 'Mail sent'), p2NextAfter(day(0), day(0), 'No answer'), p2NextAfter(day(9), day(9), 'Mail sent') === day(9),"
-        " p2NextAfter(day(-3), day(4), 'No answer') === day(4), p2NextAfter(day(0), day(0), 'Call back') === day(0), p2NextAfter(day(9), day(9), 'Not interested'), p2NextAfter('', '', 'Reached')]));"
+        DAY + _fns("p2LogForm", "p2LogCh", "p2LastCh") + "function shown(at, res, typed) { var r = { domain: 'a.de', review_decision: 'enrich', act_decision: 'call', outreach_status: 'callback', next_step_at: at };"
+        " p2Ui.res = { 'a.de': res }; p2Ui.nextWas = typed ? { d: 'a.de', at: '' } : null; return /id=\"pf-nextat\"[^>]*value=\"([^\"]*)\"/.exec(p2LogForm(r, 'crm'))[1]; }"
+        "var d = [day(-3), day(0), day(9)]; console.log(JSON.stringify([shown(d[0], ''), shown(d[1], 'No answer'), shown(d[2], 'No answer') === p2Date(d[2]), shown(d[1], 'No answer', true) === p2Date(d[1]), shown(d[2], 'Call back')]));"
     )
-    assert got == ["", "", True, True, True, "", ""]
-    # one Undo takes back the result and its date
-    assert "if (l && l.log) { l.next = was; l.set = next; }" in TPL and "=== u.set) p2SetFields(r, { next_step_at: u.next }, true, true);" in TPL
-    assert "if (!noUndo) p2UndoStack.push(entry);" in TPL
-    assert "p2UndoStack = p2UndoStack.filter(function(u) { return u !== entry; });" in TPL  # a failed save drops its own entry only
+    assert got == ["", "", True, True, ""]  # due: used up; later: stays; typed just now: stays; Call back always asks for its date
+    assert "next = P2_RESULT_STATUS[res] === 'declined' ? '' : iso;" in TPL  # a no needs no date
 
 
 # --- filters: one table for matching, counting and showing
@@ -50,7 +111,8 @@ def test_every_filter_has_its_reader_its_name_and_its_place() -> None:
         assert re.search(r"\b" + k + r": \['", fn), k  # a name and options
     rest = re.search(r"var rest = \[([^\]]+)\]", fn).group(1)
     assert set(re.findall(r"'(\w+)'", rest)) == set(got)  # none is lost when it does not make the front row
-    assert "Object.keys(seen).length > 1" in fn  # a filter with one option left cuts nothing and is not drawn
+    use = TPL[TPL.index("function useful(k)") :][:400]
+    assert "return x && x < stageAll.length;" in use  # a filter that cuts nothing on the stage is not drawn
 
 
 def test_ownership_on_the_long_list_falls_back_to_the_website() -> None:
@@ -126,3 +188,41 @@ def test_talking_points_reach_chris_and_stand_under_the_contact() -> None:
     assert _phase2_payload(data)["talking_points"] == {"a.de": {"hook": ["x"]}}
     body = TPL[TPL.index("function p2PanelBody(") :][:420]
     assert "p2ContactBlk(r, v, id) + (id === 'longlist' ? '' : p2TalkBlk(r)) + p2CompanyBlk(r, v, id)" in body
+
+
+# --- Activity: Long list = to decide + Out + Actionable (Roman 18.12: "numbers of the firms should fit together all together")
+def test_the_activity_chart_adds_up_to_the_long_list() -> None:
+    recs = [_r("new.de"), _r("kept.de", review_decision="long list"), _r("enr.de", review_decision="enrich"), _r("out.de", review_decision="out"),
+            _r("act.de", review_decision="enrich", act_decision="call")]
+    out = _board(recs, {}, {}, "var P = tdPipe(DATA.records, '');"
+                 "var k = { sub: { calls: 0, mails: 0 }, todo: { call: [], mail: [] }, cb: { due: [], overdue: [] } }, S = { reviewed: [], enriched: [], actionable: [], out: [], reached: [], meeting: [] };",
+                 "tdBoard(P, k, 'all', '', '2026-12-16', P);")["html"]
+    text = re.sub(r"<[^>]+>", "", out)
+    for part in ("2 to decide", "1 kept", "1 to contact", "1 out"):
+        assert part in text, part
+
+
+# --- the lists
+def test_a_row_says_whose_call_it_is_and_the_last_result() -> None:
+    got = _node(
+        "DATA.contact_log = { 'a.de': [{ id: 1, at: '2026-12-15', result: 'Call back', channel: 'Call' }, { id: 2, at: '2026-12-18', result: 'Follow-up', channel: 'Mail' }],"
+        " 'b.de': [{ id: 3, at: '2026-12-15', result: 'Reached', channel: 'Call' }, { id: 4, at: '2026-12-18', result: 'No answer', channel: 'Call' }] };"
+        "var a = { domain: 'a.de', full_name: 'DUB-Inserat (anonym): Dienstleister', target_owner: 'chris', outreach_status: 'callback' }, b = { domain: 'b.de', full_name: 'B GmbH', target_owner: 'roman', outreach_status: 'contact' };"
+        + _fns("p2RowHtml") + "function t(r) { return p2RowHtml('crm', r).replace(/<[^>]+>/g, '|').replace(/[|]+/g, '|'); }"
+        "pf.f = {}; var o = [t(a), t(b)]; pf.f = { who: ['chris'] }; o.push(t(a)); console.log(JSON.stringify(o));"
+    )
+    assert got == ["|Dienstleister|Mail sent|CS|", "|B GmbH|Reached|RD|", "|Dienstleister|Mail sent|"]
+
+
+@pytest.mark.parametrize("raw,shown", [
+    ("+4921528925448", "+49 2152 8925448"), ("+493012345678", "+49 30 12345678"), ("+4915123456789", "+49 151 23456789"), ("+493320312345", "+49 33203 12345"),
+    ("+499417886215", "+49 941 7886215"), ("+436503867417", "+43 650 3867417"), ("02922 / 877 22 71", "02922 / 877 22 71")])
+def test_phone_numbers_keep_the_area_code_together(raw: str, shown: str) -> None:
+    assert _node(f"console.log(JSON.stringify(p2FmtPhone({raw!r})));") == shown
+
+
+def test_every_colour_the_popup_uses_exists() -> None:
+    # the Got it button was white on white: --accent was never defined
+    css = TPL[TPL.index("/* ===== WHAT'S NEW MODAL") :][:2500]
+    for v in set(re.findall(r"var\((--[\w-]+)\)", css[: css.index(".wn-modal .wn-btn:hover")])):
+        assert f"{v}:" in css, v

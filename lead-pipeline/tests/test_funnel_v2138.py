@@ -377,13 +377,14 @@ def test_undo_of_a_notes_edit_restores_null_or_empty_exactly() -> None:
     assert got["emptied"] == ["", ""]          # undo of a typed note puts '' back, never NULL
 
 
-def test_phase1_firm_in_an_analysis_cell_is_not_listed_or_counted() -> None:
+def test_phase1_firm_in_an_analysis_cell_is_listed_and_not_counted() -> None:
     got = _run(
         "pf.only = { label: 'All firms', doms: ['p1.de', 'b.de', 'o.de'] };"
         "console.log(JSON.stringify({ ll: p2Tally('longlist'), rows: p2StageAll('longlist').map(function(r) { return r.domain; }).sort() }));"
     )
-    # pf.only lists every cell firm on every stage, except a Phase 1 approached one: no stage, no count
-    assert got["ll"] == {"open": 1, "all": 2} and got["rows"] == ["b.de", "o.de"]
+    # pf.only lists every firm of the list on every stage; one approached in Phase 1 has no stage, so no tab counts it
+    # (25.12: it used to open another firm when the user's own filters left it out)
+    assert got["ll"] == {"open": 1, "all": 2} and got["rows"] == ["b.de", "o.de", "p1.de"]
 
 
 # --- Roman's points of 11.12 (evening): marks, Phase 1 list, several batches, editable red flags, the Actionable flow

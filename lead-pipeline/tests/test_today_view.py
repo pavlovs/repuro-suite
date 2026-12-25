@@ -613,7 +613,7 @@ def test_the_large_numbers_count_only_firms_in_the_funnel() -> None:
     out = _node(RECORDS, LOG, EVENTS, "console.log(JSON.stringify(tdInFunnel({ a: ['r1.de', 'r5.de', 'x.de', 'c.de'] }, DATA.records)));")
     assert out == {"a": ["r1.de", "c.de"]}
     html = _html()
-    assert "S = tdInFunnel(k.stages, DATA.records);" in html
+    assert "S = tdInFunnel(k.stages, recs);" in html
 
 
 def test_regressions_of_the_review_fixes() -> None:

@@ -488,7 +488,7 @@ ACCEPTED_TAXONOMY_FEATURES = {
     "batch dropdown on top": '<div class="batch ms" id="pf-batch"></div>',
     "four stages with counts": "{ id: 'longlist', label: 'Long list' }, { id: 'enriched', label: 'Enriched' }, { id: 'actionable', label: 'Actionable' }, { id: 'crm', label: 'CRM' }",
     "selected stage in CI teal with a bar": ".pf .funnel button.on::after",
-    "rows: name left, codes right, decision word": "'<span class=\"c\">' + p2Esc(codes) + tail + '</span></div>'",
+    "rows: name left, codes right, decision word": "'<span class=\"c\">' + p2Esc(codes) + tail + (who ?",
     "longlist order Category, Segment, Role, Role 2, Customer": "line('Category', cat) + line('Segment', codeRow(T2.segments, 'klass_segment', true)) + line('Role', codeRow(T2.roles, 'klass_role', true)) +",
     "one Notes field above the fit section": "var body = '<textarea class=\"pv-text pv-notes\" id=\"pf-notes\" placeholder=\"Notes\">' + p2Esc(v.notes) + '</textarea>' +",  # first in Research (16.12)
     "not yet reviewed box (Roman 11.12: the list's old toggle)": "'To do only (' + p2Tally(id).open",

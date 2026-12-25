@@ -16,7 +16,7 @@ def test_market_is_part_of_the_analysis_and_no_page_of_its_own() -> None:
 
 
 def test_the_page_reads_the_funnel_batch_and_rules() -> None:
-    assert "var set = p2Set(), recs =" in BLK and "p2PickBatch(" in BLK  # picked here or in the Funnel: the same firms
+    assert "var set = p2Set(), recs =" in BLK and "p2BatchSelect(" in BLK  # picked here or in the Funnel: the same firms
     assert "if (p2Entered(s.id, r)) o[s.id] = 1;" in BLK and "g = p2Got(r)" in BLK
     # every bar reads the value the Funnel's own filter reads: Ownership of a Long list firm comes from its website
     for same in ("own: p2FlagsOf(r).own[0]", "sb: p2StaffBracket(r)", "eb: band", "p2BandOf(r, v)", "p2AgeWord(f.age)"):
@@ -47,10 +47,17 @@ def test_the_page_says_nothing_under_its_numbers() -> None:
         assert gone not in re.sub(r"//[^\n]*", "", BLK), gone
 
 
+def test_one_batch_picker_for_all_three_pages() -> None:
+    """The Funnel's batch counts on the analysis and on Activity too (review 25.12: Activity counted all batches beside a picked one)."""
+    assert "p2BatchSelect(document.getElementById('an-batch')" in BLK
+    day = TPL[TPL.index("function renderToday()") : TPL.index("// ===== END TODAY")]
+    assert "p2BatchSelect(document.getElementById('td-batch'), renderToday);" in day and "tdPipe(recs" in day and "tdPipe(DATA.records" not in day
+
+
 def test_ids_and_styles_are_its_own() -> None:
     ids = set(re.findall(r"getElementById\('([^']*)'\)", BLK))
     assert ids and all(i.startswith("an-") or i == "view-analysis" for i in ids)
     a = TPL.index("/* ===== FUNNEL ANALYSIS (Roman 24.12")
     css = re.sub(r"/\*.*?\*/", "", TPL[a : TPL.index("</style>", a)], flags=re.S)
     sels = [sel.strip() for r in css.split("}") if "{" in r for sel in r.split("{")[0].split(",")]
-    assert sels and all(s.startswith((".an", "#an-")) for s in sels), [s for s in sels if not s.startswith(".an")]
+    assert sels and all(s.startswith((".an", "#an-")) or s == ".fa .batchsel" for s in sels), sels  # the batch picker is shared with Activity

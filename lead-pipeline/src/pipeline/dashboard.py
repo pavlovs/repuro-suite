@@ -37,7 +37,7 @@ _USE_V1: bool = False
 _LOOKUP_LOCK = threading.Lock()
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.71"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.72"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -1665,7 +1665,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                         log_activity(conn, domain, actor, f, old[0], v)
                 rec = dict(
                     conn.execute(
-                        "SELECT outreach_status, followup1_at, followup2_at FROM company_records WHERE domain = ?",
+                        "SELECT outreach_status, followup1_at, followup2_at, next_step_at FROM company_records WHERE domain = ?",
                         (domain,),
                     ).fetchone()
                 )
@@ -2386,7 +2386,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             with get_connection(self.__class__._db_path) as conn:
                 conn.execute("BEGIN IMMEDIATE")  # the key lookup and the insert in one write transaction
                 cur = conn.execute(
-                    "SELECT outreach_status, followup1_at, followup2_at FROM company_records WHERE domain = ?",
+                    "SELECT outreach_status, followup1_at, followup2_at, next_step_at FROM company_records WHERE domain = ?",
                     (domain,),
                 ).fetchone()
                 if cur is None:
@@ -2438,7 +2438,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 )
                 rec = dict(
                     conn.execute(
-                        "SELECT outreach_status, followup1_at, followup2_at FROM company_records WHERE domain = ?",
+                        "SELECT outreach_status, followup1_at, followup2_at, next_step_at FROM company_records WHERE domain = ?",
                         (domain,),
                     ).fetchone()
                 )

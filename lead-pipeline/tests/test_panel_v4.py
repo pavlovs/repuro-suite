@@ -203,7 +203,7 @@ def test_last_result_is_the_newest_logged_one() -> None:
         " 'b.de': [{ id: 3, at: '2026-12-16T10:00:00', result: 'Reached' }, { id: 4, at: '2026-12-18T10:00:00', result: 'Follow-up' }] };"
         "console.log(JSON.stringify([p2LastRes({ domain: 'a.de', outreach_status: 'contact' }), p2LastRes({ domain: 'b.de', outreach_status: 'contact' }), p2LastRes({ domain: 'c.de' })]));"
     )
-    assert got == ["callback", "contact", ""]
+    assert got == ["callback", "mailsent", ""]  # Follow-up: how Chris logged his mails until 18.12
 
 
 # --- the Long list suggestion: the rule checked against Roman's decisions, as a line of text

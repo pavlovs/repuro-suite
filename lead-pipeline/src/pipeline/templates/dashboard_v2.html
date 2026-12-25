@@ -7750,7 +7750,7 @@ function tdBoard(P, k, perTxt, whoLbl, today, stock) {
     if (!x.h) return;
     open['o' + i] = [x.open, C[i].h + ': ' + OPEN[i][0].trim()];
     if (x.oh > 0.5) svg += '<rect class="opn" x="' + f(x.x + NW) + '" y="' + f(x.top) + '" width="116" height="' + f(x.oh) + '" fill="url(#tdgOpen)"' + tipA(OPEN[i][1]) + ' data-o="o' + i + '"></rect>';
-    if (n(x.open)) svg += label(x.x + NW + 16, i === 0 ? x.top + (n(kept) && x.oh > 40 ? 20 : 24) : x.top - 12, n(x.open), OPEN[i][0], OPEN[i][1], 'o' + i);
+    if (n(x.open)) svg += label(x.x + NW + 16, i === 0 && x.oh > 30 ? x.top + (n(kept) && x.oh > 40 ? 20 : 24) : x.top - 12, n(x.open), OPEN[i][0], OPEN[i][1], 'o' + i);
     if (i === 0 && n(kept) && x.oh > 40) { open.kept = [kept, 'Kept on the Long list']; svg += label(x.x + NW + 16, x.top + 40, n(kept), ' kept', tdCard(faN(n(kept)) + ' kept on the Long list'), 'kept'); }
   });
   // fell out: one grey ribbon per stage with its total; the reasons on hover

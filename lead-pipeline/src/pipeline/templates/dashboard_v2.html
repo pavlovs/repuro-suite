@@ -2638,7 +2638,7 @@ pf.sel = pf.sel && typeof pf.sel === 'object' ? pf.sel : {};
 })();
 var p2Keep = {};      // stage -> {domain: 1}: decided here this session, stays listed with its decision word
 var p2Ui = { tree: {}, more: false, evidence: false, logOpen: false, filterOpen: false, drafts: {}, res: {}, crmCh: {} };
-var p2UndoStack = [];
+var p2UndoStack = [], p2LogBusy = false;  // busy: a call or mail is being logged
 var p2Search = '';
 // the list filters of the Taxonomy review list (Roman 11.12): multi-select arrays per id, plus the sort
 pf.f = pf.f && typeof pf.f === 'object' ? pf.f : {};
@@ -2808,7 +2808,7 @@ function p2RouteDetail(r) { try { return JSON.parse(r.contact_route_detail || '{
 function p2FmtPhone(x) {  // "+4921528925448" -> "+49 2152 8925448"; a number someone typed with spaces or a dash stays as typed
   var s = String(x || '').trim(), m = /^\+(\d{2})(\d{6,12})$/.exec(s);
   if (!m) return s;
-  var d = m[2], a = m[1] !== '49' ? 3 : /^(30|40|69|89)/.test(d) ? 2 : /^(1[5-7]\d|[2-9][1-9]1|20[12389]|21[24]|228|234|340|3[4-9]5|906)/.test(d) ? 3 : /^3\d[1-9]0/.test(d) ? 5 : 4;  // the length of the German area code
+  var d = m[2], a = m[1] !== '49' ? 3 : /^(30|40|69|89)/.test(d) ? 2 : /^(1[5-7]\d|[2-9][1-9]1|20[12389]|21[24]|228|234|340|3[3-9]5|906)/.test(d) ? 3 : /^3\d[1-9]0/.test(d) ? 5 : 4;  // the length of the German area code
   return '+' + m[1] + ' ' + d.slice(0, a) + ' ' + d.slice(a);
 }
 // Every number says what it is and whether anyone confirmed it (Roman 15.12: "we absolutely cannot have mistakes;
@@ -3824,7 +3824,7 @@ function p2LogForm(r, id) {
   var cur = p2Ui.res[r.domain] || '';  // never preselected: a result is always picked
   if (cur && !list.some(function(x) { return x[0] === cur; })) cur = '';
   // the date shown is the date that gets logged: a due one is used up by this call or mail (it stands in the list), one typed just now stays
-  var need = P2_RESULT_NEEDS[cur] || '', at = String(r.next_step_at || '').slice(0, 10), typed = p2Ui.nextWas && p2Ui.nextWas.d === r.domain;
+  var need = P2_RESULT_NEEDS[cur] || '', at = String(r.next_step_at || '').slice(0, 10), typed = p2Ui.nextWas && p2Ui.nextWas.d === r.domain && p2Ui.nextWas.at !== at;
   var sw = '<span class="sw">' + ['Call', 'Mail'].map(function(c) {
     return '<button type="button" class="' + (ch === c ? 'on' : '') + '" ' + (crm ? 'data-crmch="' + c + '"' : 'data-ch="' + c.toLowerCase() + '"') + '>' + c + (crm ? '' : p2K(c === 'Call' ? 'c' : 'm')) + '</button>'; }).join('') + '</span>';
   var sel = '<select class="res" id="pf-res"><option value="">Result</option>' + list.map(function(x) {
@@ -4010,7 +4010,7 @@ function renderP2Record() {
     var iso = p2IsoDate(na.value);
     if (na.value.trim() && !iso) { showToast('Date format: 15.01.2027', 'err', 2000); return; }
     if (!p2Ui.nextWas) p2Ui.nextWas = { d: r.domain, at: String(r.next_step_at || '').slice(0, 10) };
-    p2SetFields(r, { next_step_at: iso }, true);
+    p2Ui.dateSave = p2SetFields(r, { next_step_at: iso }, true);
   };
   na && na.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); na.blur(); p2LogNow(p2Rec(r.domain) || r); } });
   p2SiteRender(r);
@@ -4217,14 +4217,15 @@ function p2SetFields(r, upd, quiet, noUndo) {
   });
 }
 function p2Undo() {
+  if (p2LogBusy) { showToast('Still saving', 'info', 1200); return; }  // the call or mail being logged is what Undo would take back
   var u = p2UndoStack.pop();
   if (!u) { showToast('Nothing to undo', 'info', 1200); return; }
   var r = (DATA.records || []).filter(function(x) { return x.domain === u.domain; })[0];
   if (!r) return;
   if (u.log) {  // a logged result: delete the row, put the status back
     if (!SERVE_MODE) return;
-    fetch('api/contact-log/' + u.log + '?actor=' + getActor(), { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ restore: u.prev }) })
-      .then(function(x) { if (!x.ok) return x.text().then(function(t) { throw new Error(t); }); return x.json(); })
+    Promise.resolve(u.save).then(function() { return fetch('api/contact-log/' + u.log + '?actor=' + getActor(), { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ restore: u.prev }) }); })
+      .then(function(x) { if (!x.ok) return x.text().then(function(t) { var e = new Error(t); e.gone = x.status < 500; throw e; }); return x.json(); })
       .then(function(resp) {
         var l = (DATA.contact_log || {})[r.domain] || [];
         DATA.contact_log[r.domain] = l.filter(function(e) { return e.id !== u.log; });
@@ -4234,20 +4235,22 @@ function p2Undo() {
         if (u.next != null && String(r.next_step_at || '').slice(0, 10) === u.set) p2SetFields(r, { next_step_at: u.next }, true, true);  // a date someone set since stays
         pf.stage = p2InFunnel(r) ? p2StageOf(r) : u.stage; pf.sel[pf.stage] = r.domain; p2Persist();
         p2Rerender(); showToast('Undone: ' + (p2Nice(r.full_name) || r.domain), 'ok', 1500);
-      }).catch(function(e) { p2UndoStack.push(u); p2Rerender(); showToast('Undo failed: ' + (e.message || e), 'err'); });
+      }).catch(function(e) { if (!e.gone) p2UndoStack.push(u); p2Rerender(); showToast('Undo failed: ' + (e.message || e), 'err'); });
     return;
   }
   var upd = {}, before = p2DecisionsOf(r), shown = p2UndoSnap(r);
   function mine(f) { return p2Same(u.after[f], r[f]); }  // still as this save left it: what somebody changed since stays
+  var own = P2_UNDO_FIELDS.filter(function(f) { return mine(f) && (!p2Same(u.prev[f], r[f]) || (T2_UNCLEAR_FLAG[f] && !p2Same(u.prev.taxo_flags, r.taxo_flags))); });
+  if (u.prioOnly && !mine('prio_v2')) { showToast('Changed by somebody else since', 'info', 2000); p2Rerender(); return; }
   if (u.prioOnly) {
     upd = { prio_v2: u.prev.prio_v2 || '', restore_prio_v2_hand: u.prev.prio_v2_hand ? 1 : 0 };
     r.prio_v2 = u.prev.prio_v2;
-  } else if (P2_UNDO_FIELDS.some(function(f) { return !p2Same(u.prev[f], r[f]); }) || !p2Same(u.prev.taxo_flags, r.taxo_flags)) {
-    P2_UNDO_FIELDS.forEach(function(f) { var v = mine(f) ? t2UndoValue(u.prev, f) : r[f]; upd[f] = v == null ? '' : v; });
+  } else if (own.length) {
+    own.forEach(function(f) { var v = t2UndoValue(u.prev, f); upd[f] = v == null ? '' : v; });
     upd.restore_taxo_set_by = u.prev.taxo_set_by === 'manual' ? 'manual' : 'auto';
     if (u.prev.taxo2_set_by) upd.restore_taxo2_set_by = u.prev.taxo2_set_by;
-    upd.restore_prio_v2_hand = u.prev.prio_v2_hand ? 1 : 0;
-    P2_UNDO_FIELDS.forEach(function(f) { r[f] = upd[f] || null; });
+    if (own.indexOf('prio_v2') >= 0) upd.restore_prio_v2_hand = u.prev.prio_v2_hand ? 1 : 0;
+    own.forEach(function(f) { r[f] = upd[f] || null; });
   }
   if (!u.prioOnly) P2_UNDO_FUNNEL.filter(mine).forEach(function(f) {
     if (P2_TEXT_EXACT.indexOf(f) >= 0) {  // a NULL note (seeded by the review comment) differs from an emptied one: put back exactly what was there
@@ -4258,7 +4261,7 @@ function p2Undo() {
     if (!p2Same(u.prev[f], r[f])) { upd[f] = u.prev[f] == null || u.prev[f] === '' ? null : u.prev[f]; r[f] = upd[f]; }
   });
   if (!Object.keys(upd).length) { showToast('Nothing to undo', 'info', 1200); return; }
-  if (!u.prioOnly && mine('field_edits')) try { upd.restore_field_edits = JSON.parse(u.prev.field_edits || '{}') || {}; } catch (e) { upd.restore_field_edits = {}; }
+  if (!u.prioOnly) try { upd.restore_field_edits = JSON.parse(u.prev.field_edits || '{}') || {}; } catch (e) { upd.restore_field_edits = {}; }
   pf.stage = u.stage; pf.sel[u.stage] = r.domain; p2Persist();
   p2Rerender();
   if (!SERVE_MODE) return;
@@ -4266,11 +4269,10 @@ function p2Undo() {
     var kept = {}; Object.keys(upd).forEach(function(f) { if (!/^restore_/.test(f)) kept[f] = upd[f]; });
     p2Apply(r, resp && resp.record); p2Remember(r.domain, Object.assign(kept, (resp && resp.record) || {}), null, p2FunnelEvents(r.domain, before, r)); p2Rerender();
     showToast('Undone: ' + (p2Nice(r.full_name) || r.domain), 'ok', 1500);
-  }).catch(function(e) { p2Apply(r, shown); p2UndoStack.push(u); p2Rerender(); showToast('Undo failed: ' + (e.message || e), 'err'); });
+  }).catch(function(e) { p2Apply(r, shown); if (!/failed \(4/.test(e.message)) p2UndoStack.push(u); p2Rerender(); showToast('Undo failed: ' + (e.message || e), 'err'); });
 }
 // one contact_log row (+ the status it stands for) through POST api/contact-log
 // one idempotency key per click: the server writes a repeated key once (review 11.12)
-var p2LogBusy = false;
 function p2LogKey() {
   try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
   return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
@@ -4280,11 +4282,12 @@ function p2LogButtons(off) {  // the result buttons stay disabled while a log re
 }
 function p2AddLog(r, channel, result, note, done) {
   if (!SERVE_MODE) { showToast('Logging needs the live ALLEX', 'err'); return; }
-  if (p2LogBusy) return;
+  if (p2LogBusy) { showToast('Still saving', 'info', 1200); return; }
   p2LogBusy = true; p2LogButtons(true);
   var prev = { outreach_status: r.outreach_status || null, followup1_at: r.followup1_at || null, followup2_at: r.followup2_at || null }, stage = p2Stage();
-  fetch('api/contact-log?actor=' + encodeURIComponent(getActor()), { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ domain: r.domain, channel: channel, result: result, note: (note || '').trim(), by: stage === 'actionable' ? p2Who(r) : actorLabel(getActor()), idem_key: p2LogKey() }) })
+  // a date save still on its way lands first
+  Promise.resolve(p2Ui.dateSave).then(function() { return fetch('api/contact-log?actor=' + encodeURIComponent(getActor()), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ domain: r.domain, channel: channel, result: result, note: (note || '').trim(), by: stage === 'actionable' ? p2Who(r) : actorLabel(getActor()), idem_key: p2LogKey() }) }); })
     .then(function(x) { return x.json(); })
     .then(function(resp) {
       p2LogBusy = false;
@@ -4316,11 +4319,11 @@ function p2LogNow(r) {
   var rows = p2Rows(id), j = rows.indexOf(r), nx = rows[j + 1] || rows[j - 1];
   p2AddLog(r, ch, res, note, function() {
     delete p2Ui.drafts[r.domain]; delete p2Ui.res[r.domain];
-    p2Ui.nextWas = null;
+    if (p2Ui.nextWas && p2Ui.nextWas.d === r.domain) p2Ui.nextWas = null;
     // the answer carries the stored date: one somebody else set since stays. One Undo takes back both the result and its date
     var rec = p2Rec(r.domain) || r, stored = String(rec.next_step_at || '').slice(0, 10), l = p2UndoStack[p2UndoStack.length - 1];
     if (stored === now || stored === was) {
-      p2SetFields(rec, { next_step_at: next }, true, true);
+      l.save = p2SetFields(rec, { next_step_at: next }, true, true);
       p2UndoStack = p2UndoStack.filter(function(u) { return !(u.dateOnly && u.domain === r.domain); });
       l.next = was; l.set = next;
     }

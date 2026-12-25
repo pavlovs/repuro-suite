@@ -31,7 +31,7 @@ SAVES = (
     "function showToast(t) { toasts.push(t); } function p2Rerender() {} function renderP2Queue() {} function p2LogButtons() {} function p2LogKey() { return 'k'; } function p2FunnelEvents() { return []; }"
     "var document = { getElementById: function(id) { return id in F ? { value: F[id], focus: function() {} } : null; } };"
     "function store(u) { if (down) return Promise.reject(new Error('down')); Object.keys(u).forEach(function(f) { if (f in db) db[f] = u[f] === '' ? null : u[f]; }); return Promise.resolve({ record: Object.assign({}, db) }); }"
-    "function patchCompany(d, u) { return store(u); }"
+    "var sent = {}; function patchCompany(d, u) { sent = u; return store(u); }"
     "function fetch(url, o) { var b = JSON.parse(o.body), del = o.method === 'DELETE'; if (down) return Promise.resolve({ ok: false, text: function() { return Promise.resolve('down'); }, json: function() { return Promise.resolve({ ok: false, error: 'down' }); } });"
     " db.outreach_status = del ? b.restore.outreach_status : P2_RESULT_STATUS[b.result]; var rec = { outreach_status: db.outreach_status, next_step_at: db.next_step_at };"
     " return Promise.resolve({ ok: true, json: function() { return Promise.resolve({ ok: true, entry: { id: 7, result: b.result, channel: b.channel, at: '2026-12-25' }, record: rec }); } }); }"
@@ -67,6 +67,31 @@ def test_a_date_someone_else_set_since_stays() -> None:
         "console.log(JSON.stringify(o));"
     )
     assert got == [[True, True], [True, True], [True, True], ["old", "roman", True]]
+
+
+def test_undo_never_touches_what_somebody_else_decided() -> None:
+    got = _saves(
+        "var o = []; Object.assign(db, { klass_segment: 'MIT', prio_v2: '1 Platform', prio_v2_hand: 0 }); load();"
+        # Chris changes the segment, Roman marks the firm Out, the page has not refreshed: only the segment goes back
+        "await p2SetFields(r, { klass_segment: 'POC' }); await wait(); db.review_decision = 'out'; await undo(); o.push([db.klass_segment, db.review_decision]);"
+        # a priority Roman set since stays, whether Chris undoes a date or his own priority
+        "db.review_decision = 'enrich'; load(); await type(day(5)); db.prio_v2 = r.prio_v2 = '3 Review'; sent = {}; await undo(); o.push([db.next_step_at, db.prio_v2, 'restore_prio_v2_hand' in sent]);"
+        "db.prio_v2 = '1 Platform'; load(); await p2SetFields(r, { prio_v2: '2 Add-on' }); await wait(); db.prio_v2 = r.prio_v2 = '3 Review'; await undo(); o.push([db.prio_v2, r.prio_v2]); console.log(JSON.stringify(o));"
+    )
+    assert got == [["MIT", "out"], [None, "3 Review", False], ["3 Review", "3 Review"]]
+
+
+def test_undo_waits_for_the_log_it_would_take_back() -> None:
+    got = _saves("load(); F['pf-nextat'] = ''; var saving = log('Reached'); p2Undo(); await saving; console.log(JSON.stringify([db.outreach_status, r.outreach_status, toasts]));")
+    assert got == ["contact", "contact", ["Still saving"]]
+
+
+def test_a_date_typed_and_taken_back_is_no_typed_date() -> None:
+    got = _node(
+        DAY + _fns("p2LogForm", "p2LogCh", "p2LastCh") + "var r = { domain: 'a.de', review_decision: 'enrich', act_decision: 'call', outreach_status: 'callback', next_step_at: day(-3) };"
+        "p2Ui.nextWas = { d: 'a.de', at: day(-3) }; console.log(JSON.stringify(/id=\"pf-nextat\"[^>]*value=\"([^\"]*)\"/.exec(p2LogForm(r, 'crm'))[1]));"
+    )
+    assert got == ""  # the overdue date is not filled in, so the next log uses it up
 
 
 def test_a_failed_save_or_undo_leaves_the_screen_as_the_database() -> None:

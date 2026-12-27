@@ -34,7 +34,6 @@ def test_funnel_screen_has_one_type_scale() -> None:
     assert ".pf .facts dd.big { font-weight: 700; }" in css and ".pf .reach-name { font-size: 13px;" in css
     assert "-webkit-line-clamp: 2" in css[css.index(".pf .sugg {") : css.index(".pf .sugg b")]  # the suggestion is never cut after four words
     assert ".pf .row.c2 { grid-template-columns: repeat(2, 1fr); }" in css
-    assert "Mail: [['Mail sent', 's'], ['Replied', 'y'], ['Bounced', 'x']]" in tpl  # one letter, one meaning: b Call back, x Bounced, k moves up (16.12)
     assert "'s2'" not in tpl[tpl.index("function p2PanelLonglist") : tpl.index("var P2_PANELS")]
 
 
@@ -42,8 +41,8 @@ def test_funnel_screen_has_one_type_scale() -> None:
 def test_every_panel_has_a_way_back_and_the_key() -> None:
     tpl = _tpl()
     panels = tpl[tpl.index("function p2PanelLonglist") : tpl.index("var P2_PANELS")]
-    # v4 (16.12): Back, Dig deeper and Out in the same three places on every stage, Undo in the head
-    assert panels.count("p2Moves(r, id") == 4 and "' data-t=\"back\"' : ' disabled'" in tpl and 'class="undo" data-t="undo">Undo' in tpl
+    # Back, Dig deeper and Out in one row, only those that can apply on the stage (23.12), Undo in the head
+    assert panels.count("p2Moves(r, id") == 4 and "(id !== 'longlist' ? '<button type=\"button\" class=\"mv\" data-t=\"back\">Back'" in tpl and 'class="undo" data-t="undo" title=' in tpl
     assert "(pf.site === false ? '<button type=\"button\" class=\"undo\" data-t=\"site\">Show site'" in tpl and 'id="pf-hide">Hide site' in tpl  # Hide site sits in the website bar
     assert "function p2Back(r)" in tpl and "if (k === 'Backspace' && id !== 'longlist') { e.preventDefault(); p2Tool('back'); return; }" in tpl
     assert "p2SetFields(r, { review_decision: '', act_decision: '' });" in tpl  # Enriched to Longlist: the decision opens again
@@ -75,8 +74,8 @@ def test_responsible_row_filter_and_batch_labels() -> None:
     assert "data-prio-set" in head and "data-who-set" in head
     assert tpl.count("p2PanelHead(r, v, id)") == 5  # the definition, then Long list, Enriched, Actionable, CRM
     assert "by: stage === 'actionable' ? p2Who(r) : actorLabel(getActor())" in tpl  # the log's by follows the row
-    assert "ms('who', 'RD / CS', 'responsible', [['roman', 'RD'], ['chris', 'CS'], ['', 'Not set']]" in tpl
-    assert "'vMaster': 'vMaster (Roman)', 'vMaster-CALIB': 'vMaster-CALIB (Roman, calibration)', 'vMaster-CS': 'vMaster-CS (Chris)'" in tpl
+    assert "who: ['RD / CS', [['roman', 'RD'], ['chris', 'CS'], ['', 'Not set', 'RD / CS not set']]]" in tpl
+    assert "'vMaster': \"Roman's list\", 'vMaster-CALIB': \"Roman's first 200\", 'vMaster-CS': \"Chris's list\"" in tpl  # Roman 12.12: "what is the vMaster?"
     got = _node(
         "DATA.records = [{ domain: 'a.de', review_set: 'vMaster', target_owner: 'roman', full_name: 'A' }, { domain: 'b.de', review_set: 'vMaster', target_owner: 'chris', full_name: 'B' },"
         " { domain: 'c.de', review_set: 'vMaster', full_name: 'C' }]; pf.batch = ['vMaster'];"
@@ -84,7 +83,7 @@ def test_responsible_row_filter_and_batch_labels() -> None:
         "pf.f = { who: [''] }; var none = p2Rows('longlist').map(function(r) { return r.domain; });"
         "pf.f = {}; console.log(JSON.stringify({ cs: cs, none: none, label: p2SetLabel() }));"
     )
-    assert got == {"cs": ["b.de"], "none": ["c.de"], "label": "vMaster (Roman)"}
+    assert got == {"cs": ["b.de"], "none": ["c.de"], "label": "Roman's list"}
     assert "function p2Who(r) { var o = r && r.target_owner; return o === 'chris' ? 'Chris' : o === 'roman' ? 'Roman' :" in tpl
 
 
@@ -98,12 +97,13 @@ def test_master_import_creates_into_vmaster_and_keeps_decisions(tmp_path: Path) 
 def test_rail_and_phase1_pages() -> None:
     tpl = _tpl()
     rail = tpl[tpl.index('<div class="side-modes">') : tpl.index('<div class="side-foot"')]
-    assert [m for m in re.findall(r'data-mode="(\w+)" title="([^"]+)"', rail)] == [
-        ("funnel", "Funnel"), ("today", "Activity log"), ("rules", "Fit rules"), ("analysis", "Funnel analysis"), ("market", "Market"), ("phase1", "Phase 1")]  # Today since v2.1.52, Market since v2.1.55
+    # every item with its name under it; Market went into the analysis (Roman 24.12: "why is this not combined with the funnel analysis?")
+    assert re.findall(r'data-mode="(\w+)">.*?side-mode-label">([^<]+)<', rail, re.S) == [
+        ("funnel", "Funnel"), ("today", "Activity"), ("analysis", "Analysis"), ("rules", "Fit rules"), ("phase1", "Phase 1")]
     items = re.findall(r"\{ id: '(\w+)',\s+group: '(\w+)'", tpl[tpl.index("var P1_ITEMS = [") : tpl.index("var SUBNAV = {")])
     assert [i[0] for i in items] == ["leads", "batchoverview", "baprep", "export", "followup", "dropoff", "activity", "funnel", "cohorts", "classes", "bottlenecks", "batchmap"]
     assert "if (m === 'phase1') m = sub.p1mode || 'review';" in tpl and "if (p1Mode(m)) sub.p1mode = m;" in tpl
-    assert "if (m === 'funnel' || m === 'rules' || m === 'analysis' || m === 'today' || m === 'market' || PHASE2_ONLY) {\n    appEl.classList.remove('panel-open'); showMode(m);" in tpl
+    assert "if (m === 'funnel' || m === 'rules' || m === 'analysis' || m === 'today' || PHASE2_ONLY) {\n    appEl.classList.remove('panel-open'); showMode(m);" in tpl
     titles = tpl[tpl.index("var TITLES = {") : tpl.index("var P1_ITEMS = [")]
     assert not re.search(r"[äöüÄÖÜ]|Auswertung|Karte|Review\b", titles.replace("'Letter review'", "")), titles
 
@@ -111,25 +111,25 @@ def test_rail_and_phase1_pages() -> None:
 # --- E, F, H: count lines, the copy, the no-match grid, the panel name
 def test_count_lines_copy_and_no_match_grid() -> None:
     tpl = _tpl()
-    assert "html += '<div class=\"list-note\">' + [['long list', 'Long list'], ['enrich', 'Enrich'], ['out', 'Out']]" in tpl
+    assert "html += '<div class=\"list-note\">' + [['long list', 'kept'], ['out', 'out']]" in tpl
     assert "Waiting for the register: ' + w" in tpl and "waiting for register data." not in tpl
     assert "(p2Ui.p1Open ? ', hide' : '')" in tpl and "· show" not in tpl
     for gone in ("Out reason, optional", "Next step, by whom", "owner behind it unknown", "Holding, behind it unknown", "s own mail and phone", "Not pulled yet",
                  "No phone or mail: find a contact", "The register lists no owner: who owns it?", "Research running for", "Target owner <select"):
         assert gone not in tpl, gone
-    for here in ("Find a direct contact</button>", "Holding (owner unknown)", '<option value="">Out reason</option>', "placeholder=\"' + (crm ? 'Next step' : 'Next try')",
-                 "function p2PanelName(r)", "function p2PhoneInfo(r, v)"):
+    for here in ("Find a direct contact</button>", "Holding (owner unknown)", '<option value="">Out reason</option>', "<label for=\"pf-nextat\">Next try</label>",
+                 "function p2PanelName(r)", "function p2PhoneInfo(r)"):
         assert here in tpl, here
     got = _node(
-        "var v1 = p2View({ domain: 'x.de', full_name: '1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a | Startseite', gesellschafter_name: 'ANNA MUSTER', owner_phone: '+49 30 1', owner_phone_kind: 'direct' });"
+        "var v1 = p2View({ domain: 'x.de', full_name: '1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a | Startseite', gesellschafter_name: 'ANNA MUSTER', owner_phone: '+49 30 1234567', owner_phone_kind: 'direct' });"
         "var v2 = p2View({ domain: 'y.de', full_name: 'A very long firm name that goes on and on and on and on and on and on and on GmbH & Co. KG' });"
         "var v3 = p2View({ domain: 'z.de', full_name: 'Z', gesellschafter_name: 'ANNA MUSTER', gesellschafter_age: 62 });"
-        "console.log(JSON.stringify({ n1: v1.name, n2: v2.name, l2: v2.name.length, s3: v3.suggestion, s1: v1.suggestion.why, kind: p2PhoneInfo({ owner_phone: '+49 30 1', owner_phone_kind: 'direct' }, v1), kind2: p2PhoneInfo({ owner_phone: '+49 30 1', owner_phone_kind: 'direct' }, { phone: '030 2' }) }));"
+        "console.log(JSON.stringify({ n1: v1.name, n2: v2.name, l2: v2.name.length, s3: v3.suggestion, s1: v1.suggestion.why, kind: p2PhoneInfo({ owner_phone: '+49 30 1234567', owner_phone_kind: 'direct' }), kind2: p2PhoneInfo({ owner_phone: '+49 30 1234567' }) }));"
     )
     assert got["n1"] == "1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a" and got["n2"].endswith("GmbH & Co. KG")  # whole, with the legal form (Roman 14.12)
-    assert got["s3"] == {"act": "Call", "why": "owner aged 62, family-owned, no contact yet"}
-    assert got["s1"] == "family-owned, phone known"  # Roman 15.12: every number says what it is and whether it is confirmed; 16.12: the word a tag, the source a hover
-    assert got["kind"] == {"word": "unconfirmed", "src": "marked direct by the old check, may be wrong"} and got["kind2"] == {"word": "unconfirmed", "src": "source unknown"}
+    assert got["s3"] == {"act": "Call", "why": "number still missing"}
+    assert got["s1"] == ""  # Roman 15.12: every number says what it is and whether it is confirmed; 16.12: the word a tag, the source a hover
+    assert got["kind"] == {"n": "+49 30 1234567", "k": "un", "word": "unverified", "src": "Marked as a personal line earlier, nobody checked it"} and got["kind2"]["src"] == "Nobody checked whose it is"
 
 
 # --- I: the phone kind column and the contact job's write

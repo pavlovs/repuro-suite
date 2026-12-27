@@ -564,7 +564,7 @@ def test_size_takes_the_filed_figure_then_the_register_then_the_proxy() -> None:
         "0.5 to 1 M€",
     ]
     assert got["c"] == ["assumed", 0.45, "Under 0.5 M€"] and got["d"] is None
-    assert "0.56 to 0.81 M€, register estimate 2024, confidence high" in got[
+    assert "OpenRegister estimate 2024: 0.56 M€ to 0.81 M€, high confidence" in got[
         "line"
     ] and got["src"] == ["2024", "website"]
     # the menu offered "1-3 M€", the server only takes "1 to 3 M€": the pick could not be saved
@@ -664,7 +664,8 @@ def _analysis(records: list[dict], js: str) -> object:
     html = _build_html({"records": []}, serve_mode=False)
     a = html.index("// ===== FUNNEL ANALYSIS (Roman")
     return _node(
-        html[a : html.index("// ===== END FUNNEL ANALYSIS", a)]
+        "var window = globalThis;"
+        + html[a : html.index("// ===== END FUNNEL ANALYSIS", a)]
         + "DATA.records = "
         + json.dumps(records)
         + "; pf.batch = P2_ALL;"
@@ -726,41 +727,22 @@ ANALYSIS = [
 ]
 
 
-def test_analysis_stage_of_every_firm_is_its_tab() -> None:
+def test_the_analysis_counts_what_the_tabs_count() -> None:
+    """Roman 23.12: "Why does the market and the funnel show different numbers?" One table, the tabs' own numbers."""
     got = _analysis(
         ANALYSIS,
         "DATA.contact_log = { 'crm.de': [{ id: 1, at: '2026-12-01', result: 'Reached', channel: 'Call' }] };"
-        "var k = faCounts(DATA.records, ''), rd = faCounts(DATA.records, 'roman'), no = faCounts(DATA.records, 'none');"
-        "console.log(JSON.stringify({ same: k.rows.every(function(d) { return d.stage === p2StageOf(DATA.records.filter(function(r) { return r.domain === d.domain; })[0]); }), names: FA_STAGES.map(function(s) { return s[0]; }), tabs: P2_STAGE_DEFS.map(function(s) { return s.label; }),"
-        "cnt: k.cnt, all: k.all, open: k.open, kept: k.kept, waiting: k.waiting, out: k.out, p1: k.p1, rd: rd.cnt['Long list'], no: no.all,"
-        "tally: p2Tally('longlist').open, subs: [faSub(k, 'Long list'), faSub(k, 'Enriched')] }));",
+        "var T = faTable(p2SetRows()), tabs = {}; P2_STAGE_DEFS.forEach(function(s) { tabs[s.id] = p2Tally(s.id).all; });"
+        "pf.f = { who: ['roman'] }; var rd = {}; P2_STAGE_DEFS.forEach(function(s) { rd[s.id] = p2Tally(s.id).all; });"
+        "console.log(JSON.stringify({ T: T, tabs: tabs, rd: rd }));",
     )
-    assert got["same"] is True and [
-        x.replace(" ", "").lower() for x in got["names"]
-    ] == [x.replace(" ", "").lower() for x in got["tabs"]]
-    c = got["cnt"]
-    assert (c["Long list"], c["Enriched"], c["Actionable"], c["CRM"]) == (
-        6,
-        4,
-        2,
-        1,
-    )  # nested
-    assert (c["Reached"], c["Meeting held"], c["Offer sent"], c["Hold"], c["Lost"]) == (
-        1,
-        1,
-        1,
-        0,
-        0,
-    )
-    assert (
-        c["Long list"] + got["out"] + got["p1"] == got["all"] == 8
-    )  # every firm once, none lost
-    assert got["open"] == got["tally"] == 1 and got["kept"] == 1 and got["waiting"] == 1
-    assert (
-        got["subs"] == ["1 open, 1 kept", "1 waiting for the register"]
-        and got["rd"] == 4
-        and got["no"] == 1
-    )
+    T = got["T"]
+    stages = ("longlist", "enriched", "actionable", "crm")
+    assert {s: T[""][s] for s in stages} == got["tabs"] == {"longlist": 7, "enriched": 4, "actionable": 2, "crm": 1}
+    assert {s: T["roman"][s] for s in stages} == got["rd"]
+    assert [T[""][c] for c in ("reached", "meeting", "offer", "lost", "out", "p1")] == [1, 1, 1, 0, 1, 1]
+    for c, n in T[""].items():  # the people add up to All in every column
+        assert sum(T[w][c] for w in ("roman", "chris", "none")) == n, c
 
 
 def test_data_gate_finds_the_holes_and_passes_a_complete_firm(tmp_path: Path) -> None:
@@ -1112,7 +1094,7 @@ def test_a_group_behind_the_holding_is_named_and_suggests_out() -> None:
         "var t = p2View(Object.assign({}, r, { gesellschafter_name: 'Anna Muster', field_edits: '{\"gesellschafter_name\": {\"by\": \"roman\"}}' }));"
         "console.log(JSON.stringify([v.ownership, v.group, v.suggestion.act, v.suggestion.why, t.ownership, p2NameKey('Demant A/S (group)') === p2NameKey('Demant A/S')]));"
     )
-    assert _node(js) == ["Group", "GESCO SE", "Out", "owned by GESCO SE", "Family", True]
+    assert _node(js) == ["Group", "GESCO SE", "Out", "belongs to GESCO SE", "Family", True]
 
 
 # --- the look-up button next to a corporate owner, 14.12.2026

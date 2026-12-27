@@ -49,7 +49,7 @@ def test_the_question_field_is_empty_with_a_prompt_and_the_export_drops_the_plac
     from src.pipeline.review import _next_step
 
     tpl = (Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html").read_text(encoding="utf-8")
-    assert "placeholder=\"' + p2Esc(s.q || 'What to find out before Call or Mail?') + '\" value=\"' + p2Esc(p2FindOut(r)) + '\">'" in tpl
+    assert "placeholder=\"' + p2Esc(s.q || 'What do we need to find out?') + '\" value=\"' + p2Esc(p2FindOut(r)) + '\">'" in tpl
     assert "'What to find out before the call' });" not in tpl
     base = {"review_decision": "enrich", "act_decision": "deeper"}
     assert _next_step({**base, "act_note": "What to find out before the call"}) == "Dig deeper"

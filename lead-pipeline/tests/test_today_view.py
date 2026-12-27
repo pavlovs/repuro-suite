@@ -58,7 +58,7 @@ def _node(records: list[dict], log: dict, events: dict, tail: str) -> dict:
         "function URLSearchParams() { return { get: function() { return null; } }; }"
         "var mode = 'today', activeIdx = 0; function getActor() { return 'roman'; } function persistViewState() {}"
         "var clicked = [], toasts = []; function showToast(m) { toasts.push(m); }"
-        "var document = { querySelector: function(s) { return { click: function() { clicked.push(s); } }; } };"
+        "var document = { getElementById: function() { return null; }, querySelector: function(s) { return { click: function() { clicked.push(s); } }; } };"
     )
     src = (
         prelude
@@ -354,28 +354,27 @@ def test_a_click_opens_the_firms_in_the_funnel() -> None:
     )
     a = out["a"]
     assert a["only"] == {
-        "from": "Activity log",
         "label": "Reached out on 16.12.2026",
         "doms": ["c.de", "r1.de"],
+        "f": {},  # his own filters wait here while the list shows
+        "fell": {},  # the Out and Lost firms among them when the list was opened
     }
     assert (a["stage"], a["sel"]) == ("crm", "c.de") and a["clicked"] == [  # a Call back is on CRM (Roman 17.12)
         '.side-mode[data-mode="funnel"]'
     ]
     # r5 left out says where it is; a click on r5 alone opens nothing
-    assert out["toasts"] == ["1 already approached: on the Phase 1 tab", "Not in the funnel"] and out["clicks"] == 1
+    assert out["toasts"] == ["1 more was approached in Phase 1", "Not in the funnel"] and out["clicks"] == 1
 
 
 def test_today_refresh_save_and_list_note_wiring() -> None:
     html = _html()
-    assert "if (!SERVE_MODE || !(phase2On() || mode === 'today')) return;" in html
+    assert "if (!SERVE_MODE || !(phase2On() || mode === 'today' || mode === 'analysis')) return;" in html
     assert (
-        "if (mode === 'today') renderToday(); else if (phase2On()) renderP2List();"
+        "if (mode === 'today') renderToday(); else if (mode === 'analysis') renderFunnelAnalysis(); else if (phase2On()) renderP2List();"
         in html
     )
-    assert "if (m === 'today') p2RefreshData();" in html
-    assert (
-        "p2Esc(pf.only.from || 'Funnel analysis') + ': '" in html
-    )  # the Funnel analysis cells keep their note
+    assert "showMode(m);\n    p2RefreshData();" in html.replace("\r\n", "\n")  # every page: a batch or call the other person saved
+    assert "p2Esc(pf.only.label) + ', ' + faN(on)" in html and "Back to all firms" in html  # what the list holds, and the way back
     # a save, an undo and a reload under way keep the decision events (review 16.12)
     assert "p2Remember(r.domain, Object.assign({}, changed, (resp && resp.record) || {}), null, p2FunnelEvents(r.domain, before, live));" in html
     assert "p2FunnelEvents(r.domain, before, r)); p2Rerender();" in html and "    p2AddEvents(x.domain, x.ev);" in html
@@ -410,6 +409,19 @@ def test_person_filter_takes_their_own_last_decision() -> None:
     assert _fun([], {}, ev, "2026-12-16", "2026-12-16", "roman")["n"]["enriched"] == ["p.de"]
     k = _fun([], {}, ev, "2026-12-16", "2026-12-16")
     assert k["n"]["enriched"] == [] and k["sub"]["outd"] == 1  # all: the firm's last decision
+
+
+def test_a_decision_taken_back_counts_nowhere() -> None:
+    """Out and Undo on an Actionable firm made it "newly Actionable" on the day (fresh reader, 27.12)."""
+    def d(at: str, field: str, old: str | None, new: str | None) -> dict:
+        return {**_d(f"2026-12-16T{at}:00", "roman", field, new), "old": old}
+
+    ev = {
+        "undone.de": [d("08:00", "review_decision", "enrich", "out"), d("08:00", "act_decision", "mail", None), d("08:01", "review_decision", "out", "enrich"), d("08:01", "act_decision", None, "mail")],
+        "new.de": [d("09:00", "review_decision", None, "enrich"), d("09:05", "act_decision", None, "call")],
+    }
+    k = _fun([], {}, ev, "2026-12-16", "2026-12-16")
+    assert (k["n"]["reviewed"], k["n"]["enriched"], k["n"]["actionable"]) == (["new.de"], ["new.de"], ["new.de"]) and k["sub"]["mail"] == 0
 
 
 def test_clock_change_day_and_channel_rule() -> None:
@@ -469,8 +481,10 @@ def _sql_day(db: Path, day: str) -> dict:
             (lo, hi),
         ).fetchone()[0]
         last = (
-            "SELECT new_value FROM (SELECT domain, new_value, ROW_NUMBER() OVER (PARTITION BY domain ORDER BY changed_at DESC, id DESC) rn"
-            " FROM activity_log WHERE field = ? AND lower(actor) IN ('roman', 'chris') AND changed_at >= ? AND changed_at < ?) WHERE rn = 1"
+            "SELECT new_value FROM (SELECT domain, new_value, ROW_NUMBER() OVER (PARTITION BY domain ORDER BY changed_at DESC, id DESC) rn,"
+            " FIRST_VALUE(old_value) OVER (PARTITION BY domain ORDER BY changed_at, id) was"
+            " FROM activity_log WHERE field = ? AND lower(actor) IN ('roman', 'chris') AND changed_at >= ? AND changed_at < ?)"
+            " WHERE rn = 1 AND COALESCE(was, '') != COALESCE(new_value, '')"  # taken back the same day: no decision
         )
         rv = [v for (v,) in conn.execute(last, ("review_decision", lo, hi))]
         ac = [v for (v,) in conn.execute(last, ("act_decision", lo, hi))]
@@ -526,7 +540,7 @@ def test_pipeline_now_uses_the_tabs_rules() -> None:
         RECORDS,
         LOG,
         {},
-        "var P = tdPipe(DATA.records, ''); var o = {}; Object.keys(P).forEach(function(k) { o[k] = P[k].slice().sort(); });"
+        "var P = tdPipe(DATA.records, ''); var o = {}; Object.keys(P).forEach(function(k) { o[k] = Array.isArray(P[k]) ? P[k].slice().sort() : P[k]; });"
         "var c = tdPipe(DATA.records, 'chris'); console.log(JSON.stringify({ p: o, chris: c.all.length }));",
     )
     p = out["p"]
@@ -568,7 +582,8 @@ def test_the_board_six_stage_columns_over_one_sankey_with_the_detail_on_hover() 
     heads = re.findall(r'<div class="h">([^<]+)</div>', now)
     assert heads == ["Long list", "Actionable", "Contacted", "Reached", "Meeting", "Offer or LOI"]
     nums = re.findall(r'class="n" data-o="a\d"[^>]*>([^<]+)</button>', now)
-    assert nums == [str(len(P["all"])), str(len(P["actionable"])), str(len(P["reachedOut"])), str(len(P["reached"])), str(len(P["meeting"])), "0"]
+    act = P["actionable"] + P["direct"]  # broker listings count from Actionable on, as on the Funnel (25.12)
+    assert nums == [str(len(P["all"])), str(len(act)), str(len(P["reachedOut"])), str(len(P["reached"])), str(len(P["meeting"])), "0"]
     assert '<svg class="td-sk"' in now and 'class="flow"' in now and "data-tip=" in now
     # no legend, no sub line, no step chart; the sprint goals only until their end date
     assert "td-key" not in now and "td-shape" not in now and "100 by 18.12" in now and "100 by 18.12" not in after
@@ -578,8 +593,8 @@ def test_the_board_six_stage_columns_over_one_sankey_with_the_detail_on_hover() 
     # the rates on the flows come from the same sets as the numbers
     pills = re.findall(r'<text x="[^"]+" y="[^"]+">(\d+%)</text>', now)
     pc = lambda a, b: f"{round(len(a) / len(b) * 100)}%" if b else "0%"
-    want = [pc(P["actionable"], P["all"]), pc(P["fromAct"], P["actionable"]), pc(P["reached"], P["reachedOut"])]
-    assert pills[: len(want)] == [w for w, a in zip(want, [P["actionable"], P["fromAct"], P["reached"]]) if a][: len(pills)]
+    want = [pc(P["actionable"], P["all"]), pc(P["reachedOut"], act), pc(P["reached"], P["reachedOut"])]
+    assert pills[: len(want)] == [w for w, a in zip(want, [P["actionable"], P["reachedOut"], P["reached"]]) if a][: len(pills)]
 
 
 def test_the_hover_card_escapes_firm_names_and_notes() -> None:
@@ -609,12 +624,38 @@ def test_pipeline_counts_a_stage_once_entered() -> None:
     assert out["bounced"] == ["b.de"] and out["waiting"] == ["e.de"]
 
 
+def test_a_meeting_that_led_nowhere_still_counts_for_the_rate() -> None:
+    recs = [
+        _r("met.de", review_decision="enrich", act_decision="call", outreach_status="meetingset"),
+        _r("no.de", review_decision="enrich", act_decision="call", outreach_status="declined"),
+        _r("talk.de", review_decision="enrich", act_decision="call", outreach_status="contact"),
+        _r("bk.de", review_decision="out", outreach_status="mailsent", source="broker listing 15.12.2026"),  # never made Actionable
+    ]
+    log = {
+        "met.de": [_e(1, "2026-12-15T09:00:00", "Roman", "Call", "Meeting agreed")],
+        "no.de": [_e(2, "2026-12-15T10:00:00", "Roman", "Call", "Meeting agreed")],
+        "talk.de": [_e(3, "2026-12-15T11:00:00", "Roman", "Call", "Reached")],
+    }
+    P = _node(recs, log, {}, "console.log(JSON.stringify(tdPipe(DATA.records, '')));")
+    assert P["met"] == ["met.de", "no.de"] and P["meeting"] == ["met.de"] and len(P["reached"]) == 3
+    assert P["direct"] == ["bk.de"] and "bk.de" not in P["actionable"] and P["gone"]["bk.de"] == "out"
+
+
+def test_every_page_pulls_what_the_other_person_changed() -> None:
+    html = _html()
+    code = html[html.index("function p2RefreshData()") : html.index("document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') p2RefreshData();")]
+    out = _node([], {}, {}, "var SERVE_MODE = true, _p2LastRefresh = 0, _p2DataAt = 0, asked = {}, document = { activeElement: null };"
+                "function phase2On() { return mode === 'funnel' || mode === 'rules'; } function fetch() { asked[mode] = 1; return new Promise(function() {}); }" + code +
+                "var mode; ['funnel', 'today', 'analysis', 'review'].forEach(function(m) { mode = m; _p2LastRefresh = 0; p2RefreshData(); }); console.log(JSON.stringify(asked));")
+    assert out == {"funnel": 1, "today": 1, "analysis": 1}
+
+
 def test_the_large_numbers_count_only_firms_in_the_funnel() -> None:
     # r5 (approached in Phase 1) and x (no review set) are cut, as the tabs and the totals cut them
     out = _node(RECORDS, LOG, EVENTS, "console.log(JSON.stringify(tdInFunnel({ a: ['r1.de', 'r5.de', 'x.de', 'c.de'] }, DATA.records)));")
     assert out == {"a": ["r1.de", "c.de"]}
     html = _html()
-    assert "S = tdInFunnel(k.stages, DATA.records);" in html
+    assert "S = tdInFunnel(k.stages, recs);" in html
 
 
 def test_regressions_of_the_review_fixes() -> None:

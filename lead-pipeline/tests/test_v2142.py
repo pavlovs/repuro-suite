@@ -8,7 +8,7 @@ from tests.test_funnel_v2138 import _node, _node_undo
 from tests.test_m42_taxo_v2 import _patch, _row, csv_file, db, server  # noqa: F401
 
 RECS = [
-    {"domain": "a.de", "full_name": "A", "prio_v2": "2 Add-on", "ma_count": 6, "gesellschafter_name": "Eva Muster", "gf_phone": "030 1"},
+    {"domain": "a.de", "full_name": "A", "prio_v2": "2 Add-on", "ma_count": 6, "gesellschafter_name": "Eva Muster", "gf_phone": "030 1234567"},
     {"domain": "b.de", "full_name": "B", "prio_v2": "1 Platform", "ma_count": 40, "gesellschafter_name": "Muster Holding GmbH", "gf_email": "info@b.de"},
     {"domain": "c.de", "full_name": "C", "prio_v2": "3 Review", "ma_count": 3, "gesellschafter_name": "Jan Muster"},
     {"domain": "d.de", "full_name": "D", "prio_v2": "1 Platform", "gesellschafter_name": "Jan Muster", "is_pe_backed": 1},
@@ -44,10 +44,11 @@ def test_the_priority_row_marks_the_stored_word_and_offers_none_for_an_out_firm(
 
 def test_the_list_filters_by_the_flags_under_the_name() -> None:
     """v2.1.49 (Roman 15.12): staff in brackets replaces the size filter ("Platform 20-150 is too wide"),
-    and the list filters by Call or Mail; ownership and contact filter by the flags under the name."""
+    and the list filters by Call or Mail; ownership filters by the flags under the name. Phone and Mail replace the filter Contact, whose "Phone" also meant
+    a switchboard and whose "Mail only" meant a personal mail without a phone (Roman 27.12)."""
     got = _node(
-        SETUP + "var out = {}; [['staff', 's1'], ['staff', 's2'], ['staff', 's3'], ['staff', 'none'], ['own', 'Holding (owner unknown)'], ['own', 'PE-owned'], ['contact', 'None']]"
-        ".forEach(function(x) { pf.f = {}; pf.f[x[0]] = [x[1]]; out[x[1]] = doms('enriched'); });"
+        SETUP + "var out = {}; [['staff', 's1'], ['staff', 's2'], ['staff', 's3'], ['staff', 'none'], ['own', 'Holding (owner unknown)'], ['own', 'PE-owned'], ['ph', 'none'], ['ph', 'un'], ['ml', 'gen'], ['ml', 'none']]"
+        ".forEach(function(x) { pf.f = {}; pf.f[x[0]] = [x[1]]; out[x[0] + ' ' + x[1]] = doms('enriched'); });"
         "pf.f = { staff: ['s1', 's2'], own: ['Family'] }; out.both = doms('enriched'); out.on = p2FilterOn();"
         "pf.f = { size: ['Too small'] }; out.oldsize = doms('enriched'); out.oldon = p2FilterOn();"
         "DATA.records[0].act_decision = 'mail'; DATA.records[1].act_decision = 'call';"
@@ -55,9 +56,10 @@ def test_the_list_filters_by_the_flags_under_the_name() -> None:
         "pf.f = {};"
         "console.log(JSON.stringify(out));"
     )
-    assert got["s1"] == ["c.de"] and got["s2"] == ["a.de"] and got["s3"] == ["b.de"] and got["none"] == ["d.de"]
-    assert got["Holding (owner unknown)"] == ["b.de"] and got["PE-owned"] == ["d.de"]
-    assert got["None"] == ["b.de", "d.de", "c.de"]  # b.de has only info@: no mail (Roman 16.12)
+    assert got["staff s1"] == ["c.de"] and got["staff s2"] == ["a.de"] and got["staff s3"] == ["b.de"] and got["staff none"] == ["d.de"]
+    assert got["own Holding (owner unknown)"] == ["b.de"] and got["own PE-owned"] == ["d.de"]
+    assert got["ph un"] == ["a.de"] and got["ph none"] == ["b.de", "d.de", "c.de"]
+    assert got["ml gen"] == ["b.de"] and got["ml none"] == ["d.de", "a.de", "c.de"]  # b.de has only info@
     assert got["both"] == ["a.de", "c.de"] and got["on"] is True
     assert got["mail"] == ["a.de"] and sorted(got["callmail"]) == ["a.de", "b.de"] and sorted(got["undecided"]) == ["c.de", "d.de"]
     assert len(got["oldsize"]) == 4 and got["oldon"] is False  # a size filter stored before v2.1.49 no longer filters

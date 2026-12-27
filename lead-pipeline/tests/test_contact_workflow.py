@@ -748,27 +748,33 @@ def test_panel_tags_every_phone_and_mail():
         "function tag(r) { var v = p2View(Object.assign({}, base, r)), x = [p2PhoneInfo(Object.assign({}, base, r), v), p2MailInfo(Object.assign({}, base, r), v)];"
         " return x.map(function(i) { return i ? i.word + ' | ' + i.src : ''; }); }"
         "console.log(JSON.stringify({"
-        " old: tag({ owner_phone: '+49301', owner_phone_kind: 'direct' })[0],"
-        " job: tag({ owner_phone: '+49301', owner_phone_kind: 'direct', contact_route: 'Own line', contact_route_detail: '{\"phone\": \"+49 30 1\", \"phone_kind\": \"direct\"}' })[0],"
-        " stale: tag({ owner_phone: '+49301', owner_phone_kind: 'direct', contact_route: 'Switchboard only', contact_route_detail: '{\"phone\": \"+49309\", \"phone_kind\": \"switchboard\"}' })[0],"
-        " sw: tag({ owner_phone: '+49301', owner_phone_kind: 'switchboard' })[0],"
-        " typed: tag({ gf_phone: '+49302', contact_prov: { gf_phone: 'roman' } })[0],"
-        " imp: tag({ gf_phone: '+49302', contact_prov: { gf_phone: 'vmaster' } })[0],"
+        " old: tag({ owner_phone: '+49301234567', owner_phone_kind: 'direct' })[0],"
+        " web: tag({ owner_phone: '+49301234567', owner_phone_kind: 'direct', contact_route: 'Own line', contact_route_detail: '{\"phone\": \"+49 30 1234567\", \"phone_kind\": \"direct\", \"phone_url\": \"https://x.de/team\"}' })[0],"
+        " stale: tag({ owner_phone: '+49301234567', owner_phone_kind: 'direct', contact_route: 'Switchboard only', contact_route_detail: '{\"phone\": \"+49309876543\", \"phone_kind\": \"switchboard\"}' })[0],"
+        " sw: tag({ owner_phone: '+49301234567', owner_phone_kind: 'switchboard' })[0], site: tag({ site_phone: '030 1234567' })[0],"
+        " mobile: tag({ site_phone: '0171 1234567' })[0],"
+        " typed: tag({ gf_phone: '+49302345678', contact_prov: { gf_phone: 'roman' } })[0],"
+        " imp: tag({ gf_phone: '+49302345678', contact_prov: { gf_phone: 'vmaster' } })[0],"
         " pimp: tag({ gf_email: 'e.roth@x.de', contact_prov: { gf_email: 'vmaster' } })[1],"
         " pjob: tag({ owner_email: 'e.roth@x.de', contact_confidence: 'found on a page' })[1],"
+        " psmtp: tag({ owner_email: 'e.roth@x.de', contact_confidence: 'pattern confirmed (smtp)' })[1],"
+        " other: tag({ owner_email: 'm.klein@x.de', contact_confidence: 'found on a page' })[1],"
         " pjobinfo: tag({ gf_email: 'info@x.de', owner_email: 'e.roth@x.de', contact_confidence: 'found on a page' })[1] }));"
     )
-    assert got["old"] == "unconfirmed | marked direct by the old check, may be wrong"
-    assert got["job"] == "direct line | beside the name on the firm's site" and got["sw"].startswith("switchboard | ")
-    assert got["stale"] == "unconfirmed | marked direct by the old check, may be wrong"  # Roman 18.12: the job found another number
-    assert got["typed"] == " | entered by Roman" and got["imp"] == "unconfirmed | imported, may be the switchboard"
-    assert got["pimp"] == "personal | imported, unconfirmed" and got["pjob"] == "personal | found on the firm's site"
-    assert got["pjobinfo"] == "personal | found on the firm's site"  # the job's own address behind an imported info@ keeps its source
+    # Roman 27.12 "should rather be confrimed or unverified or whatever - not clear": one word says what it is worth, the source is the hover
+    assert got["old"] == "unverified | Marked as a personal line earlier, nobody checked it"
+    assert got["web"] == "personal, confirmed | On their website next to the name" and got["typed"] == "personal, confirmed | Typed by Roman"
+    assert got["sw"] == got["site"] == got["stale"] == "switchboard | "  # stale: the search found their switchboard, the old mark is unproven
+    assert got["mobile"] == "unverified | A mobile on their website, nobody checked whose"
+    assert got["imp"] == "unverified | From the import, nobody checked whose it is" and got["pimp"] == "unverified | From the import, nobody checked it"
+    assert got["pjob"] == got["pjobinfo"] == "confirmed | On their website" and got["psmtp"] == "confirmed | Confirmed by their mail server"
+    assert got["other"] == "unverified | On their website, may be a colleague\u2019s"
 
 
 def test_function_inboxes_are_no_mail():
     """Roman 16.12: "info@ ... This is not a mail. you can ignore info@". The panel shows the personal address
-    (the job's own when only an inbox was imported) or "No personal mail", never info@, technik@ or x@x.de."""
+    (the job's own when only an inbox was imported), never info@, technik@ or x@x.de as if it were one. Since Roman's
+    27.12 "Mail (general / personal)" a firm without a personal address shows its inbox, tagged general."""
     from tests.test_funnel_v2138 import TPL, _node
 
     got = _node(
@@ -778,14 +784,15 @@ def test_function_inboxes_are_no_mail():
         " info: mail({ gf_email: 'info@x.de' }), technik: mail({ gf_email: 'technik@x.de' }), firm: mail({ gf_email: 'x@x.de' }),"
         " broken: mail({ gf_email: 'infonospamplease@nospampleasex.de' }), spaced: mail({ gf_email: ' e.roth@x.de ' }),"
         " behind: mail({ gf_email: 'info@x.de', owner_email: 'e.roth@x.de' }), typed: mail({ gf_email: 'e.roth@x.de', owner_email: 'm.k@x.de' }),"
-        " flag: p2Flags(p2View(Object.assign({}, base, { gf_email: 'info@x.de' })), true).contact[0] }));"
+        " gen: (function(r) { var m = p2MailInfo(r, p2View(r)); return [m.m, m.k, m.word]; })(Object.assign({}, base, { gf_email: 'info@x.de' })),"
+        " gone: p2MailInfo(Object.assign({}, base, { gf_email: 'infonospamplease@nospampleasex.de' }), {}) }));"
     )
     assert got["info"] is None and got["technik"] is None and got["firm"] is None and got["broken"] is None
     assert got["behind"] == "e.roth@x.de" and got["typed"] == "e.roth@x.de" and got["spaced"] == "e.roth@x.de"
-    assert got["flag"] == "None"
+    assert got["gen"] == ["info@x.de", "gen", "general"] and got["gone"] is None
     tpl = TPL.read_text(encoding="utf-8")
-    assert "function inbox, not personal" not in tpl and "['Phone', 'Mail', 'None']" in tpl and tpl.count("General inbox only") == 1  # only the map of a kept filter
-    assert "'No personal mail'" in tpl and "p2Ed(r, 'gf_email', v.email ? " in tpl  # the one Contact block of every stage
+    assert "function inbox, not personal" not in tpl and "Mail only" not in tpl and "id === 'actionable' && r.act_decision === 'mail' && v.email ? " in tpl  # Draft only for a personal address
+    assert "p2Ed(r, 'gf_email', m ? " in tpl  # the one Contact block of every stage
     assert "id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt>" in tpl  # the job on Enriched, Actionable, CRM
     # the edit field starts with the shown address; a click without typing writes nothing (code review 16.12)
     assert "if (!save || inp.value.trim() === String(span.dataset.raw).trim()) { renderP2Record(); return; }" in tpl
@@ -891,12 +898,12 @@ def test_address_format_from_a_search_for_the_domain(monkeypatch):
 
 def test_contact_job_on_enriched_actionable_and_crm():
     # Roman 16.12: the job is started from every section until it ran for the firm, also when an old check
-    # left a switchboard number; CRM shows its button and Best route like Enriched and Actionable
+    # left a switchboard number; CRM shows its button like Enriched and Actionable
     from tests.test_funnel_v2138 import TPL
     tpl = TPL.read_text(encoding="utf-8")
     assert "if (r.contact_route) return '';" in tpl and "if (r.owner_email || r.owner_phone) return '';" not in tpl
     # one Contact block on every stage (panel v4): the button on Enriched, Actionable and CRM, never on the Long list
-    assert tpl.count("(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r, m)") == 1
+    assert tpl.count("(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v) + '</dd>' : '') + p2Route(r)") == 1
     crm = tpl[tpl.index("function p2PanelCrm(r)"):tpl.index("function p2PanelCrm(r)") + 600]
     assert "p2PanelBody(r, v, id)" in crm and "p2ContactBlk(r, v, id)" in tpl[tpl.index("function p2PanelBody("):][:300]
     assert "if (k === 'a' && id !== 'longlist')" in tpl
@@ -908,7 +915,7 @@ def test_research_button_runs_on_the_panel_code():
 
     tpl = TPL.read_text(encoding="utf-8")
     fns = tpl[tpl.index("function p2Target(v)"):tpl.index("function p2General(mail)")]
-    fns += tpl[tpl.index("function p2ResearchBlock(r, v)"):tpl.index("// Best route (Roman 15.12)")]
+    fns += tpl[tpl.index("function p2ResearchBlock(r, v)"):tpl.index("// what else the contact job found")]
     got = _node(
         "function actorLabel(a) { return a; }" + fns +
         "var v = { managing_director: 'Eva Roth' };"
@@ -936,30 +943,27 @@ def test_a_failed_search_ends_the_panel_request(tmp_path, monkeypatch):
     assert cj.queue_requests(c) == []  # not queued again every round
 
 
-def test_a_known_personal_mail_is_the_route():
-    """Roman 18.12 on schumacher-med.de: "why is there 2 emails?!" A personal mail in the Mail row means Best route
-    never says "Switchboard only" or "No route found" and shows no guessed second address."""
+def test_one_mail_row_and_a_guess_never_looks_found():
+    """Roman 18.12 on schumacher-med.de: "why is there 2 emails?!"; 24.12: "Best route: Own email" repeated the rows above
+    it. The Mail row holds the one address: the known one, else the one built from the name, unverified (27.12: "what does
+    guess mean"), else Unknown. The row Also only names what else the search found."""
     from tests.test_funnel_v2138 import TPL, _node
+    from tests.test_v2157 import _fns
 
     tpl = TPL.read_text(encoding="utf-8")
-    fns = tpl[tpl.index("// Best route (Roman 15.12)"):tpl.index("function p2NameTokens(n)")]
-    guess = {"guess": {"email": "s.lauterbach@x.de", "label": "Guess, not tested"}}
-    prof = {"profiles": [{"url": "https://linkedin.com/in/x", "label": "LinkedIn"}]}
-    js = lambda d: json.dumps(json.dumps(d))  # the detail column as a JS string literal
+    guess = {"guess": {"email": "s.lauterbach@x.de", "label": "Guess, not verifiable (catch-all)"}}
+    prof = {"profiles": [{"url": "https://linkedin.com/in/x", "label": "LinkedIn"}], "firm_mobile": {"phone": "+491701234567"}}
     got = _node(
-        "function p2RouteDetail(r) { return JSON.parse(r.contact_route_detail || '{}'); } function p2FmtPhone(x) { return x; }"
-        + fns +
-        "function route(label, detail, mail) { return p2Route({ contact_route: label, contact_route_detail: detail }, mail); }"
-        "var m = { word: 'personal', src: 'imported, unconfirmed' };"
-        "console.log(JSON.stringify({"
-        f" sw: route('Switchboard only', {js(guess)}, m), none: route('No route found', '{{}}', m),"
-        f" own: route('Own line', {js(guess)}, m), prof: route('Switchboard only', {js(prof)}, m),"
-        f" nomail: route('Switchboard only', {js(guess)}, null) }}));"
+        _fns("p2Translit", "p2Tag", "p2Route", "p2Person", "p2ContactBlk") + "function p2Target() { return null; } function p2Ed(r, f, shown) { return shown; } function p2Blk(k, t, s, b) { return b; }"
+        "function blk(detail, mail) { var r = { domain: 'x.de', full_name: 'X GmbH', gf_name: 'S. Lauterbach', gf_email: mail, contact_route: 'Switchboard only', contact_route_detail: JSON.stringify(detail) };"
+        " return p2ContactBlk(r, p2View(r), 'crm').replace(/<[^>]+>/g, '|').replace(/[|]+/g, '|'); }"
+        f"console.log(JSON.stringify({{ known: blk({json.dumps(guess)}, 'sl@x.de'), guess: blk({json.dumps(guess)}, null), none: blk({{}}, null), also: blk({json.dumps(prof)}, 'sl@x.de') }}));"
     )
-    assert got["sw"] == "" and got["none"] == ""  # the Mail row carries the route; no second row
-    assert "Own line" in got["own"] and "s.lauterbach" not in got["own"]  # the label stays, the guess goes
-    assert "Switchboard only" not in got["prof"] and "LinkedIn" in got["prof"]  # what else the job found stays
-    assert "Switchboard only" in got["nomail"] and "s.lauterbach@x.de" in got["nomail"]  # without a mail the guess is the lead
+    assert "|Mail|sl@x.de|" in got["known"] and "s.lauterbach" not in got["known"] and "Also" not in got["known"]
+    assert "|Mail|s.lauterbach@x.de|unverified|" in got["guess"]
+    assert "|Mail|Unknown|" in got["none"] and "Switchboard only" not in "".join(got.values())
+    assert "|Also|+49 170 1234567|firm mobile|LinkedIn|" in got["also"]
+    assert "Best route" not in tpl[tpl.index("function p2ContactBlk(r, v, id)"):tpl.index("function p2TalkBlk(r)")]
 
 
 def test_an_excel_error_is_no_phone_number():
@@ -971,7 +975,7 @@ def test_an_excel_error_is_no_phone_number():
         "var base = { domain: 'x.de', full_name: 'X GmbH', gf_name: 'Eva Roth' };"
         "function ph(r) { return p2View(Object.assign({}, base, r)).phone; }"
         "console.log(JSON.stringify({ na: ph({ gf_phone: '#N/A', owner_phone: '+491702110018' }), none: ph({ gf_phone: '#N/A' }),"
-        " typed: ph({ gf_phone: '030 1234', owner_phone: '+491702110018' }) }));"
+        " cut: ph({ gf_phone: '030 1234', owner_phone: '+491702110018' }), typed: ph({ gf_phone: '030 1234567', owner_phone: '+491702110018' }) }));"
     )
-    assert got == {"na": "+491702110018", "none": None, "typed": "030 1234"}
+    assert got == {"na": "+491702110018", "none": None, "cut": "+491702110018", "typed": "030 1234567"}
     assert "var phoneCell = /\\d/.test(r.gf_phone || '')" in TPL.read_text(encoding="utf-8")  # the Phase 1 list too

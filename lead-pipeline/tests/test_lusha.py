@@ -82,8 +82,16 @@ def test_the_panel_names_lusha_as_the_source() -> None:
     from pathlib import Path
 
     tpl = (Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html").read_text(encoding="utf-8")
-    assert "/^found in Lusha/.test(r.contact_confidence || '') ? 'from Lusha'" in tpl
-    assert "/phone: Lusha/.test(r.contact_source || '') ? 'from Lusha'" in tpl
+    from tests.test_funnel_v2138 import _node
+
+    assert tpl.count("'Lusha, unverified'") == 3  # the mail, the phone and the line a later search left in place
+    got = _node(
+        "function t(r) { var v = p2View(r), p = p2PhoneInfo(r), m = p2MailInfo(r, v); return [p && [p.k, p.word, p.src], m && [m.k, m.word, m.src]]; }"
+        "var d = JSON.stringify({ phone: '+49 171 3269921', phone_kind: 'direct' });"
+        "console.log(JSON.stringify([t({ domain: 'x.de', contact_route_detail: d, site_phone: '0361 5558880' }), t({ domain: 'x.de', owner_email: 'e.roth@x.de', contact_confidence: 'found in Lusha (A+)' })]));"
+    )
+    assert got[0] == [["un", "Lusha, unverified", "From Lusha, nobody checked it\nOther number: 0361 5558880"], None]
+    assert got[1] == [None, ["un", "Lusha, unverified", "From Lusha, grade A+"]]
 
 
 def test_research_asks_lusha_last_and_labels_the_route(monkeypatch) -> None:

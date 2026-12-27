@@ -49,6 +49,18 @@ def _saves(js: str) -> object:
     return _node(code + SAVES + "(async function() { " + js + " })().catch(function(e) { console.error(e); process.exit(1); });")
 
 
+# a data load that lands between the Undo click and its answer replaces the page's records: the undone state still shows
+def test_undo_shows_after_the_data_was_reloaded_meanwhile() -> None:
+    got = _saves(
+        "var o = []; load(); p2SetFields(r, { act_decision: 'mail' }); await wait(); o.push([db.act_decision, r.act_decision]);"
+        "p2Undo(); r = Object.assign({}, db, { act_decision: 'mail' }); DATA.records = [r]; await wait(); o.push([db.act_decision, r.act_decision]);"
+        "db.next_step_at = null; load(); F['pf-nextat'] = ''; await log('No answer'); var was = db.outreach_status;"
+        "p2Undo(); r = Object.assign({}, db, { outreach_status: was }); DATA.records = [r]; await wait(); o.push([was, db.outreach_status, r.outreach_status || null]);"
+        "console.log(JSON.stringify(o));"
+    )
+    assert got == [["mail", "mail"], ["call", "call"], ["noanswer", None, None]]
+
+
 def test_one_undo_takes_back_the_result_and_its_date() -> None:
     got = _saves(
         "var o = []; db.next_step_at = day(-3); load(); F['pf-nextat'] = ''; await log('No answer'); o.push([db.outreach_status, db.next_step_at, same()]); await undo(); o.push([db.outreach_status, db.next_step_at === day(-3), same()]);"
@@ -129,15 +141,15 @@ def test_a_logged_call_uses_up_its_date() -> None:
 # --- filters: one table for matching, counting and showing
 def test_every_filter_has_its_reader_its_name_and_its_place() -> None:
     fn = TPL[TPL.index("function p2FilterDefs()") : TPL.index("function p2CloseMs()")]
-    ids = re.findall(r"^  (?:.*?[ ,])?(\w+): (?=function|t2Flags)", TPL[TPL.index("var P2_F = {") : TPL.index("var P2_FILTER_IDS")], re.M)
+    ids = re.findall(r"(\w+): (?=function|t2Flags)", TPL[TPL.index("var P2_F = {") : TPL.index("var P2_FILTER_IDS")])
     got = _node("console.log(JSON.stringify(P2_FILTER_IDS));")
-    assert set(ids) <= set(got) and len(got) == 17
+    assert ids == got and len(got) == 19
     for k in got:
         assert re.search(r"\b" + k + r": \['", fn), k  # a name and options
     rest = re.search(r"var rest = \[([^\]]+)\]", fn).group(1)
     assert set(re.findall(r"'(\w+)'", rest)) == set(got)  # none is lost when it does not make the front row
-    use = TPL[TPL.index("function useful(k)") :][:400]
-    assert "return x && x < stageAll.length;" in use  # a filter that cuts nothing on the stage is not drawn
+    use = TPL[TPL.index("function useful(k)") :][:600]
+    assert "return n[o[0]] && n[o[0]] < stageAll.length;" in use  # a filter that cuts nothing on the stage is not drawn
 
 
 def test_ownership_on_the_long_list_falls_back_to_the_website() -> None:
@@ -170,7 +182,7 @@ CODE = re.sub(r"(?m)^\s*//.*$|\s//\s[^'\n]*$", "", PHASE2)
 
 @pytest.mark.parametrize(
     "gone",
-    ["Taxonomy cell", " of 4'", "approach master", "No approach record", "Not known", "No contact known", "No personal mail", "No website research", "per the website", "from the register'", "contact search'",
+    ["Taxonomy cell", " of 4'", "approach master", "No approach record", "Not known", "No contact known", "No personal mail", "No website research", "per the website", "from the register'", "by the contact search'",
      "Best route", "register estimate", ", assumed", "to do of ", "Not yet reviewed", "Not decided or Dig deeper", "platform size", "add-on size", "old v1 code", "'TF '", "'RF '", "Notes on this firm",
      "What to find out before Call", "4 is the best fit", "axis from secondary activity'", "personal or a colleague", "loading the"],
 )
@@ -208,11 +220,12 @@ def test_talking_points_newest_version_verified_only(tmp_path: Path, monkeypatch
     assert review.load_talking_points(["a.de"]) == {}  # never breaks the page
 
 
-def test_talking_points_reach_chris_and_stand_under_the_contact() -> None:
+def test_talking_points_reach_chris_and_stand_below_financials() -> None:
     data = {"records": [{"domain": "a.de", "review_set": "S"}, {"domain": "z.de"}], "talking_points": {"a.de": {"hook": ["x"]}, "z.de": {"hook": ["y"]}}}
     assert _phase2_payload(data)["talking_points"] == {"a.de": {"hook": ["x"]}}
     body = TPL[TPL.index("function p2PanelBody(") :][:420]
-    assert "p2ContactBlk(r, v, id) + (id === 'longlist' ? '' : p2TalkBlk(r)) + p2CompanyBlk(r, v, id)" in body
+    # Roman 27.12: "financials and company are both fixed and very important to decide if we even need talking points"
+    assert "p2ContactBlk(r, v, id) + p2CompanyBlk(r, v, id) + p2FinBlk(r, v, id) + (id === 'longlist' ? '' : p2TalkBlk(r))" in body
 
 
 # --- Activity: Long list = to decide + Out + Actionable (Roman 18.12: "numbers of the firms should fit together all together")

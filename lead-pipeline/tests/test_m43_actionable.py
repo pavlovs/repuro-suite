@@ -309,19 +309,19 @@ SUGGEST_CASES = [
     (_rec(gesellschafter_name="U2 HOLDING GMBH", gesellschafter_age=61, gf_email="info@u2.de"), "Holding", None, "Dig deeper", "owner is a holding"),
     (_rec(gesellschafter_name="ERBENGEMEINSCHAFT AHNFELDT", gf_email="c.ahnfeldt@p.de"), "Family", None, "Mail", "no phone number"),
     (_rec(gesellschafter_name="ERBENGEMEINSCHAFT AHNFELDT", gf_email="info@p.de"), "Family", None, "Call", "number still missing"),  # info@ is no mail (Roman 16.12)
-    (_rec(gesellschafter_name="Anna Müller", gesellschafter_age=64, gf_phone="030 1"), "Family", 64, "Call", ""),
-    (_rec(gesellschafter_name="Müller Besitz- und Verwaltungs GmbH", gf_phone="030 1"), "Holding", None, "Dig deeper", "owner is a holding"),
+    (_rec(gesellschafter_name="Anna Müller", gesellschafter_age=64, gf_phone="030 1234567"), "Family", 64, "Call", ""),
+    (_rec(gesellschafter_name="Müller Besitz- und Verwaltungs GmbH", gf_phone="030 1234567"), "Holding", None, "Dig deeper", "owner is a holding"),
     (_rec(gesellschafter_name="Anna Muster", ma_count=3), "Family", None, "Out", "3 staff"),
     (_rec(gesellschafter_name="", ma_count=20), "", None, "Dig deeper", "owner unknown"),
-    (_rec(gesellschafter_name="Anna Muster", is_pe_backed=1, gf_phone="1"), "PE", None, "Out", "PE-owned"),
-    (_rec(gesellschafter_name="Anna Muster", gesellschafter_age=126, site_phone="040 5"), "Family", None, "Call", ""),
+    (_rec(gesellschafter_name="Anna Muster", is_pe_backed=1, gf_phone="030 1234567"), "PE", None, "Out", "PE-owned"),
+    (_rec(gesellschafter_name="Anna Muster", gesellschafter_age=126, site_phone="040 5678901"), "Family", None, "Call", ""),
 ]
 
 
 def test_suggestion_and_ownership_rules_in_node() -> None:
     """extract2.py rules: Family only for a named person or heirs, owner age only for a person, known
     group = Out, no contact = find one, phone = Call; a research fit of 1 = Out."""
-    recs = [c[0] for c in SUGGEST_CASES] + [_rec(domain="fit1.de", gesellschafter_name="Anna Muster", gf_phone="1")]
+    recs = [c[0] for c in SUGGEST_CASES] + [_rec(domain="fit1.de", gesellschafter_name="Anna Muster", gf_phone="030 1234567")]
     got = _run_node(
         "DATA.review_research = { 'fit1.de': { fit: { fit: 1, red_flags: [] } } };"
         "var R = " + json.dumps(recs, ensure_ascii=False) + ";"

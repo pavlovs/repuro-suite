@@ -16,7 +16,7 @@ def test_market_is_part_of_the_analysis_and_no_page_of_its_own() -> None:
 
 
 def test_the_page_reads_the_funnel_batch_and_rules() -> None:
-    assert "var set = p2Set(), recs =" in BLK and "p2BatchSelect(" in BLK  # picked here or in the Funnel: the same firms
+    assert "var recs = p2SetFirms(p2Set());" in BLK and "p2BatchSelect(" in BLK  # picked here or in the Funnel: the same firms
     assert "if (p2Entered(s.id, r)) o[s.id] = 1;" in BLK and "g = p2Got(r)" in BLK
     # every bar reads the value the Funnel's own filter reads: Ownership of a Long list firm comes from its website
     for same in ("own: p2FlagsOf(r).own[0]", "sb: p2StaffBracket(r)", "eb: band", "p2BandOf(r, v)", "p2AgeWord(f.age)"):
@@ -29,7 +29,7 @@ def test_what_he_accepted_on_market_stays() -> None:
     assert "'f4 ' : fit === 3 ? 'f3 '" in BLK and "Priority targets" in BLK
     assert "[f.st * P2_REV_PER_STAFF, 'staff']" in BLK and "0.225" not in BLK
     prio = BLK[BLK.index("function isPrio(f)") :][:220]
-    for rule in ("faFit(f.ro, f.sg) === 4", "BIG[f.eb]", "f.own === 'Family'", "f.age >= 60", "!f.in.crm", "!f.in.out"):
+    for rule in ("faFit(f.ro, f.sg) === 4", "BIG[f.eb]", "f.own === 'Family'", "f.age >= 60", "!f.in.crm", "!f.in.lost", "!f.in.out"):
         assert rule in prio, rule
     assert "title=\"' + esc(SEGL[sg])" in BLK and "title=\"' + esc(ROLL[ro])" in BLK  # "Full role and segment only shows once you hover over"
 

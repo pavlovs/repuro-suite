@@ -111,25 +111,25 @@ def test_rail_and_phase1_pages() -> None:
 # --- E, F, H: count lines, the copy, the no-match grid, the panel name
 def test_count_lines_copy_and_no_match_grid() -> None:
     tpl = _tpl()
-    assert "html += '<div class=\"list-note\">' + [['long list', 'Long list'], ['enrich', 'Enrich'], ['out', 'Out']]" in tpl
+    assert "html += '<div class=\"list-note\">' + [['long list', 'kept'], ['out', 'out']]" in tpl
     assert "Waiting for the register: ' + w" in tpl and "waiting for register data." not in tpl
     assert "(p2Ui.p1Open ? ', hide' : '')" in tpl and "· show" not in tpl
     for gone in ("Out reason, optional", "Next step, by whom", "owner behind it unknown", "Holding, behind it unknown", "s own mail and phone", "Not pulled yet",
                  "No phone or mail: find a contact", "The register lists no owner: who owns it?", "Research running for", "Target owner <select"):
         assert gone not in tpl, gone
     for here in ("Find a direct contact</button>", "Holding (owner unknown)", '<option value="">Out reason</option>', "<label for=\"pf-nextat\">Next try</label>",
-                 "function p2PanelName(r)", "function p2PhoneInfo(r, v)"):
+                 "function p2PanelName(r)", "function p2PhoneInfo(r)"):
         assert here in tpl, here
     got = _node(
-        "var v1 = p2View({ domain: 'x.de', full_name: '1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a | Startseite', gesellschafter_name: 'ANNA MUSTER', owner_phone: '+49 30 1', owner_phone_kind: 'direct' });"
+        "var v1 = p2View({ domain: 'x.de', full_name: '1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a | Startseite', gesellschafter_name: 'ANNA MUSTER', owner_phone: '+49 30 1234567', owner_phone_kind: 'direct' });"
         "var v2 = p2View({ domain: 'y.de', full_name: 'A very long firm name that goes on and on and on and on and on and on and on GmbH & Co. KG' });"
         "var v3 = p2View({ domain: 'z.de', full_name: 'Z', gesellschafter_name: 'ANNA MUSTER', gesellschafter_age: 62 });"
-        "console.log(JSON.stringify({ n1: v1.name, n2: v2.name, l2: v2.name.length, s3: v3.suggestion, s1: v1.suggestion.why, kind: p2PhoneInfo({ owner_phone: '+49 30 1', owner_phone_kind: 'direct' }, v1), kind2: p2PhoneInfo({ owner_phone: '+49 30 1', owner_phone_kind: 'direct' }, { phone: '030 2' }) }));"
+        "console.log(JSON.stringify({ n1: v1.name, n2: v2.name, l2: v2.name.length, s3: v3.suggestion, s1: v1.suggestion.why, kind: p2PhoneInfo({ owner_phone: '+49 30 1234567', owner_phone_kind: 'direct' }), kind2: p2PhoneInfo({ owner_phone: '+49 30 1234567' }) }));"
     )
     assert got["n1"] == "1+ Systemhaus GmbH: Praxis-IT und MEDICAL OFFICE a" and got["n2"].endswith("GmbH & Co. KG")  # whole, with the legal form (Roman 14.12)
     assert got["s3"] == {"act": "Call", "why": "number still missing"}
     assert got["s1"] == ""  # Roman 15.12: every number says what it is and whether it is confirmed; 16.12: the word a tag, the source a hover
-    assert got["kind"] == {"word": "unconfirmed", "src": "Marked as a direct line earlier, may be wrong"} and got["kind2"] == {"word": "unconfirmed", "src": "Nobody checked whose number it is"}
+    assert got["kind"] == {"n": "+49 30 1234567", "k": "un", "word": "unverified", "src": "Marked as a personal line earlier, nobody checked it"} and got["kind2"]["src"] == "Nobody checked whose it is"
 
 
 # --- I: the phone kind column and the contact job's write

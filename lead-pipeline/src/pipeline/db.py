@@ -549,17 +549,17 @@ FUNNEL_EVENT_FIELDS: tuple[str, ...] = ("review_decision", "act_decision")
 
 def funnel_events_by_domain(conn: sqlite3.Connection, days: int = 70) -> dict[str, list[dict]]:
     """The funnel decisions of the last `days` days from activity_log (Longlist outcome, Call / Mail), by
-    domain, oldest first: {at (UTC as stored), by, field, value}. Read only; the Today view dates the
+    domain, oldest first: {at (UTC as stored), by, field, value, old}. Read only; the Today view dates the
     stages with them (Roman 16.12.2026)."""
     out: dict[str, list[dict]] = {}
     marks = ", ".join("?" * len(FUNNEL_EVENT_FIELDS))
     for r in conn.execute(
-        f"SELECT domain, changed_at, actor, field, new_value FROM activity_log WHERE field IN ({marks})"
+        f"SELECT domain, changed_at, actor, field, new_value, old_value FROM activity_log WHERE field IN ({marks})"
         " AND changed_at >= strftime('%Y-%m-%dT%H:%M:%S', 'now', ?) ORDER BY changed_at, id",
         (*FUNNEL_EVENT_FIELDS, f"-{int(days)} days"),
     ).fetchall():
         out.setdefault(r["domain"], []).append(
-            {"at": r["changed_at"], "by": r["actor"], "field": r["field"], "value": r["new_value"]}
+            {"at": r["changed_at"], "by": r["actor"], "field": r["field"], "value": r["new_value"], "old": r["old_value"]}
         )
     return out
 
@@ -696,6 +696,111 @@ def log_activity(
     )
 
 
+# Roman 27.12.2026, out of the Funnel analysis: "build custom batches out of it ... so that we can look at ONLY
+# those". A batch is a name and a fixed list of review-set firms; the firms keep their review_set and their stage.
+# Deleting a batch marks it, the rows stay.
+_CREATE_CUSTOM_BATCHES = (
+    """
+CREATE TABLE IF NOT EXISTS custom_batches (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL,
+    created_by TEXT NOT NULL DEFAULT 'unknown',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now')),
+    deleted_by TEXT,
+    deleted_at TEXT
+)
+""",
+    """
+CREATE TABLE IF NOT EXISTS custom_batch_firms (
+    batch_id INTEGER NOT NULL,
+    domain   TEXT NOT NULL,
+    added_by TEXT NOT NULL DEFAULT 'unknown',
+    added_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now')),
+    PRIMARY KEY (batch_id, domain)
+)
+""",
+)
+
+
+class BatchRefused(ValueError):
+    """A batch that cannot be saved or deleted; ``status`` is the HTTP answer."""
+
+    def __init__(self, status: int, text: str) -> None:
+        super().__init__(text)
+        self.status = status
+
+
+def custom_batches(conn: sqlite3.Connection) -> list[dict]:
+    """The saved batches, newest first: id, name, by, at and their firms."""
+    out = [
+        {"id": r[0], "name": r[1], "by": r[2], "at": r[3], "domains": []}
+        for r in conn.execute(
+            "SELECT id, name, created_by, created_at FROM custom_batches"
+            " WHERE deleted_at IS NULL ORDER BY id DESC"
+        )
+    ]
+    by_id = {b["id"]: b["domains"] for b in out}
+    for batch_id, domain in conn.execute(
+        "SELECT f.batch_id, f.domain FROM custom_batch_firms f JOIN company_records r ON r.domain = f.domain"
+        " WHERE COALESCE(r.review_set, '') <> '' ORDER BY f.rowid"  # a firm taken off the lists since counts nowhere
+    ):
+        if batch_id in by_id:
+            by_id[batch_id].append(domain)
+    return out
+
+
+def _live_batch(conn: sqlite3.Connection, batch_id: int) -> None:
+    if not conn.execute(
+        "SELECT 1 FROM custom_batches WHERE id = ? AND deleted_at IS NULL", (batch_id,)
+    ).fetchone():
+        raise BatchRefused(404, "This batch was deleted")
+
+
+def save_custom_batch(
+    conn: sqlite3.Connection,
+    batch_id: Optional[int],
+    name: str,
+    domains: list[str],
+    by: str,
+) -> tuple[int, int]:
+    """A new batch of these firms (``batch_id`` None), or more firms into a saved one. Returns its id and how many
+    firms came in. Call inside an open write transaction."""
+    domains = list(dict.fromkeys(domains))
+    if not domains:
+        raise BatchRefused(400, "No firm picked")
+    known = {
+        r[0]
+        for r in conn.execute(
+            "SELECT domain FROM company_records WHERE COALESCE(review_set, '') != ''"
+        )
+    }
+    if any(d not in known for d in domains):
+        raise BatchRefused(400, "Only firms on the list can go into a batch")
+    if batch_id is None:
+        names = {r[0].casefold() for r in conn.execute("SELECT name FROM custom_batches WHERE deleted_at IS NULL")}
+        if name.casefold() in names:
+            raise BatchRefused(409, "There is a batch with this name already")
+        batch_id = conn.execute(
+            "INSERT INTO custom_batches (name, created_by) VALUES (?, ?)", (name, by)
+        ).lastrowid
+    else:
+        _live_batch(conn, batch_id)
+    before = conn.total_changes
+    conn.executemany(
+        "INSERT OR IGNORE INTO custom_batch_firms (batch_id, domain, added_by) VALUES (?, ?, ?)",
+        [(batch_id, d, by) for d in domains],
+    )
+    return batch_id, conn.total_changes - before
+
+
+def delete_custom_batch(conn: sqlite3.Connection, batch_id: int, by: str) -> None:
+    _live_batch(conn, batch_id)
+    conn.execute(
+        "UPDATE custom_batches SET deleted_by = ?, deleted_at = strftime('%Y-%m-%dT%H:%M:%S', 'now') WHERE id = ?",
+        (by, batch_id),
+    )
+
+
 def ensure_schema(db_path: Path) -> None:
     """Create tables if they don't exist and migrate any missing columns. Safe to call repeatedly."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -704,6 +809,8 @@ def ensure_schema(db_path: Path) -> None:
         _migrate_schema(conn)
         _ensure_activity_log(conn)
         _ensure_contact_log(conn)
+        for sql in _CREATE_CUSTOM_BATCHES:
+            conn.execute(sql)
 
 
 def upsert_company(

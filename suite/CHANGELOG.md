@@ -4,22 +4,30 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
-## v2.1.57 — 2026-12-25 (built, not deployed)
+## v2.1.57 — 2026-12-27 (built, not deployed)
 
-ALLEX dashboard v2.1.72, on top of v2.1.55; holds v2.1.56 (23.12.2026), which was never deployed. Roman 24.12: "Think about everything that you said look and think about how Chris and I will use the tool from every stage. Also the "Market" - why is this not combined with the funnel analysis? - which stage does it show - how can we uitlitze this for the best analysis? We should be able to filter it and regarding the ai-isms i feel like you corrected the ones I mentioned but did not look at the "style of the mistake" so similar things around the whole tool. Review, spec and then implement the next version". Roman 23.12: "bei CRM in der Dropdown liste in the result so many options? does this even make sense? It all seems very pressed in the bottom", "One line of room for the Note as well?", "Why does the market and the funnel show different numbers?". Spec: CLAUDE_COWORK/_drafts/261225_Repuro_ALLEX next version_review and spec.md. Every count recounted in SQL on the live copy of 25.12 (four batch choices, RD / CS / not set, ten columns: 0 differences; 259 bars against the Funnel's own filters: 0 differences; Activity against both: 0 differences). New file on the volume: talking_points.json (127 firms, written by review.write_talking_points from research.db); without it the panel shows no talking points. The log and undo answers of /api/contact-log now carry next_step_at, so a date somebody else set meanwhile stays; Undo takes back only what this save changed. CRM results: Call has No answer, Call back, Reached, Meeting arranged, Not interested; Mail has Mail sent, Replied, Meeting arranged, Not interested, Bounced; the deal steps show once a meeting is arranged or held. Status rule on the server: db.status_after (page mirror p2StatusAfter).
+ALLEX dashboard v2.1.72, on top of v2.1.55; holds v2.1.56 (23.12.2026), which was never deployed. Roman 24.12: "Think about everything that you said look and think about how Chris and I will use the tool from every stage. Also the "Market" - why is this not combined with the funnel analysis? - which stage does it show - how can we uitlitze this for the best analysis? We should be able to filter it and regarding the ai-isms i feel like you corrected the ones I mentioned but did not look at the "style of the mistake" so similar things around the whole tool. Review, spec and then implement the next version". Roman 23.12: "bei CRM in der Dropdown liste in the result so many options? does this even make sense? It all seems very pressed in the bottom", "One line of room for the Note as well?", "Why does the market and the funnel show different numbers?". Spec: CLAUDE_COWORK/_drafts/261225_Repuro_ALLEX next version_review and spec.md. Every count recounted in SQL on the live copy of 25.12 (four batch choices, RD / CS / not set, ten columns: 0 differences; 259 bars against the Funnel's own filters: 0 differences; Activity against both: 0 differences). New file on the volume: talking_points.json (127 firms, written by review.write_talking_points from research.db); without it the panel shows no talking points. The log and undo answers of /api/contact-log now carry next_step_at, so a date somebody else set meanwhile stays; Undo takes back only what this save changed. CRM results: Call has No answer, Call back, Reached, Meeting arranged, Not interested; Mail has Mail sent, Replied, Meeting arranged, Not interested, Bounced; the deal steps show once a meeting is arranged or held. Status rule on the server: db.status_after (page mirror p2StatusAfter). Roman 27.12: "NOW we need to be able to build custom batches out of it to add so that we can look at ONLY those", "Why is there no filter to look for personal mails", "How do I know which companies got enriched with LUSHA?", "talking points should be below financials", "if something is out it should not count as actionable".
 
 ### ALLEX — Funnel analysis
 - Market is part of this page now. Click a number in the table to see those firms.
+- Save the firms you picked as your own batch. Untick the ones you do not want. RD and CS both find it in the batch list on every page.
 - Funnel, Funnel analysis and Activity show the same numbers, for the batch you pick on any of them.
-- Out firms count in the Long list. Hide Out takes them away.
+- A decision taken back with Undo no longer counts on Activity.
+- Out and Lost firms no longer count as Enriched, Actionable or CRM.
 
 ### ALLEX — CRM
 - The list starts with what is overdue. Every row shows RD or CS.
 - Logging a call or mail clears the old date. Undo brings both back.
 - Shorter result lists for calls and mails.
 
+### ALLEX — Filters
+- Phone: personal, unverified, switchboard or none. Mail: personal, unverified, general or none.
+- Contact search shows the firms looked up in Lusha, OpenRegister the ones looked up there.
+
 ### ALLEX — Firm panel
-- Talking points for 127 firms, under the contact.
+- Talking points for 127 firms, under Financials.
+- Every phone and mail says what it is: personal, unverified, switchboard or general.
+- Person names whoever the mail or number belongs to. For 17 firms that was somebody else before.
 
 ## v2.1.55 — 2026-12-22
 

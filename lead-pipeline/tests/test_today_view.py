@@ -357,6 +357,7 @@ def test_a_click_opens_the_firms_in_the_funnel() -> None:
         "label": "Reached out on 16.12.2026",
         "doms": ["c.de", "r1.de"],
         "f": {},  # his own filters wait here while the list shows
+        "fell": {},  # the Out and Lost firms among them when the list was opened
     }
     assert (a["stage"], a["sel"]) == ("crm", "c.de") and a["clicked"] == [  # a Call back is on CRM (Roman 17.12)
         '.side-mode[data-mode="funnel"]'
@@ -367,13 +368,13 @@ def test_a_click_opens_the_firms_in_the_funnel() -> None:
 
 def test_today_refresh_save_and_list_note_wiring() -> None:
     html = _html()
-    assert "if (!SERVE_MODE || !(phase2On() || mode === 'today')) return;" in html
+    assert "if (!SERVE_MODE || !(phase2On() || mode === 'today' || mode === 'analysis')) return;" in html
     assert (
-        "if (mode === 'today') renderToday(); else if (phase2On()) renderP2List();"
+        "if (mode === 'today') renderToday(); else if (mode === 'analysis') renderFunnelAnalysis(); else if (phase2On()) renderP2List();"
         in html
     )
-    assert "if (m === 'today') p2RefreshData();" in html
-    assert "p2Esc(pf.only.label) + ', ' + faN(pf.only.doms.length)" in html and "Back to all firms" in html  # what the list holds, and the way back
+    assert "showMode(m);\n    p2RefreshData();" in html.replace("\r\n", "\n")  # every page: a batch or call the other person saved
+    assert "p2Esc(pf.only.label) + ', ' + faN(on)" in html and "Back to all firms" in html  # what the list holds, and the way back
     # a save, an undo and a reload under way keep the decision events (review 16.12)
     assert "p2Remember(r.domain, Object.assign({}, changed, (resp && resp.record) || {}), null, p2FunnelEvents(r.domain, before, live));" in html
     assert "p2FunnelEvents(r.domain, before, r)); p2Rerender();" in html and "    p2AddEvents(x.domain, x.ev);" in html
@@ -408,6 +409,19 @@ def test_person_filter_takes_their_own_last_decision() -> None:
     assert _fun([], {}, ev, "2026-12-16", "2026-12-16", "roman")["n"]["enriched"] == ["p.de"]
     k = _fun([], {}, ev, "2026-12-16", "2026-12-16")
     assert k["n"]["enriched"] == [] and k["sub"]["outd"] == 1  # all: the firm's last decision
+
+
+def test_a_decision_taken_back_counts_nowhere() -> None:
+    """Out and Undo on an Actionable firm made it "newly Actionable" on the day (fresh reader, 27.12)."""
+    def d(at: str, field: str, old: str | None, new: str | None) -> dict:
+        return {**_d(f"2026-12-16T{at}:00", "roman", field, new), "old": old}
+
+    ev = {
+        "undone.de": [d("08:00", "review_decision", "enrich", "out"), d("08:00", "act_decision", "mail", None), d("08:01", "review_decision", "out", "enrich"), d("08:01", "act_decision", None, "mail")],
+        "new.de": [d("09:00", "review_decision", None, "enrich"), d("09:05", "act_decision", None, "call")],
+    }
+    k = _fun([], {}, ev, "2026-12-16", "2026-12-16")
+    assert (k["n"]["reviewed"], k["n"]["enriched"], k["n"]["actionable"]) == (["new.de"], ["new.de"], ["new.de"]) and k["sub"]["mail"] == 0
 
 
 def test_clock_change_day_and_channel_rule() -> None:
@@ -467,8 +481,10 @@ def _sql_day(db: Path, day: str) -> dict:
             (lo, hi),
         ).fetchone()[0]
         last = (
-            "SELECT new_value FROM (SELECT domain, new_value, ROW_NUMBER() OVER (PARTITION BY domain ORDER BY changed_at DESC, id DESC) rn"
-            " FROM activity_log WHERE field = ? AND lower(actor) IN ('roman', 'chris') AND changed_at >= ? AND changed_at < ?) WHERE rn = 1"
+            "SELECT new_value FROM (SELECT domain, new_value, ROW_NUMBER() OVER (PARTITION BY domain ORDER BY changed_at DESC, id DESC) rn,"
+            " FIRST_VALUE(old_value) OVER (PARTITION BY domain ORDER BY changed_at, id) was"
+            " FROM activity_log WHERE field = ? AND lower(actor) IN ('roman', 'chris') AND changed_at >= ? AND changed_at < ?)"
+            " WHERE rn = 1 AND COALESCE(was, '') != COALESCE(new_value, '')"  # taken back the same day: no decision
         )
         rv = [v for (v,) in conn.execute(last, ("review_decision", lo, hi))]
         ac = [v for (v,) in conn.execute(last, ("act_decision", lo, hi))]
@@ -524,7 +540,7 @@ def test_pipeline_now_uses_the_tabs_rules() -> None:
         RECORDS,
         LOG,
         {},
-        "var P = tdPipe(DATA.records, ''); var o = {}; Object.keys(P).forEach(function(k) { o[k] = P[k].slice().sort(); });"
+        "var P = tdPipe(DATA.records, ''); var o = {}; Object.keys(P).forEach(function(k) { o[k] = Array.isArray(P[k]) ? P[k].slice().sort() : P[k]; });"
         "var c = tdPipe(DATA.records, 'chris'); console.log(JSON.stringify({ p: o, chris: c.all.length }));",
     )
     p = out["p"]
@@ -606,6 +622,32 @@ def test_pipeline_counts_a_stage_once_entered() -> None:
     assert out["enriched"] == ["e.de", "d.de", "b.de"] and out["direct"] == ["e.de"] and out["atEnriched"] == []
     assert out["reached"] == ["d.de"] and out["talking"] == [] and out["lost"] == []
     assert out["bounced"] == ["b.de"] and out["waiting"] == ["e.de"]
+
+
+def test_a_meeting_that_led_nowhere_still_counts_for_the_rate() -> None:
+    recs = [
+        _r("met.de", review_decision="enrich", act_decision="call", outreach_status="meetingset"),
+        _r("no.de", review_decision="enrich", act_decision="call", outreach_status="declined"),
+        _r("talk.de", review_decision="enrich", act_decision="call", outreach_status="contact"),
+        _r("bk.de", review_decision="out", outreach_status="mailsent", source="broker listing 15.12.2026"),  # never made Actionable
+    ]
+    log = {
+        "met.de": [_e(1, "2026-12-15T09:00:00", "Roman", "Call", "Meeting agreed")],
+        "no.de": [_e(2, "2026-12-15T10:00:00", "Roman", "Call", "Meeting agreed")],
+        "talk.de": [_e(3, "2026-12-15T11:00:00", "Roman", "Call", "Reached")],
+    }
+    P = _node(recs, log, {}, "console.log(JSON.stringify(tdPipe(DATA.records, '')));")
+    assert P["met"] == ["met.de", "no.de"] and P["meeting"] == ["met.de"] and len(P["reached"]) == 3
+    assert P["direct"] == ["bk.de"] and "bk.de" not in P["actionable"] and P["gone"]["bk.de"] == "out"
+
+
+def test_every_page_pulls_what_the_other_person_changed() -> None:
+    html = _html()
+    code = html[html.index("function p2RefreshData()") : html.index("document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') p2RefreshData();")]
+    out = _node([], {}, {}, "var SERVE_MODE = true, _p2LastRefresh = 0, _p2DataAt = 0, asked = {}, document = { activeElement: null };"
+                "function phase2On() { return mode === 'funnel' || mode === 'rules'; } function fetch() { asked[mode] = 1; return new Promise(function() {}); }" + code +
+                "var mode; ['funnel', 'today', 'analysis', 'review'].forEach(function(m) { mode = m; _p2LastRefresh = 0; p2RefreshData(); }); console.log(JSON.stringify(asked));")
+    assert out == {"funnel": 1, "today": 1, "analysis": 1}
 
 
 def test_the_large_numbers_count_only_firms_in_the_funnel() -> None:

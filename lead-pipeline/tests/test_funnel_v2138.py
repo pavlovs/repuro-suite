@@ -379,7 +379,7 @@ def test_undo_of_a_notes_edit_restores_null_or_empty_exactly() -> None:
 
 def test_phase1_firm_in_an_analysis_cell_is_listed_and_not_counted() -> None:
     got = _run(
-        "pf.only = { label: 'All firms', doms: ['p1.de', 'b.de', 'o.de'] };"
+        "pf.only = { label: 'All firms', doms: ['p1.de', 'b.de', 'o.de'], fell: { 'o.de': 1 } };"
         "console.log(JSON.stringify({ ll: p2Tally('longlist'), rows: p2StageAll('longlist').map(function(r) { return r.domain; }).sort() }));"
     )
     # pf.only lists every firm of the list on every stage; one approached in Phase 1 has no stage, so no tab counts it
@@ -449,7 +449,7 @@ def test_actionable_flow_markup_and_crm_next_steps() -> None:
     assert "else if (t === 'deeper' && r)" in tpl
     assert "(id !== 'longlist' && p2Target(v) && !r.contact_route ? '<dt>Direct contact</dt><dd>' + p2ResearchBlock(r, v)" in tpl  # until the job ran (Roman 16.12)
     assert "Why it fits" not in tpl
-    assert "id=\"pf-filter-more\"" in tpl and "reg: ['Register', [" in tpl
+    assert "id=\"pf-filter-more\"" in tpl and "reg: ['OpenRegister', [" in tpl
     assert "Approached in Phase 1 (' + (p2Ui.p1Open" in tpl
     assert "grid-template-columns: repeat(4, 1fr)" in tpl
     assert "Then three caps apply" not in tpl and "Hard rules first" not in tpl

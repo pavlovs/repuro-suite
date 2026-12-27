@@ -86,10 +86,10 @@ def test_a_firm_reaches_crm_once_a_call_or_mail_was_made() -> None:
     for st, want in STATUS_STAGE.items():
         assert stage[f"{st}.de"] == want, st
     assert stage["broker.de"] == "crm"  # an enquiry made: CRM
-    assert got["open"] == {"open": 0, "all": len(recs)} and got["crm"] == {
+    assert got["open"] == {"open": 0, "all": len(recs) - 1} and got["crm"] == {
         "open": 13,
-        "all": 15,
-    }  # Lost and Deal are not to do; a contacted firm counts as having passed Actionable
+        "all": 14,
+    }  # Lost and Deal are not to do; Lost does not count (Roman 27.12); a contacted firm counts as having passed Actionable
 
 
 def test_the_crm_statuses_are_known_statuses() -> None:
@@ -266,14 +266,14 @@ def test_one_head_one_block_order_codes_folded() -> None:
         for x in (
             "p2HistBlk(",
             "p2ContactBlk(",
-            "p2TalkBlk(",
             "p2CompanyBlk(",
             "p2FinBlk(",
+            "p2TalkBlk(",
             "p2CodesBlk(",
             "p2ResearchBlk(",
         )
     ]
-    assert at == sorted(at)  # facts first, research last (Roman 16.12)
+    assert at == sorted(at)  # facts first, research last (Roman 16.12); "talking points should be below financials" (27.12)
     opened = _js_obj("P2_BLK_OPEN")
     assert all(
         "codes" not in v for v in opened.values()

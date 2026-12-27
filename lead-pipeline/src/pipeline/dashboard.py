@@ -450,6 +450,7 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
             " FROM activity_log WHERE field IN ('gf_email', 'gf_phone') GROUP BY domain, field) m ON a.id = m.mid"
         ):
             prov.setdefault(dom, {})[fld] = actor
+        lusha = lusha_state(conn)
         for row in rows:
             d = dict(row)
             # Convert any non-serialisable types to strings
@@ -461,6 +462,8 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
             if d.get("review_set"):
                 d["register_info"] = register_info(row)
                 d["contact_prov"] = prov.get(d["domain"]) or {}
+                if d["domain"] in lusha:
+                    d["lusha"] = {"at": lusha[d["domain"]], "found": lusha_found(d)}
             if d.get("scraped_text"):
                 if d.get("review_set"):
                     d["site_phone"] = site_phone(d["scraped_text"])
@@ -663,6 +666,14 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
         logger.warning("funnel_events read failed: %s", exc)
         funnel_events = {}
 
+    # Roman 27.12.2026: the batches saved out of the Funnel analysis
+    try:
+        with get_connection(db_path) as conn5:
+            batches = pipeline_db.custom_batches(conn5)
+    except sqlite3.Error as exc:
+        logger.warning("custom batches read failed: %s", exc)
+        batches = []
+
     # Roman 15.12.2026: already approached = the approach master plus the firm's own live fields,
     # matched on domain, name, register number, address and owners (src/pipeline/approach.py)
     approach_meta = _annotate_approach(records, contact_log)
@@ -672,6 +683,7 @@ def _load_data(db_path: Path, source_filter: Optional[str] = None) -> dict:
         "approach_master": approach_meta,
         "contact_log": contact_log,
         "funnel_events": funnel_events,
+        "batches": batches,
         "register_events": register_events,
         "funnel": funnel,
         "klass_counts": klass_counts,
@@ -856,6 +868,7 @@ PHASE2_FIELDS: frozenset[str] = frozenset(
         "contact_prov",
         "contact_confidence",
         "contact_source",  # "phone: Lusha (mobile)": the panel names Lusha as the source (17.12)
+        "lusha",  # when the firm was looked up in Lusha and what that gave (Roman 27.12)
         # Enriched panel (Roman 11.12): target owner, EBITDA band, address, region; record id (log rows)
         "target_owner",
         "ebitda_band",
@@ -1124,6 +1137,7 @@ def _phase2_payload(data: dict) -> dict:
         "funnel_events": {
             d: v for d, v in (data.get("funnel_events") or {}).items() if d in doms
         },
+        "batches": data.get("batches") or [],  # review-set firms only, as every save checks
         "register_events": {
             d: v for d, v in (data.get("register_events") or {}).items() if d in doms
         },
@@ -1133,20 +1147,68 @@ def _phase2_payload(data: dict) -> dict:
 _SITE_PHONE_RE = None
 
 
+def _national(number: str) -> str:
+    import re
+
+    return re.sub(r"^(?:00)?49(?=\d{5})|^0+", "", re.sub(r"\D", "", number.replace("(0)", "")))
+
+
+def _one_number(found: str, after: str) -> str:
+    """The first whole number in ``found``: it ends where a second number, "\u2013 24h" or a postcode with its city starts."""
+    import re
+
+    for m in re.finditer(r"\s*[/\u2013]\s*|\s+", found):
+        head, rest = found[: m.start()], found[m.end() :]
+        if len(_national(head)) < 7:
+            continue
+        second = len(re.sub(r"\D", "", rest)) >= 7
+        hours = "\u2013" in m.group() and (
+            not re.fullmatch(r"\d{1,4}", rest) or re.match(r"\s*(?:h\b|std|stunden|uhr|:)", after, re.I)
+        )
+        city = re.fullmatch(r"\d{5}", rest) and re.match(
+            r"\s+(?!Fax|Tel|Mobil|E-?[Mm]ail|Mail|Web|Www)[A-Z\u00c4\u00d6\u00dc][a-z\u00e4\u00f6\u00fc\u00df]{2}", after
+        )
+        if second or hours or city:
+            return head
+    return found
+
+
 def site_phone(text: Optional[str]) -> Optional[str]:
-    """First phone number after a Telefon / Tel. / Fon / Phone label in website text, or None."""
+    """First phone number after a Telefon / Tel. / Fon / Phone label in website text, or None. A number cut off after
+    its area code ("+49 (0) 421" before a dash the pattern did not know) is none: the next one counts (27.12)."""
     import re
 
     global _SITE_PHONE_RE
     if _SITE_PHONE_RE is None:
         _SITE_PHONE_RE = re.compile(
-            r"(?:Telefon|Tel\.?|Fon|Phone)\s*[:.]?\s*((?:\+|00)?\d[\d /().\-]{5,}\d)",
+            r"(?:Telefon|Tel\.?|Fon|Phone)\s*[:.]?\s*((?:\+|00)?\d[\d \xa0/().\-\u2013]{5,}\d)",
             re.I,
         )
-    m = _SITE_PHONE_RE.search(text or "")
-    if not m or len(re.sub(r"\D", "", m.group(1))) < 6:
-        return None
-    return " ".join(m.group(1).split())[:40]
+    for m in _SITE_PHONE_RE.finditer(text or ""):
+        number = _one_number(m.group(1), text[m.end() : m.end() + 16])
+        if 7 <= len(_national(number)) <= 13:
+            return " ".join(number.split())
+    return None
+
+
+def lusha_state(conn: sqlite3.Connection) -> dict[str, str]:
+    """{domain: when it was last looked up in Lusha}; {} before the first paid lookup created the table."""
+    try:
+        return dict(conn.execute("SELECT domain, MAX(at) FROM lusha_calls GROUP BY domain").fetchall())
+    except sqlite3.OperationalError:
+        return {}
+
+
+def lusha_found(d: dict) -> list[str]:
+    """What the Lusha lookup of a firm left in the record: "mail", "phone", both or nothing usable."""
+    try:
+        detail = json.loads(d.get("contact_route_detail") or "{}")
+    except (ValueError, TypeError):
+        detail = {}
+    detail = detail if isinstance(detail, dict) else {}
+    line = detail.get("phone_kind") == "direct" and not detail.get("phone_url")  # a line from their website has its page
+    return [w for w, ok in (("mail", str(d.get("contact_confidence") or "").startswith("found in Lusha")),
+                            ("phone", "phone: Lusha" in str(d.get("contact_source") or "") or line)) if ok]
 
 
 def register_info(row: sqlite3.Row) -> Optional[dict]:
@@ -1175,6 +1237,7 @@ def register_info(row: sqlite3.Row) -> Optional[dict]:
     if m and not out["number"]:
         out["type"], out["number"] = m.group(1), m.group(2)
     out["id"] = cid
+    out["at"] = reg.get("fetched_at")
     if cid:
         out["founded"] = reg.get("founded")
         out["owners"] = tree(reg.get("owners")) or None
@@ -1581,6 +1644,9 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         if not self._check_auth():
             return
         parts = urlparse(self.path).path.strip("/").split("/")
+        if parts[:2] == ["api", "custom-batches"]:
+            self._custom_batch(parts[2:], delete=True)
+            return
         if not (
             len(parts) == 3
             and parts[:2] == ["api", "contact-log"]
@@ -1735,6 +1801,9 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             return
         if urlparse(self.path).path.rstrip("/") == "/api/owner-lookup":
             self._post_owner_lookup()  # the button next to a corporate owner: Phase 2 logins too
+            return
+        if urlparse(self.path).path.strip("/").split("/")[:2] == ["api", "custom-batches"]:
+            self._custom_batch(urlparse(self.path).path.strip("/").split("/")[2:])  # Phase 2 logins too
             return
         if self._phase2_forbid("this action"):  # every other POST is a Phase 1 tool
             return
@@ -2325,6 +2394,58 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 break
         logger.exception("DB write error: %s", last_exc)
         self._json_error(500, "Internal server error")
+
+    def _custom_batch(self, rest: list[str], delete: bool = False) -> None:
+        """The batches of the Funnel analysis (Roman 27.12): POST /api/custom-batches {name, domains} saves one,
+        POST /api/custom-batches/<id> {domains} adds firms to it, DELETE /api/custom-batches/<id> deletes it.
+        Answers with every saved batch, so the page shows what is stored."""
+        if len(rest) > 1 or (rest and not re.fullmatch(r"\d{1,9}", rest[0])) or (delete and not rest):
+            self._json_error(404, "Not found")
+            return
+        batch_id = int(rest[0]) if rest else None
+        try:
+            payload = self._read_body()
+        except (json.JSONDecodeError, ValueError):
+            self._json_error(400, "Invalid JSON body")
+            return
+        if payload is None:
+            return
+        if not isinstance(payload, dict):
+            self._json_error(400, "JSON object expected")
+            return
+        name, domains = payload.get("name"), payload.get("domains")
+        if not delete:
+            if not isinstance(domains, list) or not all(isinstance(d, str) for d in domains):
+                self._json_error(400, "domains must be a list of firms")
+                return
+            name = " ".join(name.split()) if isinstance(name, str) else ""
+            if batch_id is None and not 1 <= len(name) <= 60:
+                self._json_error(400, "A batch needs a name of up to 60 characters")
+                return
+        actor = self._actor(parse_qs(urlparse(self.path).query).get("actor", [None])[0])
+        added = 0
+        try:
+            with get_connection(self.__class__._db_path) as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                if delete:
+                    pipeline_db.delete_custom_batch(conn, batch_id, actor)
+                else:
+                    batch_id, added = pipeline_db.save_custom_batch(conn, batch_id, name, domains, actor)
+                batches = pipeline_db.custom_batches(conn)
+        except pipeline_db.BatchRefused as exc:
+            self._json_error(exc.status, str(exc))
+            return
+        except sqlite3.Error as exc:
+            logger.warning("custom batch not saved: %s", exc)
+            self._json_error(503, "Database busy, please retry")
+            return
+        logger.info("custom batch #%s %s by %s, %d firms in", batch_id, "deleted" if delete else "saved", actor, added)
+        body = json.dumps({"ok": True, "id": batch_id, "added": added, "batches": batches}, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def _post_contact_log(self) -> None:
         """POST /api/contact-log {domain, channel, result, note, by} (Roman 11.12, funnel screen).

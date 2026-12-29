@@ -54,8 +54,10 @@ STAGES = (
     "Converted to deal",
 )
 OFF_FUNNEL = ("Hold", "Lost")
-# from here on a firm is a deal, with or without entries
+# from here on a firm is a deal, with or without entries: the stage, and the CRM buttons that lead there
 DEAL_STAGES = ("Indicative offer sent", "LOI", "Converted to deal")
+DEAL_STATUS = ("offer", "loi", "deal")  # company_records.outreach_status
+DEAL_RESULTS = ("Offer sent", "LOI signed")  # contact_log.result
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS entries (
@@ -91,15 +93,26 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
 
 
 def deal_firms(conn: sqlite3.Connection) -> dict[str, list[str]]:
-    """{domain: other names} of every firm that has entries or stands at a deal stage. What ALLEX holds on
-    these firms beyond public facts is for Roman's login only (dashboard._deal_view)."""
-    marks = ", ".join("?" * len(DEAL_STAGES))
+    """{domain: other names} of every firm that is or ever was a deal: a record that belongs to a group (Deals),
+    a deal stage, or an offer or LOI logged in the CRM. A deal that ends stays one. What ALLEX holds on these
+    firms beyond public facts is for Roman's login only (dashboard._deal_view). An offer or LOI that Chris logged
+    himself does not lock him out of his own firm; a note or a next step makes no deal."""
+
+    def marks(values: tuple[str, ...]) -> str:
+        return ", ".join("?" * len(values))
+
+    by_chris = f"SELECT domain FROM contact_log WHERE result IN ({marks(DEAL_RESULTS)}) AND domain IS NOT NULL AND lower(by) = 'chris'"
     out: dict[str, list[str]] = {
         r[0]: []
         for r in conn.execute(
-            f"SELECT domain FROM company_records WHERE master_stage IN ({marks})"
-            " OR domain IN (SELECT subject FROM entries)",
-            DEAL_STAGES,
+            f"""SELECT domain FROM company_records WHERE master_stage IN ({marks(DEAL_STAGES)})
+                OR domain IN (SELECT subject FROM entries WHERE kind = 'belongs to')
+                OR domain IN (SELECT domain FROM activity_log WHERE field = 'master_stage'
+                              AND (old_value IN ({marks(DEAL_STAGES)}) OR new_value IN ({marks(DEAL_STAGES)})))
+                OR domain IN (SELECT domain FROM contact_log WHERE result IN ({marks(DEAL_RESULTS)})
+                              AND lower(coalesce(by, '')) <> 'chris')
+                OR (outreach_status IN ({marks(DEAL_STATUS)}) AND domain NOT IN ({by_chris}))""",
+            DEAL_STAGES * 3 + DEAL_RESULTS + DEAL_STATUS + DEAL_RESULTS,
         )
     }
     for subject, text in conn.execute(
@@ -158,45 +171,54 @@ def _name(conn: sqlite3.Connection, subject: str) -> str:
     return _one(conn, subject, "name") or (firm["full_name"] if firm else subject)
 
 
-def find(conn: sqlite3.Connection, what: str) -> list[str]:
-    """Subjects that `what` names: an exact id, name or alias, else every record and firm containing it."""
-    q = " ".join((what or "").split()).lower()
+def _fold(text: str | None) -> str:
+    return " ".join((text or "").split()).casefold()  # SQLite's own lower() and LIKE leave Ä, Ö, Ü alone
+
+
+def find(conn: sqlite3.Connection, what: str) -> tuple[list[str], list[str]]:
+    """(exact, similar) subjects for `what`: exact = its id, domain, name or alias; similar = contains it."""
+    q = _fold(what)
     if not q:
-        return []
-    names = conn.execute(
-        "SELECT subject, text FROM entries WHERE closed_at IS NULL AND kind IN ('name', 'also called')"
-    ).fetchall()
-    exact = {r["subject"] for r in names if q in (r["text"].lower(), r["subject"])}
-    firm = _firm(conn, q)
-    if firm:
-        exact.add(firm["domain"])
-    if exact:
-        return sorted(exact)
+        return [], []
+    named = [
+        tuple(r)
+        for r in conn.execute(
+            "SELECT subject, text FROM entries WHERE closed_at IS NULL AND kind IN ('name', 'also called')"
+        )
+    ]
+    records = [(r[0], r[0]) for r in conn.execute("SELECT DISTINCT subject FROM entries")]
+    firms = conn.execute("SELECT domain, full_name FROM company_records ORDER BY domain").fetchall()
+    exact = {s for s, name in named + records if _fold(name) == q}
+    exact |= {f["domain"] for f in firms if q in (_fold(f["domain"]), _fold(f["full_name"]))}
     word = re.compile(r"(?<!\w)" + re.escape(q))
-    part = {
-        r["subject"]
-        for r in names
-        if word.search(r["text"].lower()) or word.search(r["subject"])
-    }
-    like = "%" + re.sub(r"([\\%_])", r"\\\1", q) + "%"
-    firms = conn.execute(
-        "SELECT domain FROM company_records WHERE full_name LIKE ? ESCAPE '\\' OR domain LIKE ? ESCAPE '\\' ORDER BY domain LIMIT 21",
-        (like, like),
-    )
-    return sorted(part) + [r["domain"] for r in firms if r["domain"] not in part]
+    similar = sorted({s for s, name in named + records if word.search(_fold(name))} - exact)
+    similar += [
+        f["domain"]
+        for f in firms
+        if (q in _fold(f["domain"]) or q in _fold(f["full_name"])) and f["domain"] not in {*exact, *similar}
+    ]
+    return sorted(exact), similar
 
 
-def _resolve(conn: sqlite3.Connection, what: str) -> str:
-    hits = find(conn, what)
-    if len(hits) == 1:
+def _shown(conn: sqlite3.Connection, subjects: list[str]) -> str:
+    more = " and more" if len(subjects) > 20 else ""
+    return "; ".join(f"{_name(conn, s)} [{s}]" for s in subjects[:20]) + more
+
+
+def _resolve(conn: sqlite3.Connection, what: str, write: bool = False) -> str:
+    """The one record `what` means. Reading takes a part of a name when it fits one record only; an entry is
+    written only to an exact id, domain, name or alias."""
+    exact, similar = find(conn, what)
+    hits = exact or similar
+    if len(exact) == 1 or (len(hits) == 1 and not write):
         return hits[0]
     if not hits:
         raise Refused(
             f"no record found for '{what}' in the Repuro records and the ALLEX firms (name, alias, domain)."
         )
-    shown = "; ".join(f"{_name(conn, s)} [{s}]" for s in hits[:20])
-    more = " and more" if len(hits) > 20 else ""
-    raise Refused(f"'{what}' fits several records, use one id: {shown}{more}")
+    if len(exact) > 1 or not write:
+        raise Refused(f"'{what}' fits several records, use one id: {_shown(conn, hits)}")
+    raise Refused(f"'{what}' is no exact name, use the id of the record you mean: {_shown(conn, hits)}")
 
 
 def _stage(conn: sqlite3.Connection, subject: str) -> str:
@@ -226,7 +248,7 @@ def _record(conn: sqlite3.Connection, subject: str, history: bool) -> str:
             else ""
         )
         lines.append(f"Stage: {firm['master_stage'] or 'none in ALLEX'}{since}")
-        if not rows:  # a firm without entries: what ALLEX itself knows
+        if "status" not in by_kind:  # no status on record: what ALLEX itself knows
             facts = {
                 "segment": firm["klass_segment"],
                 "prio": firm["prio_v2"],
@@ -351,12 +373,19 @@ def add_entry(
     replaces = list(dict.fromkeys(replaces or []))
     conn.execute("BEGIN IMMEDIATE")
     try:
-        if kind == "name" and not find(conn, record):
-            subject = re.sub(r"[^a-z0-9.]+", "-", record.lower()).strip("-")
+        exact, similar = find(conn, record)
+        started = ""
+        if kind == "name" and not exact:
+            subject = re.sub(r"[^a-z0-9.]+", "-", (record or "").lower()).strip("-")
             if not subject:
                 raise Refused("record is empty.")
+            if find(conn, subject)[0]:
+                raise Refused(f"the record [{subject}] exists already, use this id.")
+            started = f"new record [{subject}]" + (
+                f", not linked to: {_shown(conn, similar)}" if similar else ""
+            )
         else:
-            subject = _resolve(conn, record)
+            subject = _resolve(conn, record, write=True)
         firm = _firm(conn, subject)
         if kind == "stage" and not firm:
             raise Refused(f"{subject} is not a firm in ALLEX, so it has no stage. Use kind 'status'.")
@@ -399,7 +428,8 @@ def add_entry(
             conn.execute("ROLLBACK")
         raise
     gone = f"; moved to history: {', '.join(f'#{i}' for i in replaces)}" if replaces else ""
-    return f"added to {name}: [{kind}] {stored['text']} {_tail(stored)}{gone}"
+    line = f"added to {name}: [{kind}] {stored['text']} {_tail(stored)}{gone}"
+    return f"{line}\n{started}" if started else line
 
 
 def _as_owner(path: str) -> None:
@@ -446,6 +476,8 @@ def main() -> None:
         out = {"ok": False, "text": str(exc)}
     except ValueError as exc:
         out = {"ok": False, "text": f"the request is no JSON object: {exc}"}
+    except Exception as exc:  # the caller always gets one line; add_entry has rolled back by now
+        out = {"ok": False, "text": f"error in the records: {type(exc).__name__}: {exc}. Nothing was changed."}
     print(json.dumps(out))
 
 

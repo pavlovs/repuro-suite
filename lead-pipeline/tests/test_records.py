@@ -18,7 +18,8 @@ CREATE TABLE activity_log (id INTEGER PRIMARY KEY, domain TEXT, actor TEXT, fiel
   new_value TEXT, changed_at TEXT DEFAULT (datetime('now')));
 CREATE TABLE contact_log (id INTEGER PRIMARY KEY, domain TEXT, at TEXT, by TEXT, channel TEXT, result TEXT, note TEXT);
 INSERT INTO company_records (domain, full_name, master_stage, master_stage_no) VALUES
-  ('alpha-med.de', 'Alpha Med GmbH', 'Letter Sent', 4), ('alpha-lab.de', 'Alpha Lab GmbH', NULL, NULL);
+  ('alpha-med.de', 'Alpha Med GmbH', 'Letter Sent', 4), ('alpha-lab.de', 'Alpha Lab GmbH', NULL, NULL),
+  ('oeko.de', 'ÖKO Ärztebedarf GmbH', NULL, NULL);
 """
 
 
@@ -52,6 +53,39 @@ def test_every_name_of_a_deal_leads_to_the_same_record(conn):
     want = db.look_up(conn, "Tiger")
     for q in ("tiger", "alpha-med.de", "Alpha Med GmbH", "Alpha Med", " ALPHA-MED.DE "):
         assert db.look_up(conn, q) == want
+
+
+def test_capital_umlauts_are_found(conn):
+    for q in ("ÖKO Ärztebedarf GmbH", "öko ärztebedarf gmbh", "ärztebedarf"):
+        assert "[oeko.de]" in db.look_up(conn, q)
+
+
+@pytest.mark.parametrize("record", ["Tig", "Alpha Med", "oeko", "alpha"])
+def test_an_entry_goes_to_an_exact_name_only(conn, record):
+    """Reading takes a part of a name, writing never does: "Tiger" once hit a firm called after its founder."""
+    before = rows(conn)
+    with pytest.raises(db.Refused, match=r"use the id of the record you mean: .*\[.*\.de\]"):
+        db.add_entry(conn, record, "note", "x", "05.12.2026", "chat", "Roman")
+    assert rows(conn) == before
+    for exact in ("tiger", "Alpha Med GmbH", "ALPHA-MED.DE", "ÖKO ÄRZTEBEDARF GMBH"):
+        assert db.add_entry(conn, exact, "note", f"for {exact}", "05.12.2026", "chat", "Roman").startswith("added to")
+
+
+def test_a_new_record_says_what_it_is_not_linked_to(conn):
+    said = db.add_entry(conn, "Alpha", "name", "Alpha Fund", "05.12.2026", "chat", "Roman")
+    assert "new record [alpha], not linked to: " in said and "[alpha-med.de]" in said and "[alpha-lab.de]" in said
+    assert db.look_up(conn, "Alpha Fund").startswith("Repuro > ALLEX firms > Alpha Fund [alpha]")
+    with pytest.raises(db.Refused, match=r"\[alpha\] exists already"):
+        db.add_entry(conn, "Alpha!", "name", "Something else", "06.12.2026", "chat", "Roman")
+
+
+def test_allex_facts_stay_until_there_is_a_status(conn):
+    conn.execute("UPDATE company_records SET outreach_status = 'callback', manual_note = 'ruft an' WHERE domain = 'alpha-lab.de'")
+    db.add_entry(conn, "alpha-lab.de", "note", "Knows the owner of Tiger.", "05.12.2026", "chat", "Roman")
+    now = db.look_up(conn, "alpha-lab.de")
+    assert "ALLEX outreach: callback" in now and "ALLEX note: ruft an" in now and "Notes: Knows the owner" in now
+    db.add_entry(conn, "alpha-lab.de", "status", "Wants to be called in March.", "06.12.2026", "call", "Roman")
+    assert "ALLEX note" not in db.look_up(conn, "alpha-lab.de")
 
 
 def test_ambiguous_or_unknown_name_is_refused_not_guessed(conn):
@@ -132,7 +166,7 @@ def test_record_that_is_no_firm(conn):
 
 def test_overview_and_plain_allex_firm(conn):
     conn.execute("INSERT INTO contact_log (domain, at, by, channel, result) VALUES ('alpha-lab.de', '2026-12-10', 'roman', 'call', 'no answer')")
-    assert db.look_up(conn) == "Repuro\n- Deals: 1 records\n- ALLEX firms: 2, look one up by name or domain"
+    assert db.look_up(conn) == "Repuro\n- Deals: 1 records\n- ALLEX firms: 3, look one up by name or domain"
     assert "ALLEX contact 10.12.2026: roman, call, no answer" in db.look_up(conn, "alpha-lab.de")
 
 
@@ -171,6 +205,37 @@ def test_command_line_never_creates_a_database(tmp_path):
     assert not got["ok"] and "no database" in got["text"] and not (tmp_path / "none.db").exists()
 
 
-def test_deal_firms_are_those_with_entries_or_at_a_deal_stage(conn):
-    conn.execute("INSERT INTO company_records (domain, full_name, master_stage) VALUES ('loi.de', 'Loi GmbH', 'LOI'), ('lost.de', 'Lost GmbH', 'Lost')")
-    assert db.deal_firms(conn) == {"alpha-med.de": ["Tiger"], "loi.de": []}
+def test_command_line_answers_one_line_on_any_error(tmp_path):
+    (tmp_path / "t.db").write_text("this is no database, only some text that is long enough to be read")
+    got = call(tmp_path / "t.db", {"do": "look_up", "what": "Tiger"})
+    assert not got["ok"] and "error in the records" in got["text"] and "Nothing was changed" in got["text"]
+
+
+def test_deal_firms_are_and_stay_those_that_ever_were_a_deal(conn):
+    def firm(domain, stage=None, status=None):
+        conn.execute("INSERT INTO company_records (domain, full_name, master_stage, outreach_status) VALUES (?, ?, ?, ?)", (domain, domain, stage, status))
+
+    def logged(domain, result, by):
+        conn.execute("INSERT INTO contact_log (domain, at, by, result) VALUES (?, '2026-12-10', ?, ?)", (domain, by, result))
+
+    firm("loi.de", "LOI")
+    firm("lost.de", "Lost")  # never a deal
+    firm("was-loi.de", "Hold")
+    conn.execute("INSERT INTO activity_log (domain, actor, field, old_value, new_value) VALUES ('was-loi.de', 'roman', 'master_stage', 'LOI', 'Hold')")
+    firm("offer.de", None, "offer")
+    logged("offer.de", "Offer sent", "Roman")
+    firm("was-offer.de", None, "declined")
+    logged("was-offer.de", "Offer sent", "Roman")
+    firm("old-deal.de", None, "deal")  # status without a log row
+    logged(None, "Offer sent", "Chris")  # a damaged row opens nothing
+    firm("nobody.de", None, "hold")
+    logged("nobody.de", "Offer sent", None)
+    firm("chris.de", None, "offer")  # his own offer: he goes on working on the firm
+    logged("chris.de", "Offer sent", "Chris")
+    firm("nda.de", None, "nda")
+    logged("nda.de", "NDA signed", "Roman")
+    db.add_entry(conn, "alpha-lab.de", "note", "Knows Tiger.", "05.12.2026", "chat", "Roman")  # a note makes no deal
+    want = {"alpha-med.de": ["Tiger"], "loi.de": [], "was-loi.de": [], "offer.de": [], "was-offer.de": [], "old-deal.de": [], "nobody.de": []}
+    assert db.deal_firms(conn) == want
+    logged("chris.de", "LOI signed", "Roman")  # from here on it is Roman's
+    assert set(db.deal_firms(conn)) == {*want, "chris.de"}

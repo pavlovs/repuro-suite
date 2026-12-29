@@ -918,7 +918,7 @@ DEAL_PUBLIC_FIELDS: frozenset[str] = frozenset(
         "in_master", "master_segment", "master_role", "master_prio",
         # already approached: letter dates and the safe proof text, so nobody writes to the firm again
         "briefaktion", "outreach_sent_at", "followup1_at", "followup2_at", "master_approached",
-        "appr", "appr_proof", "appr_lines", "appr_phase", "appr_recontact",
+        "appr", "appr_proof", "appr_lines", "appr_phase",
     }
 )
 # Contact and CRM fields a later Phase 2 step will write (the Phase 1 contact and outreach columns).
@@ -1168,7 +1168,7 @@ def _phase2_payload(data: dict, deals: dict[str, list[str]]) -> dict:
         "dropoff": {"stages": [], "total": 0},
         "required_fields": data.get("required_fields", []),
         "approach_master": data.get("approach_master") or {},
-        "last_edited_domain": last if last in doms else "",
+        "last_edited_domain": last if last in doms and last not in deals else "",
         "review_research": {
             d: v for d, v in (data.get("review_research") or {}).items() if d in doms
         },
@@ -1179,8 +1179,14 @@ def _phase2_payload(data: dict, deals: dict[str, list[str]]) -> dict:
             d: v for d, v in (data.get("talking_points") or {}).items() if d in doms and d not in deals
         },
         "contact_log": {
-            # a deal firm: that and when someone called or wrote, not what came of it
-            d: [{**e, "result": None, "note": None} for e in v] if d in deals else v
+            # a deal firm: that and when someone called or wrote, not what came of it, and no meeting
+            d: [
+                {**e, "result": "Contacted", "note": None}
+                for e in v
+                if e["channel"] in ("Call", "Mail", "Letter")
+            ]
+            if d in deals
+            else v
             for d, v in (data.get("contact_log") or {}).items()
             if d in doms
         },

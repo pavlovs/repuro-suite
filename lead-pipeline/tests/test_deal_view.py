@@ -16,6 +16,7 @@ from src.pipeline import db as pipeline_db
 from src.pipeline import records
 
 HIDDEN = {  # what the Phase 2 view shows of other firms and never of a deal firm
+    "appr_recontact",  # free text from the approach list
     "master_stage",
     "master_stage_no",
     "outreach_status",
@@ -79,7 +80,7 @@ def deals(db: Path) -> Path:  # noqa: F811
         city="Bremen",
         **FACTS,
     )
-    # no deal stage, but Roman keeps a record on it
+    # no deal stage, but Roman's records count it among the deals
     _insert(
         db,
         "entry.de",
@@ -92,10 +93,13 @@ def deals(db: Path) -> Path:  # noqa: F811
             conn, "deal.de", "Roman", "Call", "NDA signed", f"{MARK} log"
         )
         pipeline_db.add_contact_log(
+            conn, "deal.de", "Roman", "Meeting", "Meeting held", f"{MARK} meeting"
+        )
+        pipeline_db.add_contact_log(
             conn, "www.phase2.de", "Chris", "Call", "Reached", "ruft zurück"
         )
     conn = records.connect(str(db))
-    for kind, text in (("also called", "Luchs"), ("status", f"{MARK} status")):
+    for kind, text in (("also called", "Luchs"), ("belongs to", "Deals"), ("status", f"{MARK} status")):
         records.add_entry(conn, "entry.de", kind, text, "01.12.2026", "chat", "Roman")
     conn.close()
     return db
@@ -128,17 +132,47 @@ def test_chris_gets_the_firm_without_the_deal(server: str, deals: Path) -> None:
         "2025-06-10",
     )
     (row,) = data["contact_log"]["deal.de"]
-    assert row["by"] == "Roman" and row["result"] is None and row["note"] is None
+    assert (row["by"], row["result"], row["note"]) == ("Roman", "Contacted", None)
+    assert "Contacted" not in pipeline_db.CONTACT_RESULT_STATUS  # it says nothing about the outcome
     st, page = _req(server, "/", user="chris")
     assert st == 200 and "Muster Medical GmbH" in page.decode()
     for text in (json.dumps(data, ensure_ascii=False), page.decode()):
         for secret in (MARK, "TIGER", "Luchs", "77330", "7731", "7732"):
             assert secret not in text
-    assert "NDA signed" not in json.dumps(data) and not {
+    assert "NDA signed" not in json.dumps(data) and "Meeting held" not in json.dumps(data) and not {
         "entries",
         "deals",
         "deal_firms",
     } & set(data)
+
+
+def test_the_last_edited_firm_is_not_named_when_it_is_a_deal(deals: Path) -> None:  # noqa: F811
+    data = dash._load_data(deals)
+    firms = dash._deals(deals)
+    for last, want in (("deal.de", ""), ("www.phase2.de", "www.phase2.de")):
+        assert dash._phase2_payload({**data, "last_edited_domain": last}, firms)["last_edited_domain"] == want
+
+
+def test_an_offer_takes_the_firm_out_of_chris_reach_and_a_note_does_not(server: str, db: Path) -> None:  # noqa: F811
+    def chris_writes() -> int:
+        body = {"domain": "www.phase2.de", "channel": "Call", "result": "Reached"}
+        return _req(server, "/api/contact-log", user="chris", method="POST", body=body)[0]
+
+    before = _data(server, "chris")
+    conn = records.connect(str(db))
+    records.add_entry(conn, "www.phase2.de", "note", f"{MARK} note", "01.12.2026", "chat", "Roman")
+    conn.close()
+    assert _data(server, "chris")["records"] == before["records"] and chris_writes() == 200
+    offer = {"domain": "www.phase2.de", "channel": None, "result": "Offer sent", "note": f"{MARK} 4 M"}
+    assert _req(server, "/api/contact-log", user="roman", method="POST", body=offer)[0] == 200
+    lost = {**offer, "result": "Lost", "note": f"{MARK} no"}
+    for step in (None, lost):  # it stays hidden after the deal has ended
+        if step:
+            assert _req(server, "/api/contact-log", user="roman", method="POST", body=step)[0] == 200
+        data = _data(server, "chris")
+        rec = next(r for r in data["records"] if r["domain"] == "www.phase2.de")
+        assert not rec.get("outreach_status") and MARK not in json.dumps(data)
+        assert "Offer sent" not in json.dumps(data["contact_log"]) and chris_writes() == 403
 
 
 def test_other_firms_and_roman_see_what_they_saw(server: str, deals: Path) -> None:  # noqa: F811

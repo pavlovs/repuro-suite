@@ -10,7 +10,7 @@ ALLEX dashboard v2.1.73, on top of v2.1.57. Built and tested 29.12.2026, not dep
 
 ### Suite (deal records)
 - New table `entries` in pipeline.db: status, stage, next step, terms, decision, file and note per firm or topic, each with date, person and source; a new entry moves the old one into the history. `src/pipeline/records.py` reads and writes it and answers one JSON request on stdin (`python3 /app/allex/src/pipeline/records.py`), which is what the Repuro MCP calls over `flyctl ssh console`. No web address, no key.
-- Phase 2 logins get only public facts of a deal firm (entries, or stage Indicative offer sent, LOI, Converted to deal): stage, status, notes, next step, figures, talking points, contact-log text and a codename in the name stay on the server, in the page data and in the Excel export. They can't change these firms.
+- Phase 2 logins get only public facts of a deal firm (one that belongs to a group in the entries, or is or ever was at an offer, LOI or deal; an offer Chris logged himself does not count): stage, status, notes, next step, figures, talking points, contact-log text and a codename in the name stay on the server, in the page data and in the Excel export. They can't change these firms.
 - The Excel master import no longer overwrites the stage of a firm whose stage is kept in the entries.
 
 ## v2.1.57 — 2026-12-27

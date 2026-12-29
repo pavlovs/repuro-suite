@@ -222,7 +222,7 @@ def test_talking_points_newest_version_verified_only(tmp_path: Path, monkeypatch
 
 def test_talking_points_reach_chris_and_stand_below_financials() -> None:
     data = {"records": [{"domain": "a.de", "review_set": "S"}, {"domain": "z.de"}], "talking_points": {"a.de": {"hook": ["x"]}, "z.de": {"hook": ["y"]}}}
-    assert _phase2_payload(data)["talking_points"] == {"a.de": {"hook": ["x"]}}
+    assert _phase2_payload(data, {})["talking_points"] == {"a.de": {"hook": ["x"]}}
     body = TPL[TPL.index("function p2PanelBody(") :][:420]
     # Roman 27.12: "financials and company are both fixed and very important to decide if we even need talking points"
     assert "p2ContactBlk(r, v, id) + p2CompanyBlk(r, v, id) + p2FinBlk(r, v, id) + (id === 'longlist' ? '' : p2TalkBlk(r))" in body

@@ -175,7 +175,7 @@ def test_phase2_payload_carries_register_of_review_firms_only() -> None:
         ],
         "review_register": {"a.de": {"owners": []}, "z.de": {"owners": []}},
     }
-    out = _phase2_payload(data)
+    out = _phase2_payload(data, {})
     assert out["review_register"] == {"a.de": {"owners": []}}
     assert out["records"] == [
         {"domain": "a.de", "review_set": "S", "act_decision": "call"}
@@ -463,7 +463,7 @@ def test_contact_log_and_register_events_in_phase2_payload(db: Path) -> None:
         assert pipeline_db.register_events_by_domain(conn) == {}  # table not built yet: empty state
         conn.execute("CREATE TABLE register_events (domain TEXT, date TEXT, text TEXT)")
         conn.execute("INSERT INTO register_events VALUES ('dealer.de', '2024-03-01', 'New managing director')")
-    out = _phase2_payload(_load_data(db))
+    out = _phase2_payload(_load_data(db), {})
     assert set(out["contact_log"]) == {"dealer.de"}
     assert out["register_events"] == {"dealer.de": [{"domain": "dealer.de", "date": "2024-03-01", "text": "New managing director"}]}
 

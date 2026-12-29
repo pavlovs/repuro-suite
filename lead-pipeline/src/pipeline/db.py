@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Generator, Optional
 
+from src.pipeline import records as repuro_records
 from src.pipeline.models import CompanyRecord
 
 log = logging.getLogger(__name__)
@@ -811,6 +812,7 @@ def ensure_schema(db_path: Path) -> None:
         _ensure_contact_log(conn)
         for sql in _CREATE_CUSTOM_BATCHES:
             conn.execute(sql)
+        repuro_records.ensure_schema(conn)
 
 
 def upsert_company(
@@ -1731,7 +1733,8 @@ def import_master(xlsx: Path, db_path: Path, dry_run: bool = False) -> dict[str,
     without a domain) becomes a record: source 'master import', review set vMaster (12.12),
     segment, role and prio from the master; a row without a domain gets the key
     'nodomain-<name>'. Every other record of a review set gets in_master = 0. Nothing a person set
-    in ALLEX is overwritten. Idempotent: a second run changes nothing.
+    in ALLEX is overwritten, nor the stage of a firm whose stage is kept in the Repuro records.
+    Idempotent: a second run changes nothing.
 
     Returns counts: rows, matched, created, mirror_changed, owner_set, owner_kept, duplicates, not_in_master
     (review-set records outside the master), in_master (records flagged after the run).
@@ -1779,6 +1782,7 @@ def import_master(xlsx: Path, db_path: Path, dry_run: bool = False) -> dict[str,
             (r["domain"] or "").lower(): r["domain"]
             for r in conn.execute("SELECT domain FROM company_records").fetchall()
         }
+        own_stage = repuro_records.firms_with_stage(conn)
         seen: set[str] = set()
         for line in sheet[1:]:
             name = cell(line, "Name")
@@ -1858,6 +1862,8 @@ def import_master(xlsx: Path, db_path: Path, dry_run: bool = False) -> dict[str,
                 + " FROM company_records WHERE domain = ?",
                 (rec_dom,),
             ).fetchone()
+            if cur is not None and rec_dom in own_stage:
+                mirror.update({c: cur[c] for c in ("master_stage_no", "master_stage")})
             upd: dict[str, object] = {}
             if (
                 cur is None

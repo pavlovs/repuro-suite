@@ -14,7 +14,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 from src.config import settings
 from src.pipeline import db as pipeline_db
@@ -952,6 +952,7 @@ def vmaster_rows(
     review_set: str = "vMaster",
     db_path: Optional[Path] = None,
     reviewed_only: bool = True,
+    view: Optional[Callable[[dict], dict]] = None,
 ) -> list[dict[str, object]]:
     """One dict per record of the set, keys = VMASTER_EXPORT_COLUMNS, sorted by outcome then name.
 
@@ -961,6 +962,7 @@ def vmaster_rows(
     Reviewed with Prio 4 Out (the master's convention: its KPI rows drop Prio 4 Out), a 2025 letter keeps
     its letter stage.
     Read-only: the DB is opened with mode=ro and must exist (no schema migration, no file created).
+    view: what the reader may see of a record (dashboard._deal_view for a Phase 2 login); None = all.
     """
     db_path = Path(db_path or settings.PIPELINE_DB_PATH)
     if not db_path.is_file():
@@ -976,7 +978,7 @@ def vmaster_rows(
         ).fetchall()
     out: list[dict[str, object]] = []
     for r in recs:
-        rd = dict(r)
+        rd = view(dict(r)) if view else dict(r)
         _, stage = funnel_stage(rd)
         set_at = max(rd.get("taxo2_set_at") or "", rd.get("taxo_updated_at") or "")
         out.append(
@@ -1061,11 +1063,12 @@ def vmaster_xlsx_bytes(
     review_set: str = "vMaster",
     db_path: Optional[Path] = None,
     reviewed_only: bool = True,
+    view: Optional[Callable[[dict], dict]] = None,
 ) -> tuple[int, bytes]:
     """(row count, xlsx bytes) for the dashboard download `GET /api/export-vmaster`."""
     import io
 
-    rows = vmaster_rows(review_set, db_path, reviewed_only)
+    rows = vmaster_rows(review_set, db_path, reviewed_only, view)
     buf = io.BytesIO()
     _vmaster_sheet(rows, f"{review_set} export").save(buf)
     return len(rows), buf.getvalue()

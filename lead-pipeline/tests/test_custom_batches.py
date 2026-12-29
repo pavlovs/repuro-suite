@@ -38,7 +38,7 @@ def test_a_batch_is_saved_grows_and_goes_and_the_firms_stay(server: str, db: Pat
     st, two = _call(server, "POST", f"/{one['id']}", {"domains": ["dealer.de", "other.de"]}, user="chris")
     assert st == 200 and two["added"] == 1 and two["batches"][0]["domains"] == ["dealer.de", "www.service.de", "other.de"]
     data = _load_data(db)
-    assert data["batches"] == two["batches"] == _phase2_payload(data)["batches"]
+    assert data["batches"] == two["batches"] == _phase2_payload(data, {})["batches"]
     assert {r["domain"]: r["review_set"] for r in data["records"]} == before  # the firms keep their old batch
     st, gone = _call(server, "DELETE", f"/{one['id']}", user="chris")
     assert st == 200 and gone["batches"] == [] and _load_data(db)["batches"] == []

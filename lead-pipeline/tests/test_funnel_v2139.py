@@ -70,7 +70,7 @@ def test_responsible_row_filter_and_batch_labels() -> None:
     tpl = _tpl()
     # v4 (16.12): Responsible sits next to Priority in the head of every stage
     assert "[['roman', 'RD'], ['chris', 'CS']].map(function(w) { return '<button type=\"button\" class=\"' + (o === w[0] ? 'on' : '') + '\" data-who-set=\"' + w[0]" in tpl
-    head = tpl[tpl.index("function p2PanelHead") : tpl.index("// History: every logged call")]
+    head = tpl[tpl.index("function p2PanelHead") : tpl.index("// History: every contact on record")]
     assert "data-prio-set" in head and "data-who-set" in head
     assert tpl.count("p2PanelHead(r, v, id)") == 5  # the definition, then Long list, Enriched, Actionable, CRM
     assert "by: stage === 'actionable' ? p2Who(r) : actorLabel(getActor())" in tpl  # the log's by follows the row

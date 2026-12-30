@@ -80,16 +80,18 @@ def test_a_firm_reaches_crm_once_a_call_or_mail_was_made() -> None:
         + json.dumps(log)
         + "; pf.batch = 'S';"
         "console.log(JSON.stringify({ stage: DATA.records.map(function(r) { return [r.domain, p2StageOf(r)]; }),"
-        " open: p2Tally('actionable'), crm: p2Tally('crm') }));"
+        " open: p2Tally('actionable'), crm: p2Tally('crm'),"
+        " todo: p2FunnelRows().filter(function(r) { return p2InStage('crm', r) && p2Open('crm', r); }).length }));"
     )
     stage = dict(got["stage"])
     for st, want in STATUS_STAGE.items():
         assert stage[f"{st}.de"] == want, st
     assert stage["broker.de"] == "crm"  # an enquiry made: CRM
     assert got["open"] == {"open": 0, "all": len(recs) - 1} and got["crm"] == {
-        "open": 13,
+        "open": 0,
         "all": 14,
-    }  # Lost and Deal are not to do; Lost does not count (Roman 27.12); a contacted firm counts as having passed Actionable
+    }  # the tab counts what is due (Roman 30.12), nothing here has a date; Lost does not count (Roman 27.12)
+    assert got["todo"] == 13  # Lost and Deal are not to do; a contacted firm counts as having passed Actionable
 
 
 def test_the_crm_statuses_are_known_statuses() -> None:

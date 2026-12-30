@@ -15,8 +15,13 @@ Never from one field, one sheet, a batch tag or memory.
   `/data/approach_master.csv` and `.meta.json` with `fly ssh console` first (prod write: Roman's go), then put both.
 - Sources: Sent_BA1-7 / Sent_BA8 (longlist v3), Flo's tracker v6 Serienbriefe (dates, CRM status, March and September 2026 mails,
   register number), BA9/BA10 mail list, mailbox scan, HubSpot, vMaster Targets, ALLEX live fields and contact log, dealroom deals,
-  `data/approach_manual.csv` (Roman's recontact marks, aliases, sister links), and the broker lists (below). Not covered: Flo's
-  own mailbox, unlogged calls, platform messages nobody logged.
+  `data/approach_manual.csv` (Roman's recontact marks, aliases, sister links, and single contacts nobody else holds: kind reply, call,
+  meeting, mail or letter with date and outcome), Granola meetings, and the broker lists (below). Not covered: Flo's own mailbox,
+  unlogged calls, platform messages nobody logged.
+- Granola (Roman 30.12.2026, MedCare's call of 29.09. was missing): newest `data/input/*_granola_meetings.json`, matched by the invited mail
+  domain, known firms only. Refresh before a rebuild: list all meetings with the Granola connector and store only id, time and
+  mail domains, never titles or names (private meetings are in there). 142 of 212 meetings on 30.12 name no outside address: those
+  calls need a row in `approach_manual.csv`.
 - Broker listings (Roman 15.12.2026, after Flo's Med-Tec enquiry via Sparrings & Partner was missed and the firm re-approached):
   sale listings on DUB, nexxt-change, Calandi, biz-trade, itukv, Everto, DealCircle, Sparrings & Partner ... are anonymous, so the
   firm-keyed master never saw them. The build reads Flo's lists (`3_Deals/2_Target approach/260824_Broker_Deals_Uebersicht_FC.xlsx`,
@@ -37,7 +42,7 @@ Never from one field, one sheet, a batch tag or memory.
   and sister firms at the same address or with the same owning company are caught.
 - Verdicts: APPROACHED (proof), RELATED (linked firm approached), CHECK (tag without proof, same owner person, other TLD),
   NO RECORD FOUND (in the listed sources; never "not approached" as a fact). A batch tag alone is never proof (Roman 11.12).
-- ALLEX shows the verdict as a chip on every panel and every proof line (date, what, sources) in the Approach section at the top of each record (v2.1.49) and refuses Enrich, Call, Mail, Dig deeper and contact research (409) for
+- ALLEX shows every contact once (date, what, sources on hover) in History, counts them in the badge on every panel (v2.1.59, `approach.contacts`), and refuses Enrich, Call, Mail, Dig deeper and contact research (409) for
   APPROACHED and RELATED firms unless `approach_manual.csv` holds Roman's `recontact` mark (`src/pipeline/approach.py`).
 
 ## Core Working Principles

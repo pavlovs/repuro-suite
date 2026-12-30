@@ -1391,12 +1391,13 @@ input, select, textarea { font: inherit; color: inherit; }
 .pf .queue-head { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--line); }
 .pf .funnel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 12px; white-space: nowrap; justify-items: center; }
 .pf .funnel button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0 4px; color: var(--ink-3); font-weight: 500; text-align: center; }
-.pf .funnel button .n { font-size: 13px; font-weight: 700; color: var(--ink-2); line-height: 1.2; }
+.pf .funnel button .n { font-size: 13px; font-weight: 700; color: var(--ink-3); line-height: 1.2; }
 .pf .funnel button .n .w { font-size: 13px; font-weight: 700; color: var(--ink-3); }
 .pf .funnel button.on .n .w { color: var(--ink-3); }
 .pf .funnel button:hover { color: var(--ink); }
 .pf .funnel button { position: relative; padding-bottom: 6px; }
 .pf .funnel button.on, .pf .funnel button.on .n { color: var(--ci-brand); font-weight: 700; }
+.pf .funnel button .n.duen, .pf .funnel button.on .n.duen { color: var(--ci-alert); }  /* due firms in CRM, the one red number */
 .pf .funnel button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--ci-brand); }
 .pf .batch .ms-btn { height: 34px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .pf .batch .ms-btn.on { border-color: var(--line-2); color: var(--ink); }
@@ -2122,6 +2123,7 @@ if (SERVE_MODE) {
       if (DATA.approach_master && DATA.approach_master.loaded === false) showToast('Approach master not loaded: approach flags come from ALLEX fields only', 'err', 10000);
       p2MergeLocal(_dataFetchAt);  // funnel saves made while this load was on its way
       assignRefIds(DATA.records);
+      p2DayStart(true);
       // Restore last-viewed record: localStorage → activity_log fallback → first sorted
       var restoredIdx = -1;
       try {
@@ -2594,7 +2596,6 @@ function t2ThesisFit(r) { var k = T2_PRIO_RANK[r.taxo_cell]; return k ? 5 - k : 
 var P2_MEETING = { 'Meeting arranged': 1, 'Meeting agreed': 1, 'Meeting held': 1 };
 var P2_STATUS_STAGE = { followup1: 5, followup2: 6, contact: 8, meetingset: 8, meeting: 9, nda: 9, financials: 10, offer: 11, loi: 12, deal: 13 };
 // BA11 is a tag, never sent (db.py)
-var P2_SENT_BATCHES = ['BA1','BA2','BA3','BA4','BA5','BA6','BA7','BA8','BA9','BA10','testbatch'];
 // known consolidators and comparables (context/project-brief.md): a firm they own is part of a group (extract2.py)
 var P2_KNOWN_GROUPS = { 'asker': 'Asker, listed buy-and-build', 'healthcare holding schweiz': 'Healthcare Holding Schweiz', 'palex': 'Palex', 'probo medical': 'Probo Medical' };
 // a company as owner (extract2.py COMPANY): Family only for a named person or an Erbengemeinschaft
@@ -2640,6 +2641,8 @@ function p2StatusAfter(cur, result) {
 }
 
 // --- state: batch, stage, the firm per stage (by domain); the rest is this session only
+var p2LinkDay = '';  // the page was opened by a link to a stage, a firm or a batch today: it stays there
+var p2Day = (function() { try { return localStorage.getItem('allex_p2day') || ''; } catch(e) { return ''; } })();
 var pf = (function() { try { return JSON.parse(localStorage.getItem('allex_p2f') || '{}') || {}; } catch(e) { return {}; } })();
 pf.sel = pf.sel && typeof pf.sel === 'object' ? pf.sel : {};
 (function() {  // ?batch=&stage=&firm= (the mock's deep link; screenshots, links in mails)
@@ -2647,6 +2650,7 @@ pf.sel = pf.sel && typeof pf.sel === 'object' ? pf.sel : {};
   if (q.get('batch')) pf.batch = q.get('batch');
   if (q.get('stage')) pf.stage = q.get('stage');
   if (q.get('firm')) pf.sel[pf.stage || 'enriched'] = q.get('firm');
+  if (q.get('batch') || q.get('stage') || q.get('firm')) p2LinkDay = p2WorkDay(Date.now());
 })();
 var p2Keep = {};      // stage -> {domain: 1}: decided here this session, stays listed with its decision word
 var p2Ui = { tree: {}, more: false, evidence: false, logOpen: false, filterOpen: false, drafts: {}, res: {}, crmCh: {} };
@@ -2716,6 +2720,42 @@ function p2ShowFirms(label, doms, first) {
   p2Keep = {};
   document.querySelector('.side-mode[data-mode="funnel"]').click();  // as a click on the rail
 }
+// The first look of a day starts where something waits (Roman 30.12, from "where is actually stuff that requires
+// attention?"): CRM when a firm of the signed-in person is due, else Actionable when one is open there, else Enriched.
+// Later that day a reload stays where the person was. Yesterday's batch, filters and search go when they would hide one
+// of these firms. It starts on the data in hand, which can be days old, and once more when the fresh data is in, unless
+// the person has clicked or typed that day: the page never changes under their hands
+var p2MeKnown = false, p2DayTried = '', p2DayFresh = '', p2TouchAt = 0;
+function p2WorkDay(ms) { return p2IsoDay(new Date(ms - 5 * 36e5)); }  // a day starts at 5: past midnight is still yesterday's
+function p2Due(r) { var b = p2NextBracket(r); return p2InStage('crm', r) && p2Open('crm', r) && (b === 'overdue' || b === 'today'); }
+function p2DayStart(fresh) {
+  var t = p2WorkDay(Date.now()), me = getActor(), touched = p2WorkDay(p2TouchAt) === t;
+  if (fresh) p2DayFresh = t;
+  try { p2Day = localStorage.getItem('allex_p2day') || p2Day; } catch(e) {}  // another tab may have started the day
+  if (mode !== 'funnel' || p2Day === t || p2LinkDay === t || !p2MeKnown || !(DATA.records || []).length || p2LogBusy || (p2DayTried === t && p2DayFresh !== t && !touched)) return false;
+  if (p2DayFresh === t || touched) { p2Day = t; try { localStorage.setItem('allex_p2day', t); } catch(e) {} }
+  if (touched) return false;
+  p2DayTried = t;
+  p2EndOnly(); p2Search = ''; var s = document.getElementById('pf-search'); if (s) s.value = '';
+  var mine = p2SetFirms(P2_ALL).filter(function(r) { return p2InFunnel(r) && (!r.target_owner || r.target_owner === me); });
+  var due = mine.filter(p2Due), open = mine.filter(function(r) { return p2InStage('actionable', r) && p2Open('actionable', r); });
+  pf.stage = due.length ? 'crm' : open.length ? 'actionable' : 'enriched';
+  var must = due.length ? due : open, seen = {};
+  p2SetRows().forEach(function(r) { seen[r.domain] = 1; });
+  if (must.some(function(r) { return !seen[r.domain]; })) pf.batch = P2_ALL;
+  if (must.some(function(r) { return !p2Match(r, pf.stage); })) pf.f = {};
+  pf.sel = {}; pf.selPos = {}; p2Keep = {}; p2OpenOnly = {};
+  p2Persist();
+  return true;
+}
+function p2NewDay() {  // starts the day on a page that is open already; never over a half-written note
+  var a = document.activeElement;
+  if (a && a.value && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('#pf-panel')) return false;
+  if (!p2DayStart()) return false;
+  if (a && a.tagName === 'SELECT') a.blur();
+  renderP2List();
+  return true;
+}
 function p2EndOnly() { if (pf.only) { pf.f = pf.only.f || {}; delete pf.only; } }
 function p2Stage() { return P2_STAGE_DEFS.some(function(s) { return s.id === pf.stage; }) ? pf.stage : 'enriched'; }
 function p2SetRows() {  // the batch (or every review set), or the firms of a list from another page (pf.only)
@@ -2725,7 +2765,8 @@ function p2SetRows() {  // the batch (or every review set), or the firms of a li
 function p2Fit(r) { var x = ((DATA.review_research || {})[r.domain] || {}).fit; return x && typeof x === 'object' ? x : null; }
 function p2FitNo(r) { var f = p2Fit(r); return f && f.fit ? +f.fit : 0; }
 function p2Log(r) { var l = (DATA.contact_log || {})[r.domain]; return Array.isArray(l) ? l : []; }
-function p2LetterSent(r) { return P2_SENT_BATCHES.indexOf(r.briefaktion || '') >= 0 || !!r.outreach_sent_at; }
+// a letter or mail with a date on record; the batch tag alone is no proof (Roman 11.12, 30.12)
+function p2LetterSent(r) { return !!r.outreach_sent_at || p2List(r.appr_contacts).some(function(c) { return c.date && /^(Test letter|Letter|Mail|Follow-up)/.test(c.what); }); }
 // Phase 1 approached, with proof (Roman 11.12): a sent letter date, a Phase 1 outreach status (the 2025 chain,
 // no Phase 2 log row) or the master's Approached = "Phase 1". A batch tag alone (BA3, BA11) is not approached.
 function p2Phase1(r) { return !!r.outreach_sent_at || r.master_approached === 'Phase 1' || (!!r.outreach_status && !p2Log(r).length) || (r.appr === 'approached' && r.appr_phase !== '2'); }
@@ -2739,7 +2780,7 @@ var P2_APPR = { approached: ['Already approached', 'bad'], related: ['Linked fir
 var P2_OUTREACH_LABEL = { mailsent: 'Mail sent', noanswer: 'No answer', callback: 'Call back', declined: 'Declined', meeting: 'Meeting', offer: 'Offer', deal: 'Deal', bounced: 'Bounced', contacted: 'Contacted', replied: 'Replied' };
 var P2_APPR_WORDS = [[/^outreach sent date$/, 'sent date recorded'], [/^outreach status (\w+)$/, function(m, st) { return 'status ' + (P2_OUTREACH_LABEL[st] || st); }],
   [/^already approached flag$/, 'approached flag'], [/^pipeline stage approached$/, 'stage approached'], [/^followup(\d)$/, 'follow-up $1 sent'],
-  [/\b(\w+) \1\b/i, '$1'], [/(\d{4})-(\d{2})-(\d{2})/g, '$3.$2.$1'], [/\b1 email\(s\)/, '1 email'], [/email\(s\)/, 'emails'],
+  [/ not_\w+$/, ''], [/\b(\w+) \1\b/i, '$1'], [/(\d{4})-(\d{2})-(\d{2})/g, '$3.$2.$1'], [/\b1 email\(s\)/, '1 email'], [/email\(s\)/, 'emails'],
   [/\b(\d+ emails?) \d\d\.\d\d\.\d{4} to (\d\d\.\d\d\.\d{4})/, '$1, last $2']];
 function p2ApprLine(t) {  // "2025-06-10 letter: detail [source]" -> {iso, kind, what, src, title, proof}
   var src = '', title = '', m = / \[([^\]]*)\]$/.exec(t);
@@ -2756,6 +2797,18 @@ function p2ApprLine(t) {  // "2025-06-10 letter: detail [source]" -> {iso, kind,
   else if (kind === 'mail' && (/^mail$/i.test(what) || !what)) what = 'Mail sent';
   var proof = !(kind === 'tag' || kind === 'listed' || /no proof|no contact logged/.test(what));
   return { iso: iso, kind: kind, what: what.charAt(0).toUpperCase() + what.slice(1), src: src, title: title, proof: proof };
+}
+// every contact with the firm once, newest first: the logged calls and mails, then what the approach record holds
+// (approach.py contacts(): one row per letter, mail, answer or meeting, however many sources prove it). History, the
+// badge and its hover all read this list (Roman 30.12: MedCare was mailed on 24.09.2026, History said "2025 Phase 1,
+// Batch 9" and the badge counted the four sources of one mailing). n = one more time that we approached them: a mail we sent, a call, a
+// meeting; not their answer, a plain note or a deal step
+function p2LogN(l) { return /^(Mail sent|Follow-up.*|Contacted)$/.test(l.result) || (l.channel !== 'Mail' && l.channel !== 'Note' && /^(No answer|Call back|Reached|Contact made|Back in contact|Meeting arranged|Meeting agreed|Meeting held|Not interested)$/.test(l.result)) ? 1 : 0; }
+function p2Contacts(r) {
+  var rows = p2Log(r).map(function(l) {
+    return { iso: String(l.at || ''), id: l.id || 0, log: l, what: l.result || 'Note', note: l.note || '', src: [], n: p2LogN(l) };
+  }).concat(p2List(r.appr_contacts).map(function(e) { return { iso: e.date || '', id: 0, what: e.what, note: e.note || '', src: e.src || [], n: e.n }; }));
+  return rows.map(function(x, i) { x.i = i; return x; }).sort(function(a, b) { return b.iso.slice(0, 10).localeCompare(a.iso.slice(0, 10)) || (a.log && b.log ? b.iso.localeCompare(a.iso) || b.id - a.id : 0) || a.i - b.i; });
 }
 function p2ApprDate(iso) { return iso.length === 10 ? p2Date(iso) : iso ? iso.slice(5) + '.' + iso.slice(0, 4) : '-'; }
 // the approach proof as rows (Roman 15.12: show the proof; one row shape): one row per event, date, what, sources;
@@ -2914,7 +2967,8 @@ function p2MailPick(r) {
   return inbox(gf) ? { m: gf, from: 'general' } : inbox(own) ? { m: own, from: 'general' } : null;
 }
 function p2Date(iso, short) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3] + '.' + m[2] + '.' + (short ? m[1].slice(2) : m[1]) : ''; }
-function p2Today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function p2IsoDay(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function p2Today() { return p2IsoDay(new Date()); }
 // "15.1.2027", "15.01.27", "2027-01-15" -> 2027-01-15; '' when it is no date
 function p2IsoDate(s) {
   s = String(s || '').trim();
@@ -3117,11 +3171,12 @@ function p2Got(r) {
   var met = rank >= 9 || lg.some(function(e) { return e && P2_MEETING[e.result]; });
   return { meeting: met, reached: met || rank >= 8 || lg.some(function(e) { return e && (e.result === 'Reached' || e.result === 'Replied'); }), offer: rank >= 11 };
 }
-// the stage tab: "<to do> / <reached the stage>" of the batch (Roman 15.12: Enriched 7 / 129, Longlist adds up to the batch)
+// the stage tab: "<to do> / <reached the stage>" of the batch (Roman 15.12: Enriched 7 / 129, Longlist adds up to the batch);
+// CRM counts what is due, today or earlier (Roman 30.12), the one number in red
 function p2Tally(id) {
   var rows = p2FunnelRows();  // a cell's firms too: a Phase 1 approached firm has no stage and no count
   if (p2FilterOn()) rows = rows.filter(function(r) { return p2Match(r, id); });  // the tabs count the filtered firms (Roman 16.12)
-  var open = rows.filter(function(r) { return p2InStage(id, r) && p2Open(id, r); }).length;
+  var open = rows.filter(function(r) { return id === 'crm' ? p2Due(r) : p2InStage(id, r) && p2Open(id, r); }).length;
   var all = rows.filter(function(r) { return p2Entered(id, r); }).length;
   return { open: open, all: all };
 }
@@ -3407,8 +3462,8 @@ document.addEventListener('click', p2CloseMs);
 function renderP2Funnel() {
   var el = document.getElementById('pf-funnel'), st = p2Stage();
   el.innerHTML = P2_STAGE_DEFS.map(function(s) {
-    var t = p2Tally(s.id);
-    return '<button class="' + (s.id === st ? 'on' : '') + '" data-s="' + s.id + '" title="' + t.open.toLocaleString('en') + ' to do, ' + t.all.toLocaleString('en') + ' in total">' + s.label + '<span class="n">' + t.open.toLocaleString('en') + '<span class="w"> / ' + t.all.toLocaleString('en') + '</span></span></button>';
+    var t = p2Tally(s.id), crm = s.id === 'crm';
+    return '<button class="' + (s.id === st ? 'on' : '') + '" data-s="' + s.id + '" title="' + t.open.toLocaleString('en') + (crm ? ' with the next step due today or earlier, ' : ' to do, ') + t.all.toLocaleString('en') + ' in total">' + s.label + '<span class="n' + (crm && t.open ? ' duen' : '') + '">' + t.open.toLocaleString('en') + '<span class="w"> / ' + t.all.toLocaleString('en') + '</span></span></button>';
   }).join('');
   // no line under the tabs (Roman 15.12): the Phase 1 firms are listed under the Longlist on request
   el.querySelectorAll('button').forEach(function(b) { b.onclick = function() { p2GoStage(b.dataset.s); }; });
@@ -3422,6 +3477,7 @@ function p2RowHtml(id, r, cur) {
     codes = g === 'declined' || g === 'out' ? '' : P2_ST[p2RowStatus(r)] || '';
     if (g === 'declined' || g === 'out') at = '';
   }
+  if (id === 'actionable') codes = '';  // who to call and how, nothing else (Roman 30.12); the codes are on the panel
   var tail = id === 'crm' ? (at ? '<span class="dt' + (g === 'overdue' ? ' due' : '') + '">' + at + '</span>' : '')
     : d ? '<b class="' + (d === 'Out' ? 'out' : (d === 'Enrich' || d === 'Call' || d === 'Mail') ? 'go' : P2_MARKS[d] ? 'mark' : '') + '">' + p2Esc(d) + '</b>' : '';
   // whose call it is, unless the list holds one person's firms only
@@ -3732,15 +3788,18 @@ function p2MailInfo(r, v) {
 function p2ApprWord(r) {
   var a = r.appr || '';
   if (!a) return { t: p2Phase1(r) ? 'Approached in Phase 1' : '', tip: r.outreach_sent_at ? 'Letter sent ' + p2Date(r.outreach_sent_at) : '', bad: false };
-  var rows = p2ApprRows(r), dated = rows.some(function(e) { return e.iso; });
-  var tip = rows.map(function(e) {  // every dated proof with its sources; a flag or a batch tag without a date in one plain line
-    if (e.iso || e.lead) return e.dt + ': ' + e.what + (e.src && e.src.length ? ' (' + e.src.join(', ') + ')' : '');
-    return e.dt === 'Status' ? (dated ? '' : 'Marked as approached, no date') : 'On a 2025 letter list, no proof that it was sent';
-  }).filter(function(x, i, l) { return x && l.indexOf(x) === i; }).join('\n');
+  var own = p2Contacts(r), link = p2ApprRows(r), dated = link.some(function(e) { return e.linked && e.iso; });
+  var linked = link.filter(function(e) { return e.lead || (e.linked && (e.iso || (e.dt === 'Status' && !dated))); });
+  function src(e) { return e.src && e.src.length ? ' (' + e.src.join(', ') + ')' : ''; }
+  var tip = own.map(function(e) {  // every contact with its sources, then the proof of a linked firm
+    return (e.iso ? p2ApprDate(e.iso.slice(0, 10)) + ': ' : '') + (e.log && e.log.channel ? e.log.channel + ', ' : '') + e.what + src(e);
+  }).concat(linked.map(function(e) { return (e.iso || e.lead ? e.dt + ': ' + e.what : 'Marked as approached, no date on record') + src(e); }));
+  tip = (tip.length ? tip : [a === 'approached' ? 'Contact on record, no date' : a === 'related' ? 'A firm with the same owner or address was approached'
+    : /batch tag/.test(String(r.appr_lines || '')) ? 'Batch tag only, no record of a send' : 'Looks like a firm we approached: same owner or a similar name']).join('\n');
   var blocks = (a === 'related' || (a === 'approached' && r.appr_phase !== '2')) && !r.appr_recontact;
-  var own = rows.filter(function(e) { return e.iso && !e.lead && !e.linked; }).length;
+  var n = own.reduce(function(s, e) { return s + e.n; }, 0);
   var t = a === 'check' ? 'Approached before?' : a === 'related' ? 'Linked firm approached'
-    : own >= 3 ? 'Approached ' + own + ' times' : own === 2 ? 'Approached twice' : r.appr_phase === '2' ? 'Approached in Phase 2' : 'Approached in Phase 1';
+    : n >= 3 ? 'Approached ' + n + ' times' : n === 2 ? 'Approached twice' : r.appr_phase === '2' ? 'Approached in Phase 2' : 'Approached in Phase 1';
   if (r.appr_recontact && a !== 'check') t += ', cleared to call again';
   return { t: t, tip: tip, bad: blocks };
 }
@@ -3779,32 +3838,27 @@ function p2PanelHead(r, v, id) {
     p2Badges(r, v) + '<div class="work"><span class="lbl">Priority</span>' + prio + resp + '</div></div>';
 }
 
-// History: every logged call and mail, newest first (a logged result lands on top), the 2025 letter chain, the
-// register's events; then the next try (Actionable) or the status and next step (CRM)
+// History: every contact on record, newest first (a logged result lands on top), then the register's events and the
+// next try (Actionable) or the status and next step (CRM). A batch tag alone says so, without a year
 function p2HistBlk(r, v, id) {
-  var logs = p2Log(r).slice().sort(function(a, b) { return String(b.at || '').localeCompare(String(a.at || '')) || (b.id || 0) - (a.id || 0); });
-  var today = p2Today(), rows = [];
-  function isMail(l) { return l.channel === 'Mail' || (!l.channel && /^(Mail sent|Replied|Bounced)$/.test(l.result)); }
-  logs.forEach(function(l) {
-    var ch = l.channel || (isMail(l) ? 'Mail' : ''), fresh = String(l.at || '').slice(0, 10) === today;
-    rows.push('<span class="' + (fresh ? 'new' : '') + '">' + p2Date(l.at) + '</span><span class="' + (fresh ? 'new' : '') + '">' + p2Esc([ch, actorLabel(l.by)].filter(Boolean).join(', ')) + (ch || l.by ? ': ' : '') +
-      '<b>' + p2Esc(l.result) + '</b>' + (l.note ? '<br>' + p2Esc(l.note) : '') + '</span>');
+  var today = p2Today(), all = p2Contacts(r), logs = all.filter(function(x) { return x.log; }), st = p2RowStatus(r);
+  var rows = all.map(function(x) {
+    var l = x.log, cls = l && x.iso.slice(0, 10) === today ? ' class="new"' : '', ch = !l ? '' : l.channel || (/^(Mail sent|Replied|Bounced)$/.test(l.result) ? 'Mail' : '');
+    var note = x.note || (!logs.length && x.iso && x.iso === r.outreach_sent_at ? r.outreach_comment || '' : '');
+    return '<span' + cls + '>' + (x.iso ? p2ApprDate(x.iso.slice(0, 10)) : '') + '</span><span' + cls + (x.src.length ? ' title="' + p2Esc((x.src.length > 1 ? 'Sources: ' : 'Source: ') + x.src.join(', ')) + '"' : '') + '>' +
+      (l ? p2Esc([ch, actorLabel(l.by)].filter(Boolean).join(', ')) + (ch || l.by ? ': ' : '') + '<b>' + p2Esc(x.what) + '</b>' : p2Esc(x.what)) + (note ? '<br>' + p2Esc(note) : '') + '</span>';
   });
-  var letter = P2_SENT_BATCHES.indexOf(r.briefaktion || '') >= 0 ? r.briefaktion : '', st = p2RowStatus(r);
-  if (r.followup2_at) rows.push('<span>' + p2Date(r.followup2_at) + '</span><span>Follow-up 2 sent</span>');
-  if (r.followup1_at) rows.push('<span>' + p2Date(r.followup1_at) + '</span><span>Follow-up 1 sent</span>');
-  if (r.outreach_sent_at) rows.push('<span>' + p2Date(r.outreach_sent_at) + '</span><span>' + (/^BA(9|10)$/.test(letter) ? 'Mail' : letter === 'testbatch' ? 'Test letter' : 'Letter') + ' sent' +
-    (letter && letter !== 'testbatch' ? ', batch ' + p2Esc(letter.replace('BA', '')) : '') + (r.outreach_comment && !logs.length ? '<br>' + p2Esc(r.outreach_comment) : '') + '</span>');
-  else if (letter) rows.push('<span>' + (letter === 'testbatch' ? '' : '2025') + '</span><span>Phase 1, ' + (letter === 'testbatch' ? 'test batch' : 'batch ' + p2Esc(letter.replace('BA', ''))) + '</span>');
   p2List((DATA.register_events || {})[r.domain]).forEach(function(e) {
     function pick(ks) { for (var i = 0; i < ks.length; i++) if (e[ks[i]] != null && e[ks[i]] !== '') return String(e[ks[i]]); return ''; }
     var d = pick(['date', 'event_date', 'published_at', 'at']);
     rows.push('<span>' + p2Esc(p2Date(d) || d) + '</span><span>Register: ' + p2Esc(pick(['text', 'description', 'summary', 'event', 'kind', 'type'])) + '</span>');
   });
   // the date of the next try sits in the form below (Roman 23.12: no fact twice); a next step in words stays here
-  var dl = (st && id !== 'actionable' && (!logs.length || p2ResStatus(logs[0].result) !== st) ? '<dt>Status</dt><dd>' + p2Esc(P2_ST[st] || st) + '</dd>' : '') +
+  var dl = (st && id !== 'actionable' && (!logs.length || p2ResStatus(logs[0].what) !== st) ? '<dt>Status</dt><dd>' + p2Esc(P2_ST[st] || st) + '</dd>' : '') +
     (r.next_step && p2WorkStage(id) ? '<dt>Note</dt><dd>' + p2Ed(r, 'next_step', p2Esc(r.next_step), r.next_step) + '</dd>' : '');
-  var sum = logs.length ? logs[0].result + ', ' + p2Date(logs[0].at) : r.outreach_sent_at ? 'Letter sent ' + p2Date(r.outreach_sent_at) : letter ? 'Phase 1, 2025' : p2Esc(P2_ST[st] || st);
+  // folded: the newest contact; without a date the row's own words ("Batch 9, no record of a send")
+  var x0 = all[0], sum = !x0 ? P2_ST[st] || st : x0.iso ? x0.what.split(', ')[0] + (x0.log ? ', ' : ' ') + p2ApprDate(x0.iso.slice(0, 10)) : x0.what.replace(/^On the list for (the )?/, '');
+  sum = String(sum || ''); sum = sum.charAt(0).toUpperCase() + sum.slice(1);
   var body = (rows.length ? '<div class="log2">' + rows.join('') + '</div>' : '') + (dl ? '<dl class="kv">' + dl + '</dl>' : '');
   return body ? p2Blk('hist', 'History', p2Esc(sum), body) : '';
 }
@@ -4238,13 +4292,16 @@ function p2RefreshData() {  // back on the tab after a while: pull what other se
   var at = Date.now();
   fetch('api/data').then(function(x) { return x.json(); }).then(function(d) {
     if (!d || !d.records) return;
-    var t = document.activeElement && document.activeElement.tagName;
-    if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;  // never under the user's typing
-    DATA = d; p2MergeLocal(at); assignRefIds(DATA.records); _p2DataAt = at;
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && (a.id !== 'pf-search' || a.value)) return;  // never under the user's typing
+    DATA = d; p2MergeLocal(at); assignRefIds(DATA.records); _p2DataAt = at; p2DayStart(true);
     if (mode === 'today') renderToday(); else if (mode === 'analysis') renderFunnelAnalysis(); else if (phase2On()) renderP2List();  // the page may have moved on while the load ran
   }).catch(function() {});
 }
-document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') p2RefreshData(); });
+document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') { p2NewDay(); p2RefreshData(); } });
+['pointerdown', 'keydown'].forEach(function(e) { window.addEventListener(e, function(x) { if (!/^(Alt|Control|Meta|Shift)$/.test(x.key || '')) p2TouchAt = Date.now(); }, true); });
+// a tab that stayed in front overnight never becomes visible again: it starts the day while nobody uses it
+setInterval(function() { if (document.visibilityState === 'visible' && Date.now() - p2TouchAt > 18e5 && p2NewDay()) p2RefreshData(); }, 60000);
 
 // --- saving
 var P2_UNDO_FIELDS = ['klass_taxo', 'prio_taxo', 'review_decision', 'out_reason', 'review_comment', 'klass_segment', 'klass_role', 'klass_role2', 'customer', 'prio_v2', 'category', 'act_decision', 'act_note'];
@@ -4526,7 +4583,7 @@ function p2Back(r) {
     var top = p2UndoStack[p2UndoStack.length - 1];
     if (top && top.domain === r.domain && top.log === last.id) { p2Undo(); return; }  // logged this session: the stack knows the status before
     var before = logs.slice(0, -1).some(function(l) { return P2_RESULT_STATUS[l.result]; }), st0 = logs.slice(0, -1).reduce(function(st, l) { return p2StatusAfter(st, l.result); }, null);
-    if (!before && (r.outreach_sent_at || r.master_approached === 'Phase 1')) { showToast('This firm got a letter in 2025, so ALLEX does not know where to put it back', 'info', 3500); return; }
+    if (!before && (r.outreach_sent_at || r.master_approached === 'Phase 1')) { showToast('This firm was approached before its first logged call, so ALLEX does not know where to put it back', 'info', 3500); return; }
     p2UndoStack.push({ domain: r.domain, stage: st0 || logs.length > 1 ? 'crm' : 'actionable', log: last.id, prev: { outreach_status: st0, followup1_at: r.followup1_at || null, followup2_at: r.followup2_at || null } });
     p2Undo();
   }
@@ -8373,8 +8430,11 @@ setActor(getActor());
 if (SERVE_MODE) {
   fetch('api/me')
     .then(function(r){ return r.ok ? r.json() : null; })
-    .then(function(me){ if (me && me.user) { SERVER_ACTOR = me.user; setActor(me.user); } })
-    .catch(function(){});
+    .then(function(me){
+      if (!me) return;  // without an answer nobody's day starts
+      if (me.user) { SERVER_ACTOR = me.user; setActor(me.user); }
+      p2MeKnown = true; p2NewDay();
+    }).catch(function(){});
 }
 populateBaSelect();
 applyTopTitle();

@@ -17,7 +17,12 @@ Sources (positive records only; absence proves nothing):
   8 Deals: dealroom/data/dealroom.db, deals
   9 Tags without proof (state "tag only"): longlist v3 Output "ALLEX status", ALLEX batch tags,
     tracker dates 24/09/26 of BA9/BA10 (never released, funnel README 08.12)
- 10 Manual decisions: data/approach_manual.csv (recontact marks, sister links, firm aliases)
+ 10 Manual decisions: data/approach_manual.csv (recontact marks, sister links, firm aliases, and single
+    contacts read in a mail or a note: kinds reply, call, meeting, mail, letter)
+ 11 Calls and meetings in Granola, matched by the invited mail domain: the newest
+    data/input/<yymmdd>_granola_meetings.json, {"exported_at", "account", "total", "meetings": [{"id", "at",
+    "domains"}]}. This script cannot reach Granola: before a rebuild ask Claude to list all meetings since
+    01.01.2025 and write the file, invited mail domains only, no titles and no names
 
 Usage:
   python tools/approach_master_build.py --db <copy of the live pipeline.db> [--out data/]
@@ -88,6 +93,7 @@ SRC = {
     / "Repuro_Target funnel_vMaster.xlsx",
     "dealroom": REPURO / "dealroom" / "data" / "dealroom.db",
     "manual": LP_DATA / "approach_manual.csv",
+    "granola": max((LP_DATA / "input").glob("*_granola_meetings.json"), default=LP_DATA / "input" / "granola_meetings.json"),
     # firm names and codenames of every deal record in ALLEX, kept by the Repuro MCP server
     "deal_records": Path(
         r"C:\Users\RomanDobriakov\Documents\CLAUDE_COWORK\repuro-data\repuro-mcp\deal_names.json"
@@ -834,6 +840,28 @@ class Builder:
                     b.source = f"broker_manual:{b.source}"
                 self._broker_add(b)
 
+    def granola(self, known: set):
+        """Calls and meetings with a firm: Granola's own list, by the mail domains invited to them. MedCare
+        Visions was called on 29.09.2026 and no source knew (Roman 30.12.2026)."""
+        p = SRC["granola"]
+        if not p.exists():
+            self.notes.append(f"MISSING Granola export {p}: calls and meetings in Granola not read")
+            return
+        data = json.loads(p.read_text(encoding="utf-8"))
+        self.sources_read["granola"] = {"path": str(p), "modified": data.get("exported_at") or "", "meetings": len(data["meetings"])}
+        blind, today = 0, datetime.now().strftime("%Y-%m-%d")
+        for m in data["meetings"]:
+            doms = {reg_domain(d) for d in m.get("domains", [])} - OWN_MAIL_DOMAINS - GENERIC_MAIL_DOMAINS - {""}
+            if not doms:
+                blind += 1
+                continue
+            date = norm_date(m.get("at"))
+            if not date or date > today:
+                continue
+            for d in sorted({reg_domain(MAIL_ALIAS.get(d, d)) for d in doms} & known):
+                self.add("Granola", Evidence(date, "meeting", f"call or meeting {m['id']}", "Granola"), d)
+        self.notes.append(f"Granola: {blind} of {len(data['meetings'])} meetings have no outside invitee, so they cannot be matched to a firm")
+
     def manual(self):
         p = SRC["manual"]
         if not p.exists():
@@ -852,6 +880,8 @@ class Builder:
                     (row.get("domain") or "").strip(),
                     (row.get("name") or "").strip(),
                 )
+                # the evidence column splits at " | " and ends with "[source]"
+                row["detail"] = re.sub(r"\s+", " ", (row.get("detail") or "").replace("|", "/").replace("[", "(").replace("]", ")")).strip()
                 who = f"{row.get('by') or '?'} {row.get('at') or ''}".strip()
                 if kind == "recontact":
                     f = self.firm(dom, name)
@@ -869,6 +899,8 @@ class Builder:
                         dom,
                         name,
                     )
+                elif kind in ("reply", "call", "meeting", "mail", "letter"):  # one contact a person read in the source
+                    self.add("manual", Evidence(norm_date(row.get("date")), kind, f"{row.get('detail')} ({who})", "manual"), dom, name)
                 elif (
                     kind == "alias"
                 ):  # same firm under another domain: merge both into one row
@@ -1088,6 +1120,7 @@ def main(argv=None) -> int:
                 for r in _c.execute("SELECT domain FROM company_records")
             }
             _c.close()
+        b.granola(known)
         if not a.no_mail:
             b.mailboxes(known, a.mail_cache)
 
@@ -1152,7 +1185,7 @@ def main(argv=None) -> int:
                 if "mailboxes_live" in b.sources_read
                 else "mails after the mailbox scan of 08.12.2026 (the live mailbox export did not run in this build)"
             ),
-            "phone calls not logged in HubSpot, the tracker or the ALLEX contact log",
+            "phone calls not logged in HubSpot, the tracker, the ALLEX contact log or Granola (Roman's account, meetings with the firm's mail domain on the invite)",
         ],
     }
     # every ALLEX firm's match keys (name, address, register, owners) for approach_check.py runs

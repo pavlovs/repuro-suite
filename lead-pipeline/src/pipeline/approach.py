@@ -31,6 +31,7 @@ import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import date as _date
 from pathlib import Path
 from typing import Iterable, Optional
 
@@ -45,6 +46,8 @@ PHASE2_START = "2026-10-28"  # Strada Phase II (Letter sent on or after = Phase 
 TAG_ONLY_BATCHES = frozenset(
     {f"BA{i}" for i in range(1, 13)} | {"testbatch", "BA11_src"}
 )
+# Batches with a letter or mail list. The tag says the firm was on the list, never that something went out
+LISTED_BATCHES = tuple(f"BA{i}" for i in range(1, 11)) + ("testbatch",)
 # ALLEX outreach statuses that record a contact (db.OUTREACH_STATUSES)
 CONTACT_STATUSES = frozenset(
     {
@@ -300,7 +303,7 @@ def addr_key(street: Optional[str], plz: Optional[str]) -> str:
 
 
 def norm_date(v) -> str:
-    """ISO date from a datetime, 'dd/mm/yy', 'dd.mm.yyyy' or ISO text; '' if none."""
+    """ISO date from a datetime, 'dd/mm/yy', 'dd.mm.yyyy' or ISO text; '' if none or impossible."""
     if v is None or v == "":
         return ""
     if hasattr(v, "strftime"):
@@ -308,13 +311,17 @@ def norm_date(v) -> str:
     s = str(v).strip()
     m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", s)
     if m:
-        return m.group(0)
-    m = re.match(r"^(\d{1,2})[./](\d{1,2})[./](\d{2,4})$", s)
-    if m:
+        y, mo, d = m.groups()
+    else:
+        m = re.match(r"^(\d{1,2})[./](\d{1,2})[./](\d{2,4})$", s)
+        if not m:
+            return ""
         d, mo, y = m.groups()
         y = ("20" + y) if len(y) == 2 else y
-        return f"{y}-{int(mo):02d}-{int(d):02d}"
-    return ""
+    try:
+        return _date(int(y), int(mo), int(d)).isoformat()
+    except ValueError:  # 30.02.2026 is no date
+        return ""
 
 
 # ---------------------------------------------------------------------------
@@ -329,7 +336,7 @@ NON_PROOF_KINDS = frozenset({"tag", "listed"})
 @dataclass(frozen=True)
 class Evidence:
     date: str  # ISO date, 'YYYY-MM' or ''
-    kind: str  # letter, mail, crm, status, stage, deal, contact, link, broker, tag, listed
+    kind: str  # letter, mail, crm, reply, call, meeting, status, stage, deal, contact, link, broker, tag, listed
     detail: str
     source: str
     proof: bool = True
@@ -754,6 +761,7 @@ class Assessment:
     sources: list
     phase: str = "1"  # "2" when a proof is dated on or after the Phase 2 start
     safe_items: list = field(default_factory=list)  # the same items without any detail
+    contacts: list = field(default_factory=list)  # one dict per contact, newest first (contacts())
 
     def short(self, safe: bool = False, n: int = 3) -> str:
         """One line for the screen: latest proof first. safe=True: no stage, deal, LOI, NDA or
@@ -766,10 +774,205 @@ class Assessment:
         return "; ".join(head) + more
 
 
+_CHANNEL = {"letter": "letter", "mail": "mail", "crm": "mail", "reply": "reply", "call": "call", "meeting": "call"}
+_CHANNEL_RANK = {"call": 3, "reply": 2}  # on one day: the call, the answer, then what we sent
+_NOT_A_CONTACT = ("deal", "status", "stage", "reply")  # listed, but not one more time that we approached them
+_MAIL_RESULTS = ("Mail sent", "Replied", "Bounced", "Follow-up 1 sent", "Follow-up 2 sent")
+_CALL_RESULTS = ("Reached", "No answer", "Call back", "Not interested", "Meeting arranged", "Meeting agreed", "Meeting held")
+_SAME_MAIL_DAYS = 3
+_SAME_LETTER_DAYS = 14  # two sources date the same letter differently (tracker 12.05., ALLEX 20.05.2026)
+
+
+def _dmy(iso: str) -> str:
+    return f"{iso[8:10]}.{iso[5:7]}.{iso[:4]}"
+
+
+def _days_apart(a: str, b: str) -> int:
+    """Days between two ISO dates; a month without a day is near nothing."""
+    try:
+        return abs((_date.fromisoformat(a) - _date.fromisoformat(b)).days) if len(a) == len(b) == 10 else 9999
+    except ValueError:  # an impossible date in a source never stops the page
+        return 9999
+
+
+def _log_channel(row: dict) -> str:
+    """What a row of the ALLEX call log was: 'mail', 'call', 'letter' or '' (a plain note, a deal step)."""
+    ch, result = row.get("channel") or "", row.get("result") or ""
+    if ch == "Mail" or result in _MAIL_RESULTS:
+        return "mail"
+    if ch in ("Call", "Meeting") or (not ch and result in _CALL_RESULTS):
+        return "call"
+    return "letter" if ch == "Letter" else ""
+
+
+def _last_mail(group: list) -> str:
+    """The last day of a mail thread ("..., 2025-08-19 to 2025-10-14"), else its latest date."""
+    ends = [m.group(1) for m in (re.search(r" to (\d{4}-\d{2}-\d{2})\)?$", e.detail) for e in group) if m]
+    return max(ends + [e.date for e in group])
+
+
+def _source_label(e: Evidence, via: str = "") -> str:
+    s = re.sub(r" live( copy)?$", "", e.source.split(":")[0])
+    m = re.match(r" \(as (.+), .+ match\)$", via)
+    return f"{s} as {m.group(1)}" if m else s
+
+
+def _contact_words(channel: str, group: list, other_days: Iterable[str] = ()) -> tuple:
+    """(what, note) of one contact from every record that proves it. other_days have their own row."""
+    details = [e.detail for e in group]
+    if channel == "letter":
+        return "Letter sent", ""
+    if channel in ("call", "reply"):
+        # the words after the colon come from approach_manual.csv, "(who, when)" at the end stays out
+        note = next((re.sub(r"\s*\([^()]*\)$", "", e.detail) for e in group if e.source == "manual"), "")
+        if channel == "reply":
+            return "Reply by mail", note
+        return ("Call" if any(e.kind == "call" for e in group) else "Call or meeting"), note
+    if channel == "either":
+        return "Letter or mail sent", ""
+    if channel == "broker":
+        return ("Broker enquiry" if any(": enquired" in d for d in details) else "On a broker list, no contact logged"), ""
+    if channel != "mail":
+        nda = next((m.group(0) for m in (re.match(r"NDA [a-z]+", d) for d in details) if m), "")
+        return nda or ("Deal folder opened" if channel == "deal" else "Contact recorded"), ""
+    sent = [e for e in group if e.kind != "crm"]
+    nums = [re.match(r"followup(\d)$", d) for d in details]
+    if any(nums):
+        what = f"Follow-up {next(m for m in nums if m).group(1)} sent"
+    elif not sent:
+        what = "Mail"  # HubSpot does not say who wrote it
+    elif any(re.search("follow-?up", d, re.I) for d in details) and not any("first contact" in d for d in details):
+        what = "Follow-up mail sent"
+    else:
+        what = "Mail sent"
+    back = max((int(m.group(1)) for m in (re.search(r"(\d+) received", d) for d in details) if m), default=0)
+    if back:
+        what += f", {back} mail{'s' if back > 1 else ''} back"
+    last = _last_mail(group)
+    if last > max(e.date for e in group) and last not in other_days:
+        what += f", last mail {_dmy(last)}"
+    return what, ""
+
+
+def contacts(rec: dict, proof: list, contact_rows: Iterable[dict] = (), via: Optional[dict] = None) -> list:
+    """The contacts with this firm outside its ALLEX call log, newest first: one row per letter, mail,
+    answer, call or meeting, however many sources prove it (Roman 30.12.2026: MedCare Visions was mailed
+    on 24.09.2026, the record said "2025 Phase 1, Batch 9" and the badge "Approached 4 times").
+
+    Row: date (ISO, 'YYYY-MM' or ''), what, note, src (list), n (1 = counts as a contact). A logged contact
+    is left out, the log shows it. Without any dated proof one row says so: a proof without a date, or only
+    a batch tag, which is no record of a send (Roman 11.12.2026)."""
+    via = via or {}
+    logs = list(contact_rows)
+    logged: dict = {"mail": set(), "call": set(), "letter": set(), "": set()}  # channel -> days in the ALLEX call log
+    for c in logs:
+        logged[_log_channel(c)].add(norm_date(c.get("at")))
+    logged["broker"] = logged["mail"] | logged["call"]  # an enquiry to a broker is the mail or call logged that day
+    groups: dict = {}  # (date, channel) -> evidence
+    undated: list = []
+    for e in proof:
+        if not e.date:
+            # the status a logged result set is that result, an undated enquiry is the one logged: no second contact
+            if not (logged["broker"] if e.kind == "broker" else logs and e.detail.startswith("outreach status")):
+                undated.append(e)
+            continue
+        ch = _CHANNEL.get(e.kind, e.kind)
+        if ch == "letter" and "letter or mail" in e.detail:
+            ch = "either"  # the vMaster has one column for both
+        if ch == "contact" and e.source.startswith("ALLEX"):
+            continue  # the live log is the truth: a result taken back stays away
+        if e.date in logged.get(ch, ()):
+            continue
+        if e.kind == "crm" and any(_days_apart(e.date, d) <= _SAME_MAIL_DAYS for d in logged["mail"]):
+            continue
+        groups.setdefault((e.date, ch), []).append(e)
+    for (day, ch), evs in sorted(groups.items()):  # "September 2026" is the mail of 10.09.2026 when there is one
+        if len(day) == 7:
+            full = [k for k in sorted(groups) if k[1] == ch and len(k[0]) == 10 and k[0].startswith(day)]
+            if full:
+                groups[full[0]].extend(groups.pop((day, ch)))
+    letters = sorted(k for k in groups if k[1] == "letter" and len(k[0]) == 10)
+    for a, b in zip(letters, letters[1:]):
+        near = _days_apart(a[0], b[0]) <= _SAME_LETTER_DAYS
+        if a in groups and near and not {_source_label(e) for e in groups[a]} & {_source_label(e) for e in groups[b]}:
+            keep, drop = (a, b) if any(e.source.startswith("ALLEX") for e in groups[a]) else (b, a)
+            groups[keep].extend(groups.pop(drop))
+    for day in [k[0] for k in groups if k[1] == "either"]:  # the mail of that day, else the letter around it
+        if (day[:7], "mail") in groups:  # "September 2026" and the day in one other source
+            groups[(day, "mail")] = groups.pop((day[:7], "mail"))
+        near = [k for k in groups if k[1] == "mail" and _days_apart(k[0], day) <= _SAME_MAIL_DAYS]
+        near = near or [k for k in groups if k[1] == "letter" and _days_apart(k[0], day) <= _SAME_LETTER_DAYS]
+        if near:
+            groups[min(near, key=lambda k: _days_apart(k[0], day))].extend(groups.pop((day, "either")))
+    for k in [k for k, evs in groups.items() if k[1] == "mail" and all(e.kind == "crm" for e in evs)]:
+        near = [  # HubSpot logs a mail of the thread in our mailbox, or that mail a day or two later
+            m
+            for m in groups
+            if m[1] == "mail" and any(e.kind != "crm" for e in groups[m])
+            and (m[0] <= k[0] <= _last_mail(groups[m]) or min(_days_apart(m[0], k[0]), _days_apart(_last_mail(groups[m]), k[0])) <= _SAME_MAIL_DAYS)
+        ]
+        if near:
+            groups[min(near, key=lambda m: _days_apart(m[0], k[0]))].extend(groups.pop(k))
+    tag = rec.get("briefaktion") or ""
+    sent_at = norm_date(rec.get("outreach_sent_at"))
+    rows = []
+    for (day, ch), evs in groups.items():
+        what, note = _contact_words(ch, evs, {k[0] for k in groups if k[1] == "mail"})
+        if ch == "letter" and day == sent_at and tag in LISTED_BATCHES:
+            word = "Mail" if tag in ("BA9", "BA10") else "Letter"  # those two batches went out by mail
+            what = "Test letter sent" if tag == "testbatch" else f"{word} sent, batch {tag[2:]}"
+        rows.append(
+            {
+                "date": day,
+                "what": what,
+                "note": note,
+                "src": list(dict.fromkeys(_source_label(e, via.get(e, "")) for e in evs)),
+                "n": 0 if ch in _NOT_A_CONTACT or what.startswith("On a broker list") else 1,
+                "_rank": _CHANNEL_RANK.get(ch, 1),
+            }
+        )
+    rows.sort(key=lambda x: (x["date"], x.pop("_rank")), reverse=True)
+    if not rows and undated:
+        kinds = {e.kind for e in undated}
+        first = "Letter sent" if "letter" in kinds else _contact_words("broker", undated)[0] if "broker" in kinds else "Marked as approached"
+        rows.append(
+            {
+                "date": "",
+                "what": first + ("" if "no contact" in first else ", no date on record"),
+                "note": "",
+                "src": list(dict.fromkeys(_source_label(e, via.get(e, "")) for e in undated)),
+                "n": 0,
+            }
+        )
+    elif not rows and tag in LISTED_BATCHES:
+        batch = "the test batch" if tag == "testbatch" else f"batch {tag[2:]}"
+        rows.append({"date": "", "what": f"On the list for {batch}, no record of a send", "note": "", "src": [], "n": 0})
+    return rows
+
+
+def safe_contacts(rows: list) -> list:
+    """The rows for a Phase 2 login: that and when, no source, note, answer, broker or deal (sharing rule 08.12)."""
+
+    def words(what: str) -> str:
+        if what.startswith("On a broker list"):
+            return "Marked as approached, no date on record"
+        what = re.sub(r", (\d+ mails? back|last mail [\d.]+)", "", what)  # the last mail can be their answer
+        return what.replace("Broker enquiry", "Contact recorded")
+
+    return [{**c, "what": words(c["what"]), "note": "", "src": []} for c in rows if c["n"] or not c["date"]]
+
+
+def deal_contacts(rows: list) -> list:
+    """safe_contacts of a deal firm: a letter or a mail by name, anything else (a call, a meeting) as Contacted."""
+    named = re.compile(r"(Letter|Test letter|Mail|Follow-up|On the list|Marked as)")
+    return [c if named.match(c["what"]) else {**c, "what": "Contacted"} for c in safe_contacts(rows)]
+
+
 def assess(
     rec: dict, reg: Optional[Registry], contact_rows: Iterable[dict] = ()
 ) -> Assessment:
     """The approach state of one ALLEX record: master matches plus its own live fields."""
+    contact_rows = list(contact_rows)
     own = internal_evidence(rec, contact_rows)
     proof = [e for e in own if e.proof]
     tags = [e for e in own if not e.proof]
@@ -797,16 +1000,18 @@ def assess(
             # the outcome says most about a linked firm (meeting, declined, deal), else the latest
             outcome = [e for e in fp if e.kind in ("deal", "status", "stage")]
             best = (outcome or fp)[0]
+            # an outcome without a date comes with the last dated contact ("callback", mailed 18.12.2026)
+            shown = [best] if best.date or not fp[0].date else [fp[0], best]
             where = f.label() + (
                 f" ({f.domain})" if f.domain and f.domain != f.label() else ""
             )
             if m.strength == "related":
-                links.append(f"related to {where}, {m.how}: {best.text()}")
+                links.extend(f"related to {where}, {m.how}: {e.text()}" for e in shown)
                 safe_links.append(f"linked firm contacted ({m.how})")
                 if state != "approached":
                     state = "related"
             else:
-                links.append(f"check {where}, {m.how}: {best.text()}")
+                links.extend(f"check {where}, {m.how}: {e.text()}" for e in shown)
                 safe_links.append(f"check: similar firm contacted ({m.how})")
                 if not state:
                     state = "check"
@@ -828,7 +1033,9 @@ def assess(
         safe_items += ["batch tag, no proof"] if tags else []
     srcs = sorted({e.source.split(":")[0] for e in proof})
     phase = "2" if any(e.date and e.date >= PHASE2_START for e in proof) else "1"
-    return Assessment(state, proof_txt, links, recontact, srcs, phase, safe_items)
+    return Assessment(
+        state, proof_txt, links, recontact, srcs, phase, safe_items, contacts(rec, proof, contact_rows, via)
+    )
 
 
 def blocks(a: Assessment) -> bool:

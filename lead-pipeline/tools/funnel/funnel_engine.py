@@ -72,7 +72,7 @@ MAIL_REPLIES = {"endomed.de": ("Initial meeting done", "Reply 05.10.2026, Teams 
                 "eg-medizin.de": ("Contact Made", "Reply 20.10.2026, Teams meeting proposed for 27.10.2026", "2026-10-21"),
                 "mcv-group.de": ("Contact Made", "Reply 24.09.2026", "2026-09-24"),
                 "mefina-medical.de": ("Lost", "Project VITA via Aquin: NDA 02.10.2026, factbook received; declined by Roman 01.12.2026 (thesis fit)", "2026-12-01")}  # Sent_BA1-7 and Sent_BA8 of 3_Deals/1_Sourcing/Briefaktion 2/260925_Repuro longlist_v3.xlsx: the 407 letters that went out
-DEALS = {  # verified in deals.md 08.12.2026
+DEALS = {  # as of 08.12.2026; before a rerun take the stages from the deal records in ALLEX (MCP repuro)
  "baaske-medical.de": ("Indicative offer sent", "Project CARE: indicative offer signed 13.10.2026; LOI draft sent 05.11.2026, adviser mark-up 27.11.2026"),
  "com2med.de": ("Hold", "LOI signed 05/2026, DD started 06/2026; paused since 09/2026, continuation open"),
  "endoberatung.de": ("Lost", "LOI signed 2026; seller ended the process 06.09.2026"),

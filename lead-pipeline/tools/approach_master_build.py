@@ -88,7 +88,10 @@ SRC = {
     / "Repuro_Target funnel_vMaster.xlsx",
     "dealroom": REPURO / "dealroom" / "data" / "dealroom.db",
     "manual": LP_DATA / "approach_manual.csv",
-    "deals_md": REPURO / "deals.md",
+    # firm names and codenames of every deal record in ALLEX, kept by the Repuro MCP server
+    "deal_records": Path(
+        r"C:\Users\RomanDobriakov\Documents\CLAUDE_COWORK\repuro-data\repuro-mcp\deal_names.json"
+    ),
     "deal_folders": KAMU / "3_Deals" / "3_Targets",
     # broker lists (Roman 15.12.2026: the Med-Tec miss). Flo's 2026 list of platform listings,
     # his 2025 Broker sheet (enquiries on nexxt, DUB, Calandi, Amber) and the manual file for
@@ -575,7 +578,7 @@ class Builder:
         c.close()
 
     def deal_files(self):
-        """Firms with a deal folder (3_Deals/3_Targets) or a deals.md row: a deal needs a contact."""
+        """Firms with a deal folder (3_Deals/3_Targets) or a deal record in ALLEX: a deal needs a contact."""
         root = SRC["deal_folders"]
         if root.exists():
             self.sources_read["deal_folders"] = {
@@ -603,41 +606,24 @@ class Builder:
                     )
         else:
             self.notes.append(f"MISSING source deal folders: {root}")
-        p = SRC["deals_md"]
+        p = SRC["deal_records"]
         if not p.exists():
-            self.notes.append(f"MISSING source deals.md: {p}")
+            self.notes.append(f"MISSING source deal records: {p}")
             return
-        self.sources_read["deals_md"] = {
+        self.sources_read["deal_records"] = {
             "path": str(p),
             "modified": datetime.fromtimestamp(p.stat().st_mtime).isoformat(
                 timespec="minutes"
             ),
         }
-        col = None
-        for ln in p.read_text(encoding="utf-8").splitlines():
-            if not ln.startswith("|"):
-                col = None
-                continue
-            cells = [c.strip() for c in ln.strip().strip("|").split("|")]
-            if col is None:
-                low = [c.lower() for c in cells]
-                col = low.index("real name") if "real name" in low else -1
-                continue
-            if col < 0 or col >= len(cells) or set(cells[col]) <= set("-: "):
-                continue
-            firm = (
-                re.sub(r"\(.*?\)|\*", " ", cells[col])
-                .split("/")[0]
-                .split("+")[0]
-                .strip()
+        for key, deal in json.loads(p.read_text(encoding="utf-8")).items():
+            firm = deal["name"].split(",")[0].replace(".", "").strip()  # VI.TECH = VITECH
+            self.add(
+                "deal records",
+                Evidence("", "deal", f"deal record in ALLEX ({firm})", "deal records"),
+                key if "." in key else "",
+                firm,
             )
-            if firm:
-                self.add(
-                    "deals.md",
-                    Evidence("", "deal", f"deals.md row ({firm})", "deals.md"),
-                    "",
-                    firm,
-                )
 
     def mailboxes(self, known: set, cache: Path):
         """Every mail in Roman's two mailboxes since 2025 (Microsoft Graph, read only): per external
@@ -1114,7 +1100,7 @@ def main(argv=None) -> int:
     # scope (Roman 15.12.2026: "don't count the industry firms"): HubSpot and the live mailbox read
     # log every mail, so they also bring the 2025 industry campaign (Briefaktion 1), investors and
     # advisers. A firm stays only with a medtech source (ALLEX, tracker, longlist, vMaster, BA9/BA10,
-    # mailbox scan, manual, deal folders, deals.md, broker lists, dealroom) or a medical name; the
+    # mailbox scan, manual, deal folders, deal records, broker lists, dealroom) or a medical name; the
     # rest goes to approach_out_of_scope.csv for review, never counted.
     allex_domains: set = set()
     if a.db and Path(a.db).exists():

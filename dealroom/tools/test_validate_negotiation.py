@@ -54,7 +54,7 @@ ALL_CLAIMS = [
 
 GOOD_MEMO = """# Strategie X
 ## QUELLEN-MANIFEST
-deals.md GELESEN | Deal-Model (golden/model/x.xlsx, Sheet Bewertung) GELESEN | Angebot v3 PDF GELESEN | Mail-Thread seit 08/2025 GELESEN | Granola alle Meetings GELESEN | hubspot.db Engagements GELESEN
+ALLEX-Datensatz GELESEN | Deal-Model (golden/model/x.xlsx, Sheet Bewertung) GELESEN | Angebot v3 PDF GELESEN | Mail-Thread seit 08/2025 GELESEN | Granola alle Meetings GELESEN | hubspot.db Engagements GELESEN
 ## VERHANDLUNGSHISTORIE
 Tabelle: 13 Runden. Bilanz 9:1.
 ## POSITION (UNSERE)

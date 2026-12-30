@@ -49,7 +49,15 @@ REQUIRED_CLAIM_FIELDS = {
     "NEGOTIATION_PATTERN",
 }
 # Canonical evidence sources that must appear (GELESEN or NICHT VERFÜGBAR) in the manifest.
-MANIFEST_SOURCES = ["deals.md", "model", "angebot", "granola", "mail", "hubspot"]
+# "ALLEX" = the deal record (MCP repuro); memos before 30.12.2026 name deals.md instead.
+MANIFEST_SOURCES = [
+    ("ALLEX", "deals.md"),
+    "model",
+    "angebot",
+    "granola",
+    "mail",
+    "hubspot",
+]
 # Sections in which a bare percentage without calibration marker is a violation.
 FORECAST_SECTIONS = ("WISSENSLÜCKEN", "OPTIONEN", "OBJECTION-BANK")
 CALIBRATION_MARKERS = ("schätzung", "schaetzung", "n=", "basis:")
@@ -213,8 +221,9 @@ def validate(strategy_id, db_path=None, hubspot_path=None):
     manifest = _section_span(memo, "QUELLEN-MANIFEST", REQUIRED_SECTIONS)
     if manifest:
         for src in MANIFEST_SOURCES:
-            if src.lower() not in manifest.lower():
-                findings.append(f"manifest does not account for source: {src}")
+            names = (src,) if isinstance(src, str) else src
+            if not any(n.lower() in manifest.lower() for n in names):
+                findings.append(f"manifest does not account for source: {names[0]}")
 
     # 1d. Communication trail: enumerated in DB, fully read (manifest-overclaim guard, CAT backtest 08.07)
     try:

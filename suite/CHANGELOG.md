@@ -6,7 +6,7 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ## v2.1.58 — 2026-12-30
 
-ALLEX dashboard v2.1.73, on top of v2.1.57. Built and tested 29.12.2026, deployed 30.12.2026. Roman 29.12: one database for every firm, deal, decision and next step ("Build it", "Prepare it"), 30.12: "Go live". No bullet under an ALLEX heading here: those show in the What's new popup of every login.
+ALLEX dashboard v2.1.73, on top of v2.1.57. Built and tested 29.12.2026, deployed 30.12.2026 (Fly v163). Roman 29.12: one database for every firm, deal, decision and next step ("Build it", "Prepare it"), 30.12: "Go live". No bullet under an ALLEX heading here: those show in the What's new popup of every login.
 
 ### Suite (deal records)
 - New table `entries` in pipeline.db: status, stage, next step, terms, decision, file and note per firm or topic, each with date, person and source; a new entry moves the old one into the history. `src/pipeline/records.py` reads and writes it and answers one JSON request on stdin (`python3 /app/allex/src/pipeline/records.py`), which is what the Repuro MCP calls over `flyctl ssh console`. No web address, no key.

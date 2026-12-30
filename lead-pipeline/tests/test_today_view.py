@@ -401,7 +401,7 @@ def test_phase2_payload_keeps_only_review_set_events() -> None:
         "records": [{"domain": "a.de", "review_set": "vMaster"}, {"domain": "b.de", "review_set": None}],
         "funnel_events": {"a.de": [_d("2026-12-16T08:00:00", "roman", "review_decision", "enrich")], "b.de": [_d("2026-12-16T08:00:00", "roman", "review_decision", "out")], "z.de": []},
     }
-    assert list(_phase2_payload(data)["funnel_events"]) == ["a.de"]
+    assert list(_phase2_payload(data, {})["funnel_events"]) == ["a.de"]
 
 
 def test_person_filter_takes_their_own_last_decision() -> None:

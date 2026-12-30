@@ -575,6 +575,10 @@ Key fields added vs original design:
 - `backfill_leistung_cmd(args)` — AI-generate leistung fields via Claude CLI for records with scraped_text
 - `backfill_compliments_cmd(args)` — AI-generate K1/K2 via Claude CLI, reuses export.py compliment logic
 
+### `src/pipeline/records.py` (new in v2.1.58)
+
+The one record per firm, deal and topic (Roman 29.12.2026). Table `entries`: subject (domain or topic), kind, text, date, by, source, closed_at. `look_up` returns the current state (a part of a name is enough when it fits one record), `add_entry` closes the entry it replaces and sets `master_stage`; it writes to an exact id, domain, name or alias only. The Repuro MCP (`CLAUDE_COWORK/repuro-mcp/`) runs it over `flyctl ssh console`: one JSON request on stdin, one JSON line back; `--db` for a copy. `deal_firms()` feeds the Phase 2 view: every firm that is or ever was a deal (a `belongs to` entry, a deal stage now or in `activity_log`, an offer or LOI logged by anyone but Chris); a note or next step alone changes nothing for Chris. For these firms `dashboard._deal_view` sends only `DEAL_PUBLIC_FIELDS`, and `_phase2_may_write` refuses changes to them. A new column of `company_records` is hidden for deal firms until it is added to `DEAL_PUBLIC_FIELDS`.
+
 ### `src/pipeline/export_pdf.py` (new in M22)
 - `export_pdf_cmd(profile, dry_run, approved_only, db_path) -> Optional[Path]`
 - `check_record_completeness(rec) -> list[str]` — M23 completeness gate (10 required fields)

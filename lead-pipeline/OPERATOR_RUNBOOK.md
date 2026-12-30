@@ -69,17 +69,9 @@ python scripts/ownership_only.py        # ownership-only pass
 python scripts/stage_to_classified.py   # advance scraped→classified
 ```
 
-### 3. Push the local DB to Fly prod (app `repuro-suite`, ALLEX module)
+### 3. Never push a local DB to Fly prod
 
-Only after a merge (section 4) and normally together with a `/deploy`. Roman reviews on Fly, so a push overwrites his edits since the last merge: pull and merge first, always.
-
-```powershell
-# PowerShell (Git Bash rewrites /data/... into a Windows path)
-fly ssh console -a repuro-suite -C "sh -c 'cp /data/pipeline.db /data/pipeline-backup-$(date +%Y-%m-%d)-prePush.db'"
-fly sftp shell -a repuro-suite
-put data\pipeline.db /data/pipeline.db
-```
-Then restart ALLEX (`fly ssh console -a repuro-suite -C "supervisorctl restart allex"`, process name per `suite/supervisord.conf`) and check the row count and `pragma integrity_check` on `/data/pipeline.db` over `fly ssh console -C "python3 -c ..."`.
+The live `/data/pipeline.db` is the only truth: review edits, contact log, and since v2.1.58 every deal, decision and next step (table `entries`). A local copy put over it deletes what was entered since the copy was made. Changes reach live as a script that writes single rows, with a dry run first (example: `CLAUDE_COWORK/repuro-mcp/load_live.py`), or through the dashboard. `scripts/push-db.sh` is from the time before that: do not run it.
 
 ### 4. Pull Fly prod and merge it into the local DB (Phase 2 review loop)
 

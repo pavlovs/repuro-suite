@@ -331,7 +331,7 @@ def test_annotation_and_phase2_payload_are_safe(guard_db, monkeypatch):
     for r in recs:
         r["review_set"] = "vMaster"
     by["zimeda.de"]["appr_safe"] = "SAFE TEXT"
-    out = D._phase2_payload({"records": recs, "approach_master": meta})
+    out = D._phase2_payload({"records": recs, "approach_master": meta}, {})
     z = next(r for r in out["records"] if r["domain"] == "zimeda.de")
     assert z["appr_proof"] == "SAFE TEXT" and "appr_safe" not in z
     assert out["approach_master"]["loaded"] is True
@@ -352,7 +352,7 @@ def test_proof_lines_for_the_record_and_safe_lines_for_phase2(guard_db):
         r["review_set"] = "vMaster"
     z["appr_safe_lines"] = []
     z["appr_safe"] = ""
-    out = D._phase2_payload({"records": recs, "approach_master": {}})
+    out = D._phase2_payload({"records": recs, "approach_master": {}}, {})
     zz = next(r for r in out["records"] if r["domain"] == "zimeda.de")
     assert zz["appr_lines"] == [] and zz["appr_proof"] == ""
     assert "appr_safe_lines" not in zz

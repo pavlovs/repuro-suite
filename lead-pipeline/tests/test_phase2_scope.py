@@ -93,7 +93,7 @@ def test_scope_for(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_phase2_payload_filters_records_fields_and_aggregates(db: Path) -> None:
     full = dash._load_data(db)
-    p2 = dash._phase2_payload(full)
+    p2 = dash._phase2_payload(full, {})
     assert [r["domain"] for r in p2["records"]] == ["www.phase2.de"]
     assert set(p2["records"][0]) <= dash.PHASE2_FIELDS
     assert p2["records"][0]["gf_email"] == "secret@phase2.de"  # GF contact data: allowed (Roman 10.12.)

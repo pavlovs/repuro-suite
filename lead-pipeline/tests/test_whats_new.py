@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_the_popup_reads_the_newest_allex_entry_of_the_suite_changelog() -> None:
     notes = _parse_latest_changelog()
     text = (ROOT / "suite" / "CHANGELOG.md").read_text(encoding="utf-8")
-    newest = text[text.index("\n## ") + 4 :].split(" ", 1)[0]
+    entries = text.split("\n## ")[1:]
+    newest = next(e for e in entries if "\n### ALLEX" in e).split(" ", 1)[0]  # an entry without one shows nothing
     assert notes["version"] == newest and notes["sections"]
     assert all(not t.startswith("ALLEX") for t in notes["sections"])  # the title without "ALLEX —"
     assert "(" not in notes["date"]

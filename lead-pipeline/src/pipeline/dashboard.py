@@ -26,6 +26,7 @@ from src.pipeline import approach
 from src.pipeline import db as pipeline_db
 from src.pipeline import taxonomy_v2
 from src.pipeline.db import get_connection, log_activity
+from src.pipeline.records import deal_firms
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +38,7 @@ _USE_V1: bool = False
 _LOOKUP_LOCK = threading.Lock()
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.72"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.73"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -895,6 +896,31 @@ PHASE2_FIELDS: frozenset[str] = frozenset(
         "appr_recontact",
     }
 )
+# What a Phase 2 login still gets of a deal firm (records.deal_firms): public facts, the classification and
+# that it was approached. Everything else of the record (stage, status, notes, next step, figures) is empty,
+# also any field added later that nobody puts on this list.
+DEAL_PUBLIC_FIELDS: frozenset[str] = frozenset(
+    {
+        # identity, address, website, imprint and register
+        "id", "domain", "full_name", "source", "street", "plz_ort", "city", "region", "rechtsform", "hrb_number",
+        "scraped_text", "site_phone", "impressum_name", "impressum_url", "register_info", "register_status",
+        "gesellschafter_name", "gesellschafter_share_pct", "gesellschafter_age", "all_gesellschafter",
+        "parent_owners", "ownership_reason", "is_pe_backed", "is_subsidiary", "enriched_at",
+        # contact data
+        "anrede", "owner_name", "gf_name", "gf_email", "gf_phone", "contact_name", "contact_role", "owner_email",
+        "owner_phone", "owner_phone_kind", "contact_route", "contact_route_detail", "contact_checked_at",
+        "contact_prov", "contact_confidence", "contact_source", "contact_research_at", "contact_research_by", "lusha",
+        # classification and review outcome
+        "category", "customer", "klass", "klass_mti", "klass_oem", "klass_role", "klass_role2", "klass_segment",
+        "klass_taxo", "mti_sector", "prio", "prio_taxo", "prio_v2", "prio_v2_hand", "taxo_cell", "taxo_flags",
+        "role_quote", "segment_quote", "taxo_set_by", "taxo_updated_at", "taxo2_set_by", "taxo2_set_at",
+        "review_set", "review_decision", "out_reason", "target_owner", "field_edits",
+        "in_master", "master_segment", "master_role", "master_prio",
+        # already approached: letter dates and the safe proof text, so nobody writes to the firm again
+        "briefaktion", "outreach_sent_at", "followup1_at", "followup2_at", "master_approached",
+        "appr", "appr_proof", "appr_lines", "appr_phase",
+    }
+)
 # Contact and CRM fields a later Phase 2 step will write (the Phase 1 contact and outreach columns).
 # NOT in PHASE2_PATCH_KEYS: Chris's write access to them is Roman's call when the step is wired
 # (test_phase2_scope keeps them refused for a Phase 2 login until then).
@@ -1086,9 +1112,29 @@ def _proxy_prefix(headers) -> str:
     return f"{'https' if proto == 'https' else 'http'}://{host}{base}/api/site-proxy"
 
 
-def _phase2_payload(data: dict) -> dict:
+_WITH_ROMAN = "Roman handles this firm: it can't be changed from this login"
+
+
+def _deal_view(rec: dict, names: list[str]) -> dict:
+    """A deal firm's record as a Phase 2 login gets it: DEAL_PUBLIC_FIELDS, every other key empty, and the
+    name without the deal's codename in brackets ("Muster GmbH (TIGER)")."""
+    out = {k: v if k in DEAL_PUBLIC_FIELDS else None for k, v in rec.items()}
+    codes = "|".join(re.escape(n) for n in names if n)
+    out["full_name"] = re.sub(
+        r"\s*\((?:[A-Z\u00c4\u00d6\u00dc]{3,}" + (f"|(?i:{codes})" if codes else "") + r")\)", "", rec.get("full_name") or ""
+    )
+    return out
+
+
+def _deals(db_path: Path) -> dict[str, list[str]]:
+    with get_connection(db_path) as conn:
+        return deal_firms(conn)
+
+
+def _phase2_payload(data: dict, deals: dict[str, list[str]]) -> dict:
     """The dashboard payload for a Phase 2 login: review-set firms only, Taxonomy fields only,
-    no Phase 1 aggregates (empty values of the same type, so the page never breaks)."""
+    no Phase 1 aggregates (empty values of the same type, so the page never breaks).
+    `deals` = records.deal_firms: these firms come as _deal_view, without log text and talking points."""
     recs = [
         dict(
             {k: v for k, v in r.items() if k in PHASE2_FIELDS},
@@ -1106,6 +1152,7 @@ def _phase2_payload(data: dict) -> dict:
         for r in data.get("records", [])
         if r.get("review_set")
     ]
+    recs = [_deal_view(r, deals[r["domain"]]) if r.get("domain") in deals else r for r in recs]
     doms = {r.get("domain") for r in recs}
     last = data.get("last_edited_domain") or ""
     return {
@@ -1121,7 +1168,7 @@ def _phase2_payload(data: dict) -> dict:
         "dropoff": {"stages": [], "total": 0},
         "required_fields": data.get("required_fields", []),
         "approach_master": data.get("approach_master") or {},
-        "last_edited_domain": last if last in doms else "",
+        "last_edited_domain": last if last in doms and last not in deals else "",
         "review_research": {
             d: v for d, v in (data.get("review_research") or {}).items() if d in doms
         },
@@ -1129,13 +1176,24 @@ def _phase2_payload(data: dict) -> dict:
             d: v for d, v in (data.get("review_register") or {}).items() if d in doms
         },
         "talking_points": {
-            d: v for d, v in (data.get("talking_points") or {}).items() if d in doms
+            d: v for d, v in (data.get("talking_points") or {}).items() if d in doms and d not in deals
         },
         "contact_log": {
-            d: v for d, v in (data.get("contact_log") or {}).items() if d in doms
+            # a deal firm: that and when someone called or wrote, not what came of it, and no meeting
+            d: [
+                {**e, "result": "Contacted", "note": None}
+                for e in v
+                if e["channel"] in ("Call", "Mail", "Letter")
+            ]
+            if d in deals
+            else v
+            for d, v in (data.get("contact_log") or {}).items()
+            if d in doms
         },
         "funnel_events": {
-            d: v for d, v in (data.get("funnel_events") or {}).items() if d in doms
+            d: [e for e in v if e["field"] in DEAL_PUBLIC_FIELDS] if d in deals else v
+            for d, v in (data.get("funnel_events") or {}).items()
+            if d in doms
         },
         "batches": data.get("batches") or [],  # review-set firms only, as every save checks
         "register_events": {
@@ -1507,6 +1565,16 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             logger.warning("review-set check failed for %s: %s", domain, exc)
             return False
 
+    def _phase2_may_write(self, domain: str) -> bool:
+        """A Phase 2 login changes firms of a review set, but no deal firm: it does not see what is stored there."""
+        if not self._in_review_set(domain, exact=True):
+            return False
+        try:
+            return domain.strip() not in _deals(self.__class__._db_path)
+        except sqlite3.Error as exc:  # fail closed
+            logger.warning("deal check failed for %s: %s", domain, exc)
+            return False
+
     def _phase2_forbid(self, what: str) -> bool:
         """403 and True when a Phase 2 login asks for a Phase 1 surface."""
         if self._scope() != "phase2":
@@ -1683,10 +1751,8 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                     self._json_error(404, "This entry is gone already")
                     return
                 domain = row["domain"]
-                if self._scope() == "phase2" and not self._in_review_set(
-                    domain, exact=True
-                ):
-                    self._json_error(403, "Phase 2 view: only firms in a review set")
+                if self._scope() == "phase2" and not self._phase2_may_write(domain):
+                    self._json_error(403, _WITH_ROMAN)
                     return
                 newest = conn.execute(
                     "SELECT id, result, at FROM contact_log WHERE domain = ? ORDER BY at DESC, id DESC LIMIT 1",
@@ -1760,6 +1826,9 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         if not domain or not (owner_id or name) or not self._in_review_set(domain, exact=True):
             self._json_error(404, "firm not found")
             return
+        if self._scope() == "phase2" and not self._phase2_may_write(domain):
+            self._json_error(403, _WITH_ROMAN)
+            return
         db = Path(self.__class__._db_path)
         cache = Path(os.environ.get("OPENREGISTER_CACHE_PATH") or db.parent / "openregister_cache.db")
         with _LOOKUP_LOCK:  # one paid call at a time: a double click reads the first answer from the cache
@@ -1831,7 +1900,8 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 _load_data(
                     self.__class__._db_path,
                     source_filter=getattr(self.__class__, "_source_filter", None),
-                )
+                ),
+                _deals(self.__class__._db_path),
             )
             content = _build_html(
                 data,
@@ -1868,7 +1938,7 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 source_filter=getattr(self.__class__, "_source_filter", None),
             )
             if self._scope() == "phase2":
-                data = _phase2_payload(data)
+                data = _phase2_payload(data, _deals(self.__class__._db_path))
             content = _payload_json(data).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -2019,8 +2089,15 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             return
         export_all = qs.get("all", ["0"])[0] == "1"
         try:
+            view = None
+            if self._scope() == "phase2":
+                deals = _deals(self.__class__._db_path)
+
+                def view(rec: dict) -> dict:
+                    return _deal_view(rec, deals[rec["domain"]]) if rec["domain"] in deals else rec
+
             n, content = vmaster_xlsx_bytes(
-                review_set, self.__class__._db_path, reviewed_only=not export_all
+                review_set, self.__class__._db_path, reviewed_only=not export_all, view=view
             )
         except Exception as exc:
             logger.exception("export-vmaster error: %s", exc)
@@ -2175,6 +2252,9 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             return
         if self._scope() == "phase2":
             extra = sorted(set(payload) - PHASE2_PATCH_KEYS)
+            if not extra and self._in_review_set(domain, exact=True) and not self._phase2_may_write(domain):
+                self._json_error(403, _WITH_ROMAN)
+                return
             if extra or not self._in_review_set(domain, exact=True):
                 self._json_error(
                     403,
@@ -2499,8 +2579,8 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
         ):
             by = actor
         domain = domain.strip()
-        if self._scope() == "phase2" and not self._in_review_set(domain, exact=True):
-            self._json_error(403, "Phase 2 view: only firms in a review set")
+        if self._scope() == "phase2" and not self._phase2_may_write(domain):
+            self._json_error(403, _WITH_ROMAN)
             return
         today = date.today().isoformat()
         try:

@@ -17,6 +17,7 @@ import openpyxl
 import pytest
 
 from src.pipeline import db as pipeline_db
+from src.pipeline import records as repuro_records
 from src.pipeline.dashboard import _build_html
 
 HEAD = [
@@ -263,6 +264,19 @@ def test_import_master_reconciles_and_is_idempotent(setup: tuple[Path, Path]) ->
         k: {c: v for c, v in r.items() if c != "master_imported_at"}
         for k, r in before.items()
     }
+
+
+def test_import_master_leaves_the_stage_of_a_repuro_record_alone(setup: tuple[Path, Path]) -> None:
+    """Roman 29.12.2026, one truth: a stage kept in the Repuro records beats the Excel; the other columns still come."""
+    db, xlsx = setup
+    conn = repuro_records.connect(str(db))
+    repuro_records.add_entry(conn, "beta.de", "stage", "LOI", "21.12.2026", "signed LOI", "Roman")
+    conn.close()
+    pipeline_db.import_master(xlsx, db)
+    rows = _rows(db)
+    assert (rows["beta.de"]["master_stage"], rows["beta.de"]["master_stage_no"]) == ("LOI", 12)
+    assert rows["beta.de"]["master_segment"] == "DEV" and rows["www.alpha.de"]["master_stage"] == "Long list"
+    assert pipeline_db.import_master(xlsx, db)["mirror_changed"] == 0
 
 
 def test_import_master_dry_run_writes_nothing(setup: tuple[Path, Path]) -> None:

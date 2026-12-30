@@ -41,7 +41,7 @@ def _block() -> str:
         ("function p2SizeFlag(n)", "function p2Evidence(r)"),
         ("function p2SameFirm(a, b)", "// opens the Impressum in the website pane"),
         ("// firm -> every owner with share and age", "// size flag: thresholds"),
-        ("// --- the one panel (Roman 16.12", "// History: every logged call"),  # the panel's words and head (16.12)
+        ("// --- the one panel (Roman 16.12", "// History: every contact on record"),  # the panel's words and head (16.12)
         ("// Company: owner (the full owner list on hover)", "function p2CompanyBlk("),
     ):
         parts.append(html[html.index(start) : html.index(end)])
@@ -213,7 +213,8 @@ def test_phase2_contact_makes_a_firm_crm_even_after_phase1() -> None:
         " crm: p2Tally('crm'), ac: p2Tally('actionable'), rows: p2StageAll('crm').map(function(r) { return r.domain; }).sort() }));"
     )
     assert got["p1"] == [True, "crm"] and got["c"] == "crm"
-    assert got["crm"] == {"open": 2, "all": 2} and got["ac"] == {"open": 0, "all": 2}  # both passed Actionable
+    assert got["crm"] == {"open": 0, "all": 2}  # neither has a next step due today or earlier (Roman 30.12)
+    assert got["ac"] == {"open": 0, "all": 2}  # both passed Actionable
     assert got["rows"] == ["c.de", "p1.de"]
 
 

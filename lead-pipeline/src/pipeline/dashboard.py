@@ -38,7 +38,7 @@ _USE_V1: bool = False
 _LOOKUP_LOCK = threading.Lock()
 _USE_DEV: bool = False  # --dev flag: serve on separate port, shows [DEV] badge
 
-DASHBOARD_VERSION = "v2.1.73"  # bump on every prod deploy; shown in LIVE badge
+DASHBOARD_VERSION = "v2.1.74"  # bump on every prod deploy; shown in LIVE badge
 
 
 def _template_name() -> str:
@@ -721,6 +721,8 @@ def _annotate_approach(records: list[dict], contact_log: dict) -> dict:
         d["appr_lines"] = list(dict.fromkeys(list(a.proof) + list(a.links)))[:12]
         d["appr_safe_lines"] = list(dict.fromkeys(a.safe_items))[:6]
         d["appr_phase"] = a.phase
+        # one row per contact for the History and the badge (Roman 30.12: a mailing is one contact, not four sources)
+        d["appr_contacts"] = a.contacts
         if a.recontact:
             d["appr_recontact"] = a.recontact
     m = reg.meta if reg else {}
@@ -892,6 +894,7 @@ PHASE2_FIELDS: frozenset[str] = frozenset(
         "appr",
         "appr_proof",
         "appr_lines",
+        "appr_contacts",
         "appr_phase",
         "appr_recontact",
     }
@@ -1144,6 +1147,7 @@ def _phase2_payload(data: dict, deals: dict[str, list[str]]) -> dict:
                 {
                     "appr_proof": r.get("appr_safe") or "",
                     "appr_lines": r.get("appr_safe_lines") or [],
+                    "appr_contacts": approach.safe_contacts(r.get("appr_contacts") or []),
                 }
                 if r.get("appr")
                 else {}

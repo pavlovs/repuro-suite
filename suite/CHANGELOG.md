@@ -4,6 +4,19 @@ Format: one entry per prod deploy. Group changes by module, then by feature. Bum
 
 ---
 
+## v2.1.59 — 2026-12-30
+
+ALLEX dashboard v2.1.74, on top of v2.1.58. Built and tested 30.12.2026, not deployed yet (set the date on the deploy day). For a deal firm (v2.1.58) a Phase 2 login gets the dates of its contacts, never a meeting, an enquiry or an answer by name. Roman 30.12: "Why is MedCare Visions only in history with 2025 Phase 1, Batch 9? I asked you like a trillion times if you are sure id did not contact anyone and you said yes?" Cause: the History block wrote a fixed "2025" and the batch tag for every firm without a letter date (276 firms on the live copy of 30.12) and never read the approach record, which held a dated contact for 69 of them. `approach.contacts()` now makes one row per contact out of all proofs; History, its summary line and the badge read that list; a Phase 2 login gets that and when, no source, note, answer or deal. The approach master of this release is a new build (1,267 firms): with the NDA and broker proofs of 15.12, which never reached Fly, and with Granola calls as a source. Morning view, approved 30.12 from "where is actually stuff that requires attention? Lets not add but maybe try to subtract": first look of the day, CRM counts what is due, no codes on Actionable; opening on your own firms only is not built, it waits for Roman. New files for the volume: approach_master.csv and approach_master.meta.json (remove the old ones first).
+
+### ALLEX — Firm panel
+- History shows every letter, mail and call on record, with its date.
+- A firm that only stood on a letter list says so: no record of a send.
+
+### ALLEX — Funnel
+- The first look of each day opens on CRM if something is due for you, else on Actionable, else on Enriched.
+- The red number at CRM counts the firms whose next step is due today or earlier.
+- Rows on Actionable show the firm, call or mail, and RD or CS. The codes are on the panel.
+
 ## v2.1.58 — 2026-12-30
 
 ALLEX dashboard v2.1.73, on top of v2.1.57. Built and tested 29.12.2026, deployed 30.12.2026 (Fly v163). Roman 29.12: one database for every firm, deal, decision and next step ("Build it", "Prepare it"), 30.12: "Go live". No bullet under an ALLEX heading here: those show in the What's new popup of every login.

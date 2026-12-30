@@ -31,6 +31,7 @@ import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import date as _date
 from pathlib import Path
 from typing import Iterable, Optional
 
@@ -45,6 +46,8 @@ PHASE2_START = "2026-10-28"  # Strada Phase II (Letter sent on or after = Phase 
 TAG_ONLY_BATCHES = frozenset(
     {f"BA{i}" for i in range(1, 13)} | {"testbatch", "BA11_src"}
 )
+# Batches with a letter or mail list. The tag says the firm was on the list, never that something went out
+LISTED_BATCHES = tuple(f"BA{i}" for i in range(1, 11)) + ("testbatch",)
 # ALLEX outreach statuses that record a contact (db.OUTREACH_STATUSES)
 CONTACT_STATUSES = frozenset(
     {
@@ -322,10 +325,14 @@ def norm_date(v) -> str:
 # ---------------------------------------------------------------------------
 
 
+# evidence kinds that are no proof of a contact: a batch tag, a listing on a broker list
+NON_PROOF_KINDS = frozenset({"tag", "listed"})
+
+
 @dataclass(frozen=True)
 class Evidence:
     date: str  # ISO date, 'YYYY-MM' or ''
-    kind: str  # letter, mail, crm, status, stage, deal, contact, link, tag
+    kind: str  # letter, mail, crm, reply, call, meeting, status, stage, deal, contact, link, broker, tag, listed
     detail: str
     source: str
     proof: bool = True
@@ -342,6 +349,8 @@ class Evidence:
             return f"{d}{self.kind}"
         if self.kind == "tag":
             return "batch tag, no proof"
+        if self.kind == "listed":
+            return "on a broker list, no contact logged"
         return f"{d}contact recorded"
 
     @property
@@ -359,7 +368,7 @@ def parse_evidence(text: str) -> Optional[Evidence]:
     if not m:
         return None
     date, kind, detail, source = m.groups()
-    return Evidence(date or "", kind, detail, source, kind != "tag")
+    return Evidence(date or "", kind, detail, source, kind not in NON_PROOF_KINDS)
 
 
 @dataclass
@@ -574,7 +583,11 @@ class Registry:
                     add([f], "owner company", "related" if confirmed(f, e) else "check")
                 # a sister firm under the same owning company was approached (review 15.12)
                 for f in self.by_owner.get(e) or ():
-                    add([f], "same owning company", "related" if confirmed(f, e) else "check")
+                    add(
+                        [f],
+                        "same owning company",
+                        "related" if confirmed(f, e) else "check",
+                    )
         for n in keys["names"]:
             if name_is_distinctive(n):
                 # this firm owns an approached firm
@@ -744,6 +757,7 @@ class Assessment:
     sources: list
     phase: str = "1"  # "2" when a proof is dated on or after the Phase 2 start
     safe_items: list = field(default_factory=list)  # the same items without any detail
+    contacts: list = field(default_factory=list)  # one dict per contact, newest first (contacts())
 
     def short(self, safe: bool = False, n: int = 3) -> str:
         """One line for the screen: latest proof first. safe=True: no stage, deal, LOI, NDA or
@@ -756,10 +770,167 @@ class Assessment:
         return "; ".join(head) + more
 
 
+_CHANNEL = {"letter": "letter", "mail": "mail", "crm": "mail", "reply": "reply", "call": "call", "meeting": "call"}
+_CHANNEL_RANK = {"call": 3, "reply": 2}  # on one day: the call, the answer, then what we sent
+_NOT_A_CONTACT = ("deal", "status", "stage", "reply")  # listed, but not one more time that we approached them
+_SAME_MAIL_DAYS = 3
+_SAME_LETTER_DAYS = 14  # two sources date the same letter differently (tracker 12.05., ALLEX 20.05.2026)
+
+
+def _dmy(iso: str) -> str:
+    return f"{iso[8:10]}.{iso[5:7]}.{iso[:4]}"
+
+
+def _days_apart(a: str, b: str) -> int:
+    """Days between two ISO dates; a month without a day is near nothing."""
+    if len(a) != 10 or len(b) != 10:
+        return 9999
+    return abs((_date.fromisoformat(a) - _date.fromisoformat(b)).days)
+
+
+def _source_label(e: Evidence, via: str = "") -> str:
+    s = re.sub(r" live( copy)?$", "", e.source.split(":")[0])
+    m = re.match(r" \(as (.+), .+ match\)$", via)
+    return f"{s} as {m.group(1)}" if m else s
+
+
+def _contact_words(channel: str, group: list, other_days: Iterable[str] = ()) -> tuple:
+    """(what, note) of one contact from every record that proves it. other_days have their own row."""
+    details = [e.detail for e in group]
+    if channel == "letter":
+        return "Letter sent", ""
+    if channel in ("call", "reply"):
+        # the words after the colon come from approach_manual.csv, "(who, when)" at the end stays out
+        note = next((re.sub(r"\s*\([^()]*\)$", "", e.detail) for e in group if e.source == "manual"), "")
+        if channel == "reply":
+            return "Reply by mail", note
+        return ("Call" if any(e.kind == "call" for e in group) else "Call or meeting"), note
+    if channel == "either":
+        return "Letter or mail sent", ""
+    if channel == "broker":
+        return ("Broker enquiry" if any(": enquired" in d for d in details) else "On a broker list, no contact logged"), ""
+    if channel != "mail":
+        nda = next((m.group(0) for m in (re.match(r"NDA [a-z]+", d) for d in details) if m), "")
+        return nda or ("Deal folder opened" if channel == "deal" else "Contact recorded"), ""
+    sent = [e for e in group if e.kind != "crm"]
+    nums = [re.match(r"followup(\d)$", d) for d in details]
+    if any(nums):
+        what = f"Follow-up {next(m for m in nums if m).group(1)} sent"
+    elif not sent:
+        what = "Mail"  # HubSpot does not say who wrote it
+    elif any(re.search("follow-?up", d, re.I) for d in details) and not any("first contact" in d for d in details):
+        what = "Follow-up mail sent"
+    else:
+        what = "Mail sent"
+    back = max((int(m.group(1)) for m in (re.search(r"(\d+) received", d) for d in details) if m), default=0)
+    if back:
+        what += f", {back} mail{'s' if back > 1 else ''} back"
+    last = max((m.group(1) for m in (re.search(r" to (\d{4}-\d{2}-\d{2})$", d) for d in details) if m), default="")
+    if last > max(e.date for e in group) and last not in other_days:
+        what += f", last mail {_dmy(last)}"
+    return what, ""
+
+
+def contacts(rec: dict, proof: list, contact_rows: Iterable[dict] = (), via: Optional[dict] = None) -> list:
+    """The contacts with this firm outside its ALLEX call log, newest first: one row per letter, mail,
+    answer, call or meeting, however many sources prove it (Roman 30.12.2026: MedCare Visions was mailed
+    on 24.09.2026, the record said "2025 Phase 1, Batch 9" and the badge "Approached 4 times").
+
+    Row: date (ISO, 'YYYY-MM' or ''), what, note, src (list), n (1 = counts as a contact). A logged contact
+    is left out, the log shows it. Without any dated proof one row says so: a proof without a date, or only
+    a batch tag, which is no record of a send (Roman 11.12.2026)."""
+    via = via or {}
+    logs = list(contact_rows)
+    log_days = {norm_date(c.get("at")) for c in logs}
+    mail_days = {norm_date(c.get("at")) for c in logs if (c.get("channel") or "") == "Mail"}
+    groups: dict = {}  # (date, channel) -> evidence
+    undated: list = []
+    for e in proof:
+        if not e.date:
+            # the status a logged result set is that result, an undated enquiry is the one logged: no second contact
+            if not (logs and (e.kind == "broker" or e.detail.startswith("outreach status"))):
+                undated.append(e)
+            continue
+        ch = _CHANNEL.get(e.kind, e.kind)
+        if ch == "letter" and "letter or mail" in e.detail:
+            ch = "either"  # the vMaster has one column for both
+        if ch == "contact" and e.source.startswith("ALLEX"):
+            continue  # the live log is the truth: a result taken back stays away
+        if (ch in ("call", "broker") and e.date in log_days) or (ch == "mail" and e.date in mail_days):
+            continue  # an enquiry to a broker is the mail logged that day
+        groups.setdefault((e.date, ch), []).append(e)
+    for (day, ch), evs in sorted(groups.items()):  # "September 2026" is the mail of 10.09.2026 when there is one
+        if len(day) == 7:
+            full = [k for k in sorted(groups) if k[1] == ch and len(k[0]) == 10 and k[0].startswith(day)]
+            if full:
+                groups[full[0]].extend(groups.pop((day, ch)))
+    letters = sorted(k for k in groups if k[1] == "letter" and len(k[0]) == 10)
+    for a, b in zip(letters, letters[1:]):
+        near = _days_apart(a[0], b[0]) <= _SAME_LETTER_DAYS
+        if a in groups and near and not {_source_label(e) for e in groups[a]} & {_source_label(e) for e in groups[b]}:
+            keep, drop = (a, b) if any(e.source.startswith("ALLEX") for e in groups[a]) else (b, a)
+            groups[keep].extend(groups.pop(drop))
+    for day in [k[0] for k in groups if k[1] == "either"]:  # the mail of that day, else the letter around it
+        near = [k for k in groups if k[1] == "letter" and _days_apart(k[0], day) <= _SAME_LETTER_DAYS]
+        into = (day, "mail") if (day, "mail") in groups else min(near, key=lambda k: _days_apart(k[0], day), default=None)
+        if into:
+            groups[into].extend(groups.pop((day, "either")))
+    for k in [k for k, evs in groups.items() if k[1] == "mail" and all(e.kind == "crm" for e in evs)]:
+        near = [m for m in groups if m[1] == "mail" and m != k and _days_apart(m[0], k[0]) <= _SAME_MAIL_DAYS]
+        near = [m for m in near if any(e.kind != "crm" for e in groups[m])]
+        if near:  # HubSpot logs the mail a day or two after our mailbox sent it
+            groups[min(near, key=lambda m: _days_apart(m[0], k[0]))].extend(groups.pop(k))
+    tag = rec.get("briefaktion") or ""
+    sent_at = norm_date(rec.get("outreach_sent_at"))
+    rows = []
+    for (day, ch), evs in groups.items():
+        what, note = _contact_words(ch, evs, {k[0] for k in groups if k[1] == "mail"})
+        if ch == "letter" and day == sent_at and tag in LISTED_BATCHES:
+            word = "Mail" if tag in ("BA9", "BA10") else "Letter"  # those two batches went out by mail
+            what = "Test letter sent" if tag == "testbatch" else f"{word} sent, batch {tag[2:]}"
+        rows.append(
+            {
+                "date": day,
+                "what": what,
+                "note": note,
+                "src": list(dict.fromkeys(_source_label(e, via.get(e, "")) for e in evs)),
+                "n": 0 if ch in _NOT_A_CONTACT or what.startswith("On a broker list") else 1,
+                "_rank": _CHANNEL_RANK.get(ch, 1),
+            }
+        )
+    rows.sort(key=lambda x: (x["date"], x.pop("_rank")), reverse=True)
+    if not rows and undated:
+        kinds = {e.kind for e in undated}
+        first = "Letter sent" if "letter" in kinds else _contact_words("broker", undated)[0] if "broker" in kinds else "Marked as approached"
+        rows.append(
+            {
+                "date": "",
+                "what": first + ("" if "no contact" in first else ", no date on record"),
+                "note": "",
+                "src": list(dict.fromkeys(_source_label(e, via.get(e, "")) for e in undated)),
+                "n": 0,
+            }
+        )
+    elif not rows and tag in LISTED_BATCHES:
+        batch = "the test batch" if tag == "testbatch" else f"batch {tag[2:]}"
+        rows.append({"date": "", "what": f"On the list for {batch}, no record of a send", "note": "", "src": [], "n": 0})
+    return rows
+
+
+def safe_contacts(rows: list) -> list:
+    """The rows for a Phase 2 login: that and when, no source, note, answer or deal (sharing rule 08.12)."""
+    return [
+        {**c, "what": re.sub(r", \d+ mails? back", "", c["what"]), "note": "", "src": []}
+        for c in rows
+        if c["n"] or not c["date"]
+    ]
+
+
 def assess(
     rec: dict, reg: Optional[Registry], contact_rows: Iterable[dict] = ()
 ) -> Assessment:
     """The approach state of one ALLEX record: master matches plus its own live fields."""
+    contact_rows = list(contact_rows)
     own = internal_evidence(rec, contact_rows)
     proof = [e for e in own if e.proof]
     tags = [e for e in own if not e.proof]
@@ -787,16 +958,18 @@ def assess(
             # the outcome says most about a linked firm (meeting, declined, deal), else the latest
             outcome = [e for e in fp if e.kind in ("deal", "status", "stage")]
             best = (outcome or fp)[0]
+            # an outcome without a date comes with the last dated contact ("callback", mailed 18.12.2026)
+            shown = [best] if best.date or not fp[0].date else [fp[0], best]
             where = f.label() + (
                 f" ({f.domain})" if f.domain and f.domain != f.label() else ""
             )
             if m.strength == "related":
-                links.append(f"related to {where}, {m.how}: {best.text()}")
+                links.extend(f"related to {where}, {m.how}: {e.text()}" for e in shown)
                 safe_links.append(f"linked firm contacted ({m.how})")
                 if state != "approached":
                     state = "related"
             else:
-                links.append(f"check {where}, {m.how}: {best.text()}")
+                links.extend(f"check {where}, {m.how}: {e.text()}" for e in shown)
                 safe_links.append(f"check: similar firm contacted ({m.how})")
                 if not state:
                     state = "check"
@@ -818,7 +991,9 @@ def assess(
         safe_items += ["batch tag, no proof"] if tags else []
     srcs = sorted({e.source.split(":")[0] for e in proof})
     phase = "2" if any(e.date and e.date >= PHASE2_START for e in proof) else "1"
-    return Assessment(state, proof_txt, links, recontact, srcs, phase, safe_items)
+    return Assessment(
+        state, proof_txt, links, recontact, srcs, phase, safe_items, contacts(rec, proof, contact_rows, via)
+    )
 
 
 def blocks(a: Assessment) -> bool:
@@ -881,3 +1056,219 @@ def load_master(path: Optional[Path] = None) -> Optional[Registry]:
     reg = Registry(firms, meta)
     _CACHE[str(p)] = (mt, reg)
     return reg
+
+
+# ---------------------------------------------------------------------------
+# Broker listings (Roman 15.12.2026, after the Med-Tec miss)
+# ---------------------------------------------------------------------------
+# A listing on DUB, nexxt-change, Calandi, biz-trade, itukv, Sparrings & Partner ... is anonymous:
+# no domain, often no name. Repuro enquired about many of them (Flo 2025 and 2026, Roman 15.12),
+# so a listing is matched by its own keys: platform listing number, listing URL, project name
+# ("Projekt Med-Tec") and title. A listing whose firm is known also puts its record on that firm
+# in the master. approach_broker.csv is written by approach_master_build.py from every broker list
+# plus data/approach_broker_manual.csv (broker threads, identified firms).
+
+BROKER_NAME = "approach_broker.csv"
+BROKER_COLUMNS = (
+    "platform",
+    "broker",
+    "project",
+    "listing_ref",
+    "url",
+    "title",
+    "region",
+    "contact",  # enquired (proof: a message, NDA, teaser, call) | listed (on a Repuro broker list)
+    "date",
+    "by",
+    "status",
+    "firm_name",
+    "domain",
+    "source",
+)
+# words every second listing title carries: a title match needs other shared words
+_TITLE_STOP = frozenset(
+    """
+    medizintechnik medizintechnische medizintechnischer medizinische medizinischer medizinischen
+    medizin unternehmen unternehmens gmbh handel handels handelsunternehmen service services
+    dienstleister dienstleistung vertrieb sanitaetshaus sanitaetsfachhandel fachhandel fachhandels
+    etabliertes etablierter etablierte erfolgreiches erfolgreicher langjaehrig profitables
+    profitabler spezialisierter spezialisiertes innovatives mit fuer und der die das von im in
+    zur zum des bereich region deutschland nachfolge verkauf projekt sucht systeme system
+    gesundheitswesen schwerpunkt standorten standort zwei drei bester lage eigener eigene
+    medical care health healthcare technik technology group holding solutions
+    """.split()
+)
+
+
+@dataclass
+class BrokerListing:
+    platform: str = ""
+    broker: str = ""
+    project: str = ""
+    listing_ref: str = ""
+    url: str = ""
+    title: str = ""
+    region: str = ""
+    contact: str = ""
+    date: str = ""
+    by: str = ""
+    status: str = ""
+    firm_name: str = ""
+    domain: str = ""
+    source: str = ""
+
+    @property
+    def enquired(self) -> bool:
+        return self.contact == "enquired"
+
+    @property
+    def approached(self) -> bool:
+        """Roman 15.12.2026: a listing on a Repuro broker list counts as approached (blocking),
+        also when the list logs no contact, like an enquiry or a teaser the broker sent us."""
+        return self.contact in ("enquired", "listed")
+
+    def text(self) -> str:
+        d = (self.date + " ") if self.date else ""
+        return f"{d}broker: {self.detail()} [{self.source}]"
+
+    def detail(self) -> str:
+        """One line without | [ ] (the master joins evidence with ' | ' and ends it with [source])."""
+        what = " ".join(
+            x
+            for x in (
+                self.platform,
+                f"Projekt {self.project}" if self.project else "",
+                self.listing_ref,
+            )
+            if x
+        )
+        via = (
+            f" via {self.broker}"
+            if self.broker and self.broker != self.platform
+            else ""
+        )
+        firm = (
+            f" = {self.firm_name or self.domain}"
+            if (self.firm_name or self.domain)
+            else ""
+        )
+        how = (
+            "enquired"
+            if self.enquired
+            else "on Repuro broker list, contact not logged there"
+        )
+        who = f" by {self.by}" if self.by else ""
+        st = f", {self.status}" if self.status else ""
+        line = f"{what}{via}{firm}: {how}{who}{st}; {self.title[:90]}"
+        return re.sub(
+            r"\s+", " ", line.replace("|", "/").replace("[", "(").replace("]", ")")
+        )
+
+
+def url_key(u: Optional[str]) -> str:
+    """host label + listing id of a listing URL: nexxt adId, else the last path segment."""
+    s = (u or "").strip().lower()
+    if not s or "." not in s:
+        return ""
+    s = re.sub(r"^[a-z]+://", "", s)
+    s = re.sub(r"^www\.", "", s)
+    host, _, rest = s.partition("/")
+    m = re.search(r"adid=(\d+)", rest)
+    if m:
+        lid = m.group(1)
+    else:
+        segs = [x for x in re.split(r"[/?#]", rest) if x]
+        if not segs:
+            return ""
+        lid = re.sub(r"\.html?$", "", segs[-1])
+    return f"{domain_label(host)}:{lid}"
+
+
+def ref_keys(text: Optional[str]) -> set:
+    """Listing numbers in a text: UUIDs, ma-/mb-/ad-numbers, 5+ digit ids, 'Chiffre' codes."""
+    s = fold(text or "")
+    out = set(
+        re.findall(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", s)
+    )
+    out |= {f"{a}{b}" for a, b in re.findall(r"\b(ma|mb|ad|ac|lm|m)[ -]?(\d{2,})\b", s)}
+    out |= set(re.findall(r"\b\d{5,}\b", s))
+    return out
+
+
+def project_key(text: Optional[str]) -> str:
+    s = fold(text or "")
+    s = re.sub(r"^\s*(projekt|project|proj\.?)\s+", "", s)
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+def title_tokens(text: Optional[str]) -> set:
+    return {
+        t for t in re.findall(r"[a-z0-9]{4,}", fold(text or "")) if t not in _TITLE_STOP
+    }
+
+
+def broker_path(master: Optional[Path] = None) -> Path:
+    return (Path(master) if master else master_path()).with_name(BROKER_NAME)
+
+
+def load_broker(path: Optional[Path] = None) -> list:
+    p = Path(path) if path else broker_path()
+    if not p.exists():
+        return []
+    with open(p, encoding="utf-8-sig", newline="") as fh:
+        return [
+            BrokerListing(**{k: (r.get(k) or "").strip() for k in BROKER_COLUMNS})
+            for r in csv.DictReader(fh)
+        ]
+
+
+def broker_hits(
+    query: str, listings: Iterable[BrokerListing], name: str = "", by_title: bool = True
+) -> list:
+    """Listings a query (URL, listing number, project name, title, domain or firm name) names.
+    Returns (listing, how, strength) with strength direct (number, URL, project, firm) or check
+    (title words only)."""
+    q = (query or "").strip()
+    qf = fold(q)
+    q_url = url_key(q) if ("/" in q and "." in q) else ""
+    q_refs = ref_keys(q)
+    q_dom = reg_domain(q) if (" " not in q and "." in q and "/" not in q) else ""
+    q_names = {name_key(x) for x in (q, name) if x and name_is_distinctive(name_key(x))}
+    q_proj = project_key(q) if re.match(r"^\s*(projekt|project|proj\.?)\s", qf) else ""
+    q_title = title_tokens(q)
+    out = []
+    for b in listings:
+        how = ""
+        if q_url and b.url and url_key(b.url) == q_url:
+            how = "listing URL"
+        elif q_refs & (ref_keys(b.listing_ref) | ref_keys(b.url)):
+            how = "listing number"
+        elif q_proj and b.project and project_key(b.project) == q_proj:
+            how = "project name"
+        elif q_dom and b.domain and reg_domain(b.domain) == q_dom:
+            how = "firm domain"
+        elif q_names and b.firm_name and name_key(b.firm_name) in q_names:
+            how = "firm name"
+        if how:
+            out.append((b, how, "direct"))
+            continue
+        # the same title (or the query is the listing's full title) = the same listing
+        bt_full = re.sub(r"[^a-z0-9]", "", fold(b.title))
+        q_full = re.sub(r"[^a-z0-9]", "", qf)
+        if (
+            by_title
+            and len(q_full) >= 20
+            and bt_full
+            and (q_full == bt_full or (len(q_full) >= 30 and q_full in bt_full))
+        ):
+            out.append((b, "listing title", "direct"))
+            continue
+        # a domain or a firm name from a list matches a listing by its firm only, never by
+        # title words (15.12: "optimIT Medical Care" matched Projekt CARE on two words)
+        if q_dom or not by_title:
+            continue
+        bt = title_tokens(b.title)
+        shared = q_title & bt
+        if len(shared) >= 2 and len(shared) >= 0.6 * min(len(q_title), len(bt)):
+            out.append((b, "title words: " + ", ".join(sorted(shared)[:5]), "check"))
+    return out

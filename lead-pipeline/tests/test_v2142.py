@@ -36,7 +36,7 @@ def test_the_list_is_ordered_by_priority_and_a_changed_firm_keeps_its_place_unti
 def test_the_priority_row_marks_the_stored_word_and_offers_none_for_an_out_firm() -> None:
     """v4 (16.12): Priority and Responsible on one line in the head of every stage; an Out firm shows 4 Out, no buttons."""
     tpl = (Path(__file__).resolve().parents[1] / "src" / "pipeline" / "templates" / "dashboard_v2.html").read_text(encoding="utf-8")
-    head = tpl[tpl.index("function p2PanelHead(") : tpl.index("// History: every logged call")]
+    head = tpl[tpl.index("function p2PanelHead(") : tpl.index("// History: every contact on record")]
     assert "var o = r.target_owner || '', out = r.prio_v2 === '4 Out' || r.review_decision === 'out';" in head
     assert "var prio = out ? '<span class=\"seg\"><span class=\"on\">4 Out</span></span>' : '<span class=\"seg\">' + P2_PRIOS.map(function(p) {" in head
     assert "(r.prio_v2 === p ? 'on' : '') + '\" data-prio-set=\"' + p + '\">' + p2Esc(p.replace(/^\\d /, ''))" in head  # one line: Platform, Add-on, Review

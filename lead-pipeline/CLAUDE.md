@@ -2,21 +2,47 @@
 
 Automated lead research and classification pipeline for Repuro GmbH. Identifies and qualifies German ambulatory healthcare distributors (Medizintechnik / Sprechstundenbedarf) as M&A platform or add-on targets. Outputs are Serienbriefe-ready rows for the Word mail merge template. Always respond in English.
 
+You are the owner and long-term maintainer of this codebase, and its design is up to you. Roman decides what ALLEX does and which data it shows; how the code and the screens are built is yours to get right as a whole, not one comment at a time.
+
 ## Already approached: one master, one check (Roman 15.12.2026, hard rule)
 Every statement that a firm was or was not approached, every duplicate check, every call, mail or letter list is checked with
 `python tools/approach_check.py <domains or names> | --file <list.xlsx> [--sheet NAME] | --pull --sweep` and quotes its verdict.
 Never from one field, one sheet, a batch tag or memory.
 - Master file: `data/approach_master.csv` (one row per firm, every proof with date and source; `.meta.json` = sources and gaps;
   `approach_master_report.md` = tag-only firms). Copy on Fly: `/data/approach_master.csv`. Rebuild after any new proof source or
-  outreach wave: `python tools/approach_master_build.py --db <fresh live copy>`, then `fly sftp put` both files to `/data/`.
+  outreach wave: `python tools/approach_master_build.py --db <fresh live copy>` (also writes `approach_allex_keys.json`, the
+  ALLEX names and addresses the CLI uses without `--pull`). On Fly, `fly sftp put` never overwrites: remove the old
+  `/data/approach_master.csv` and `.meta.json` with `fly ssh console` first (prod write: Roman's go), then put both.
 - Sources: Sent_BA1-7 / Sent_BA8 (longlist v3), Flo's tracker v6 Serienbriefe (dates, CRM status, March and September 2026 mails,
   register number), BA9/BA10 mail list, mailbox scan, HubSpot, vMaster Targets, ALLEX live fields and contact log, dealroom deals,
-  `data/approach_manual.csv` (Roman's recontact marks, aliases, sister links). Not covered: Flo's own mailbox, unlogged calls.
+  `data/approach_manual.csv` (Roman's recontact marks, aliases, sister links, and single contacts nobody else holds: kind reply, call,
+  meeting, mail or letter with date and outcome), Granola meetings, and the broker lists (below). Not covered: Flo's own mailbox,
+  unlogged calls, platform messages nobody logged.
+- Granola (Roman 30.12.2026, MedCare's call of 29.09. was missing): newest `data/input/*_granola_meetings.json`, matched by the invited mail
+  domain, known firms only. Refresh before a rebuild: list all meetings with the Granola connector and store only id, time and
+  mail domains, never titles or names (private meetings are in there). 142 of 212 meetings on 30.12 name no outside address: those
+  calls need a row in `approach_manual.csv`.
+- Broker listings (Roman 15.12.2026, after Flo's Med-Tec enquiry via Sparrings & Partner was missed and the firm re-approached):
+  sale listings on DUB, nexxt-change, Calandi, biz-trade, itukv, Everto, DealCircle, Sparrings & Partner ... are anonymous, so the
+  firm-keyed master never saw them. The build reads Flo's lists (`3_Deals/2_Target approach/260824_Broker_Deals_Uebersicht_FC.xlsx`,
+  `3_Deals/1_Sourcing/_Archive/250310_Repuro_Target database_v1.xlsx` sheet Broker) plus `data/approach_broker_manual.csv`
+  (every broker thread from mail, documents and calls, with the firm when identified) and writes `data/approach_broker.csv`.
+  Check a listing BEFORE any enquiry: `python tools/approach_check.py "<listing URL>" "Projekt <name>" "<listing title>" "<platform no.>"`.
+  An enquiry, a teaser from a broker or a listing on a Repuro broker list = APPROACHED (Roman 15.12.2026: on the list = approached,
+  also without a logged contact); a title-words match only = CHECK.
+  Every new broker enquiry or teaser goes into `approach_broker_manual.csv` the same day, then rebuild.
+- NDAs (Roman 15.12.2026, "sweep all NDAs"): one `evidence` row per NDA in `data/approach_manual.csv` (by "Claude NDA sweep": 77 rows from
+  3_Deals/3_Targets incl. `_archive`, full legal name from the document, domain from dealroom or ALLEX, broker named). The deal-folder
+  source reads only folder names and skips `_archive`; every new NDA gets its row the same day, then rebuild.
+- Scope (Roman 15.12.2026, "don't count the industry firms"): a firm counts only when it is in ALLEX, has a medtech source (tracker,
+  longlist, vMaster, BA9/BA10, mailbox scan, manual, deal folders, deals.md, broker lists, dealroom) or a medical name. Firms seen only in
+  HubSpot or the live mailbox read (the 2025 industry campaign Briefaktion 1, investors, advisers) go to `data/approach_out_of_scope.csv`
+  for review, never counted. The 2025 industry NDAs (`3_Targets/_archive`) are not in `approach_manual.csv`.
 - Match on domain, company name, register number, address and owners: the same firm under a new domain (zimeda.de = zimeda.eu)
   and sister firms at the same address or with the same owning company are caught.
 - Verdicts: APPROACHED (proof), RELATED (linked firm approached), CHECK (tag without proof, same owner person, other TLD),
   NO RECORD FOUND (in the listed sources; never "not approached" as a fact). A batch tag alone is never proof (Roman 11.12).
-- ALLEX shows the verdict as a chip on every panel and every proof line (date, what, sources) in the Approach section at the top of each record (v2.1.49) and refuses Enrich, Call, Mail, Dig deeper and contact research (409) for
+- ALLEX shows every contact once (date, what, sources on hover) in History, counts them in the badge on every panel (v2.1.59, `approach.contacts`), and refuses Enrich, Call, Mail, Dig deeper and contact research (409) for
   APPROACHED and RELATED firms unless `approach_manual.csv` holds Roman's `recontact` mark (`src/pipeline/approach.py`).
 
 ## Core Working Principles

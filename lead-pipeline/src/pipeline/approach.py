@@ -303,7 +303,7 @@ def addr_key(street: Optional[str], plz: Optional[str]) -> str:
 
 
 def norm_date(v) -> str:
-    """ISO date from a datetime, 'dd/mm/yy', 'dd.mm.yyyy' or ISO text; '' if none."""
+    """ISO date from a datetime, 'dd/mm/yy', 'dd.mm.yyyy' or ISO text; '' if none or impossible."""
     if v is None or v == "":
         return ""
     if hasattr(v, "strftime"):
@@ -311,13 +311,17 @@ def norm_date(v) -> str:
     s = str(v).strip()
     m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", s)
     if m:
-        return m.group(0)
-    m = re.match(r"^(\d{1,2})[./](\d{1,2})[./](\d{2,4})$", s)
-    if m:
+        y, mo, d = m.groups()
+    else:
+        m = re.match(r"^(\d{1,2})[./](\d{1,2})[./](\d{2,4})$", s)
+        if not m:
+            return ""
         d, mo, y = m.groups()
         y = ("20" + y) if len(y) == 2 else y
-        return f"{y}-{int(mo):02d}-{int(d):02d}"
-    return ""
+    try:
+        return _date(int(y), int(mo), int(d)).isoformat()
+    except ValueError:  # 30.02.2026 is no date
+        return ""
 
 
 # ---------------------------------------------------------------------------
@@ -773,6 +777,8 @@ class Assessment:
 _CHANNEL = {"letter": "letter", "mail": "mail", "crm": "mail", "reply": "reply", "call": "call", "meeting": "call"}
 _CHANNEL_RANK = {"call": 3, "reply": 2}  # on one day: the call, the answer, then what we sent
 _NOT_A_CONTACT = ("deal", "status", "stage", "reply")  # listed, but not one more time that we approached them
+_MAIL_RESULTS = ("Mail sent", "Replied", "Bounced", "Follow-up 1 sent", "Follow-up 2 sent")
+_CALL_RESULTS = ("Reached", "No answer", "Call back", "Not interested", "Meeting arranged", "Meeting agreed", "Meeting held")
 _SAME_MAIL_DAYS = 3
 _SAME_LETTER_DAYS = 14  # two sources date the same letter differently (tracker 12.05., ALLEX 20.05.2026)
 
@@ -783,9 +789,26 @@ def _dmy(iso: str) -> str:
 
 def _days_apart(a: str, b: str) -> int:
     """Days between two ISO dates; a month without a day is near nothing."""
-    if len(a) != 10 or len(b) != 10:
+    try:
+        return abs((_date.fromisoformat(a) - _date.fromisoformat(b)).days) if len(a) == len(b) == 10 else 9999
+    except ValueError:  # an impossible date in a source never stops the page
         return 9999
-    return abs((_date.fromisoformat(a) - _date.fromisoformat(b)).days)
+
+
+def _log_channel(row: dict) -> str:
+    """What a row of the ALLEX call log was: 'mail', 'call', 'letter' or '' (a plain note, a deal step)."""
+    ch, result = row.get("channel") or "", row.get("result") or ""
+    if ch == "Mail" or result in _MAIL_RESULTS:
+        return "mail"
+    if ch in ("Call", "Meeting") or (not ch and result in _CALL_RESULTS):
+        return "call"
+    return "letter" if ch == "Letter" else ""
+
+
+def _last_mail(group: list) -> str:
+    """The last day of a mail thread ("..., 2025-08-19 to 2025-10-14"), else its latest date."""
+    ends = [m.group(1) for m in (re.search(r" to (\d{4}-\d{2}-\d{2})\)?$", e.detail) for e in group) if m]
+    return max(ends + [e.date for e in group])
 
 
 def _source_label(e: Evidence, via: str = "") -> str:
@@ -825,7 +848,7 @@ def _contact_words(channel: str, group: list, other_days: Iterable[str] = ()) ->
     back = max((int(m.group(1)) for m in (re.search(r"(\d+) received", d) for d in details) if m), default=0)
     if back:
         what += f", {back} mail{'s' if back > 1 else ''} back"
-    last = max((m.group(1) for m in (re.search(r" to (\d{4}-\d{2}-\d{2})$", d) for d in details) if m), default="")
+    last = _last_mail(group)
     if last > max(e.date for e in group) and last not in other_days:
         what += f", last mail {_dmy(last)}"
     return what, ""
@@ -841,14 +864,16 @@ def contacts(rec: dict, proof: list, contact_rows: Iterable[dict] = (), via: Opt
     a batch tag, which is no record of a send (Roman 11.12.2026)."""
     via = via or {}
     logs = list(contact_rows)
-    log_days = {norm_date(c.get("at")) for c in logs}
-    mail_days = {norm_date(c.get("at")) for c in logs if (c.get("channel") or "") == "Mail"}
+    logged: dict = {"mail": set(), "call": set(), "letter": set(), "": set()}  # channel -> days in the ALLEX call log
+    for c in logs:
+        logged[_log_channel(c)].add(norm_date(c.get("at")))
+    logged["broker"] = logged["mail"] | logged["call"]  # an enquiry to a broker is the mail or call logged that day
     groups: dict = {}  # (date, channel) -> evidence
     undated: list = []
     for e in proof:
         if not e.date:
             # the status a logged result set is that result, an undated enquiry is the one logged: no second contact
-            if not (logs and (e.kind == "broker" or e.detail.startswith("outreach status"))):
+            if not (logged["broker"] if e.kind == "broker" else logs and e.detail.startswith("outreach status")):
                 undated.append(e)
             continue
         ch = _CHANNEL.get(e.kind, e.kind)
@@ -856,8 +881,10 @@ def contacts(rec: dict, proof: list, contact_rows: Iterable[dict] = (), via: Opt
             ch = "either"  # the vMaster has one column for both
         if ch == "contact" and e.source.startswith("ALLEX"):
             continue  # the live log is the truth: a result taken back stays away
-        if (ch in ("call", "broker") and e.date in log_days) or (ch == "mail" and e.date in mail_days):
-            continue  # an enquiry to a broker is the mail logged that day
+        if e.date in logged.get(ch, ()):
+            continue
+        if e.kind == "crm" and any(_days_apart(e.date, d) <= _SAME_MAIL_DAYS for d in logged["mail"]):
+            continue
         groups.setdefault((e.date, ch), []).append(e)
     for (day, ch), evs in sorted(groups.items()):  # "September 2026" is the mail of 10.09.2026 when there is one
         if len(day) == 7:
@@ -871,14 +898,20 @@ def contacts(rec: dict, proof: list, contact_rows: Iterable[dict] = (), via: Opt
             keep, drop = (a, b) if any(e.source.startswith("ALLEX") for e in groups[a]) else (b, a)
             groups[keep].extend(groups.pop(drop))
     for day in [k[0] for k in groups if k[1] == "either"]:  # the mail of that day, else the letter around it
-        near = [k for k in groups if k[1] == "letter" and _days_apart(k[0], day) <= _SAME_LETTER_DAYS]
-        into = (day, "mail") if (day, "mail") in groups else min(near, key=lambda k: _days_apart(k[0], day), default=None)
-        if into:
-            groups[into].extend(groups.pop((day, "either")))
+        if (day[:7], "mail") in groups:  # "September 2026" and the day in one other source
+            groups[(day, "mail")] = groups.pop((day[:7], "mail"))
+        near = [k for k in groups if k[1] == "mail" and _days_apart(k[0], day) <= _SAME_MAIL_DAYS]
+        near = near or [k for k in groups if k[1] == "letter" and _days_apart(k[0], day) <= _SAME_LETTER_DAYS]
+        if near:
+            groups[min(near, key=lambda k: _days_apart(k[0], day))].extend(groups.pop((day, "either")))
     for k in [k for k, evs in groups.items() if k[1] == "mail" and all(e.kind == "crm" for e in evs)]:
-        near = [m for m in groups if m[1] == "mail" and m != k and _days_apart(m[0], k[0]) <= _SAME_MAIL_DAYS]
-        near = [m for m in near if any(e.kind != "crm" for e in groups[m])]
-        if near:  # HubSpot logs the mail a day or two after our mailbox sent it
+        near = [  # HubSpot logs a mail of the thread in our mailbox, or that mail a day or two later
+            m
+            for m in groups
+            if m[1] == "mail" and any(e.kind != "crm" for e in groups[m])
+            and (m[0] <= k[0] <= _last_mail(groups[m]) or min(_days_apart(m[0], k[0]), _days_apart(_last_mail(groups[m]), k[0])) <= _SAME_MAIL_DAYS)
+        ]
+        if near:
             groups[min(near, key=lambda m: _days_apart(m[0], k[0]))].extend(groups.pop(k))
     tag = rec.get("briefaktion") or ""
     sent_at = norm_date(rec.get("outreach_sent_at"))
@@ -918,12 +951,21 @@ def contacts(rec: dict, proof: list, contact_rows: Iterable[dict] = (), via: Opt
 
 
 def safe_contacts(rows: list) -> list:
-    """The rows for a Phase 2 login: that and when, no source, note, answer or deal (sharing rule 08.12)."""
-    return [
-        {**c, "what": re.sub(r", \d+ mails? back", "", c["what"]), "note": "", "src": []}
-        for c in rows
-        if c["n"] or not c["date"]
-    ]
+    """The rows for a Phase 2 login: that and when, no source, note, answer, broker or deal (sharing rule 08.12)."""
+
+    def words(what: str) -> str:
+        if what.startswith("On a broker list"):
+            return "Marked as approached, no date on record"
+        what = re.sub(r", (\d+ mails? back|last mail [\d.]+)", "", what)  # the last mail can be their answer
+        return what.replace("Broker enquiry", "Contact recorded")
+
+    return [{**c, "what": words(c["what"]), "note": "", "src": []} for c in rows if c["n"] or not c["date"]]
+
+
+def deal_contacts(rows: list) -> list:
+    """safe_contacts of a deal firm: a letter or a mail by name, anything else (a call, a meeting) as Contacted."""
+    named = re.compile(r"(Letter|Test letter|Mail|Follow-up|On the list|Marked as)")
+    return [c if named.match(c["what"]) else {**c, "what": "Contacted"} for c in safe_contacts(rows)]
 
 
 def assess(

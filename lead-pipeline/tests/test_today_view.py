@@ -643,7 +643,7 @@ def test_a_meeting_that_led_nowhere_still_counts_for_the_rate() -> None:
 
 def test_every_page_pulls_what_the_other_person_changed() -> None:
     html = _html()
-    code = html[html.index("function p2RefreshData()") : html.index("document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') p2Wake();")]
+    code = html[html.index("function p2RefreshData()") : html.index("document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') { p2NewDay();")]
     out = _node([], {}, {}, "var SERVE_MODE = true, _p2LastRefresh = 0, _p2DataAt = 0, asked = {}, document = { activeElement: null };"
                 "function phase2On() { return mode === 'funnel' || mode === 'rules'; } function fetch() { asked[mode] = 1; return new Promise(function() {}); }" + code +
                 "var mode; ['funnel', 'today', 'analysis', 'review'].forEach(function(m) { mode = m; _p2LastRefresh = 0; p2RefreshData(); }); console.log(JSON.stringify(asked));")

@@ -13,7 +13,7 @@ ALLEX dashboard v2.1.74, on top of v2.1.58. Built and tested 30.12.2026, not dep
 - A firm that only stood on a letter list says so: no record of a send.
 
 ### ALLEX — Funnel
-- The first look of each day opens on CRM if something is due for you, else on Actionable, else on Enriched.
+- The first look of each day opens on CRM if something is due for you, else on Actionable, else on Enriched. Once you have clicked or typed that day, the page stays where you are.
 - The red number at CRM counts the firms whose next step is due today or earlier.
 - Rows on Actionable show the firm, call or mail, and RD or CS. The codes are on the panel.
 

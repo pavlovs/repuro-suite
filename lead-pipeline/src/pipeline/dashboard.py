@@ -921,7 +921,7 @@ DEAL_PUBLIC_FIELDS: frozenset[str] = frozenset(
         "in_master", "master_segment", "master_role", "master_prio",
         # already approached: letter dates and the safe proof text, so nobody writes to the firm again
         "briefaktion", "outreach_sent_at", "followup1_at", "followup2_at", "master_approached",
-        "appr", "appr_proof", "appr_lines", "appr_phase",
+        "appr", "appr_proof", "appr_lines", "appr_phase", "appr_contacts",
     }
 )
 # Contact and CRM fields a later Phase 2 step will write (the Phase 1 contact and outreach columns).
@@ -1008,7 +1008,7 @@ def _check_funnel_value(updates: dict, actor: str) -> Optional[str]:
             v = updates[f]
             if v in (None, ""):
                 updates[f] = None
-            elif not isinstance(v, str) or not _ISO_DATE_RE.match(v.strip()[:10]):
+            elif not isinstance(v, str) or not _ISO_DATE_RE.match(v.strip()[:10]) or not approach.norm_date(v.strip()[:10]):
                 return f"{f} must be a date YYYY-MM-DD or empty"
             elif f == "next_step_at":
                 updates[f] = v.strip()[:10]
@@ -1123,6 +1123,8 @@ def _deal_view(rec: dict, names: list[str]) -> dict:
     name without the deal's codename in brackets ("Muster GmbH (TIGER)")."""
     out = {k: v if k in DEAL_PUBLIC_FIELDS else None for k, v in rec.items()}
     codes = "|".join(re.escape(n) for n in names if n)
+    if rec.get("appr_contacts"):
+        out["appr_contacts"] = approach.deal_contacts(rec["appr_contacts"])
     out["full_name"] = re.sub(
         r"\s*\((?:[A-Z\u00c4\u00d6\u00dc]{3,}" + (f"|(?i:{codes})" if codes else "") + r")\)", "", rec.get("full_name") or ""
     )
@@ -1148,6 +1150,7 @@ def _phase2_payload(data: dict, deals: dict[str, list[str]]) -> dict:
                     "appr_proof": r.get("appr_safe") or "",
                     "appr_lines": r.get("appr_safe_lines") or [],
                     "appr_contacts": approach.safe_contacts(r.get("appr_contacts") or []),
+                    "appr_recontact": "yes" if r.get("appr_recontact") else None,  # his words stay on Roman's page
                 }
                 if r.get("appr")
                 else {}

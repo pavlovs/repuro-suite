@@ -894,6 +894,8 @@ class Builder:
                     (row.get("domain") or "").strip(),
                     (row.get("name") or "").strip(),
                 )
+                # the evidence column splits at " | " and ends with "[source]"
+                row["detail"] = re.sub(r"\s+", " ", (row.get("detail") or "").replace("|", "/").replace("[", "(").replace("]", ")")).strip()
                 who = f"{row.get('by') or '?'} {row.get('at') or ''}".strip()
                 if kind == "recontact":
                     f = self.firm(dom, name)
